@@ -9,6 +9,8 @@ import { mobileRepository } from '@/data/repository'
 import { formatCurrency, formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail, AmenityKey } from '@/domain/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useApp } from '@/hooks/use-app'
+
 
 interface DetailScreenProps {
   id: string
@@ -26,8 +28,11 @@ const amenityLabels: Record<AmenityKey, { label: string; icon: string }> = {
 
 export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
+  const { favorites, toggleFavorite } = useApp()
   const [property, setProperty] = useState<PropertyDetail | undefined>(undefined)
   const [loading, setLoading] = useState(true)
+
+  const favorite = favorites.includes(property?.id || '')
 
   useEffect(() => {
     if (id) {
@@ -62,14 +67,26 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Absolute Back & Header Action overlay */}
-      <View className="absolute left-5 top-14 z-20 flex-row gap-3">
+      <View className="absolute left-0 right-0 top-14 px-5 z-20 flex-row justify-between items-center">
         <Pressable
           onPress={() => router.back()}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
         >
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
+
+        <Pressable
+          onPress={() => toggleFavorite(property.id)}
+          className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
+        >
+          <Ionicons
+            name={favorite ? 'heart' : 'heart-outline'}
+            size={20}
+            color={favorite ? '#D64545' : '#FFFFFF'}
+          />
+        </Pressable>
       </View>
+
 
       <ScrollView
         showsVerticalScrollIndicator={false}

@@ -53,7 +53,7 @@ export function PropertyCard({
           <Ionicons
             name={favorite ? 'heart' : 'heart-outline'}
             size={21}
-            color={favorite ? '#F2B66D' : '#FFFFFF'}
+            color={favorite ? '#D64545' : '#FFFFFF'}
           />
         </Pressable>
       </View>

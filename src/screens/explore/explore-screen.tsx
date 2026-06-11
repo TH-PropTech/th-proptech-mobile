@@ -53,9 +53,18 @@ export function ExploreScreen(): React.ReactElement {
 
   return (
     <Screen scroll={false} padded={false}>
-      <View className="px-5">
-        <AppHeader title="Khám phá" />
+      <View className="px-5 flex-row justify-between items-center bg-bg pt-1">
+        <View className="flex-1">
+          <AppHeader title="Khám phá" />
+        </View>
+        <Pressable
+          onPress={() => router.push('/properties/favorites')}
+          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted shadow-sm"
+        >
+          <Ionicons name="heart" size={20} color="#D64545" />
+        </Pressable>
       </View>
+
 
       {/* Search Bar & Toggle Filter Button */}
       <View className="bg-surface border-b border-border px-5 py-4 gap-3">

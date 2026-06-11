@@ -137,6 +137,17 @@ export function ProfileScreen(): React.ReactElement {
           {/* Account Security Option */}
           <View className="bg-surface border border-border rounded-2xl overflow-hidden">
             <Pressable
+              onPress={() => router.push('/properties/favorites')}
+              className="flex-row items-center justify-between p-4 border-b border-border/60 active:bg-surface-muted"
+            >
+              <View className="flex-row items-center gap-3">
+                <Ionicons name="heart" size={20} color="#D64545" />
+                <Text className="font-semibold text-sm text-fg">Căn hộ đã lưu</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#A49389" />
+            </Pressable>
+
+            <Pressable
               onPress={() => Alert.alert('Tính năng', 'Tính năng đang được phát triển.')}
               className="flex-row items-center justify-between p-4 border-b border-border/60 active:bg-surface-muted"
             >
