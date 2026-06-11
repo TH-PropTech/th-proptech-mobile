@@ -6,6 +6,7 @@ import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { useApp } from '@/hooks/use-app'
 import { formatMonthlyRent } from '@/shared/lib/format'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface ChatMessage {
   id: string
@@ -28,6 +29,7 @@ const quickPrompts = [
 
 export function AssistantScreen(): React.ReactElement {
   const { user } = useApp()
+  const insets = useSafeAreaInsets()
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
@@ -192,7 +194,10 @@ export function AssistantScreen(): React.ReactElement {
         </View>
 
         {/* Input Bar */}
-        <View className="border-t border-border bg-surface px-5 py-4 flex-row items-center gap-3">
+        <View 
+          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+          className="border-t border-border bg-surface px-5 pt-4 pb-4 flex-row items-center gap-3"
+        >
           <TextInput
             className="flex-1 bg-surface-muted border border-border rounded-xl px-4 py-2.5 font-body text-sm text-fg"
             placeholder="Hỏi trợ lý AI..."

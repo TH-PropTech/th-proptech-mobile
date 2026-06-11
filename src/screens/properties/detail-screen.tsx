@@ -8,6 +8,7 @@ import { Button } from '@/shared/ui/button'
 import { mobileRepository } from '@/data/repository'
 import { formatCurrency, formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail, AmenityKey } from '@/domain/types'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 interface DetailScreenProps {
   id: string
@@ -24,6 +25,7 @@ const amenityLabels: Record<AmenityKey, { label: string; icon: string }> = {
 }
 
 export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
+  const insets = useSafeAreaInsets()
   const [property, setProperty] = useState<PropertyDetail | undefined>(undefined)
   const [loading, setLoading] = useState(true)
 
@@ -183,7 +185,10 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       </ScrollView>
 
       {/* Pinned Bottom CTAs Bar */}
-      <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 py-4 flex-row gap-3">
+      <View 
+        style={{ paddingBottom: Math.max(insets.bottom, 16) }}
+        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-4 pb-4 flex-row gap-3"
+      >
         <Button
           className="flex-1 bg-surface border border-primary text-primary"
           variant="secondary"

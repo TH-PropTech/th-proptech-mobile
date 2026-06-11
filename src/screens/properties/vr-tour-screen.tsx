@@ -5,8 +5,10 @@ import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { vrRooms } from '@/data/content'
 import type { VrRoom } from '@/data/content'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 export function VrTourScreen(): React.ReactElement {
+  const insets = useSafeAreaInsets()
   const [currentRoom, setCurrentRoom] = useState<VrRoom>(vrRooms[0]!)
   const [selectedHotspot, setSelectedHotspot] = useState<string | null>(null)
 
@@ -83,7 +85,10 @@ export function VrTourScreen(): React.ReactElement {
       </View>
 
       {/* Footer Controls */}
-      <View className="bg-surface border-t border-border px-5 py-6 gap-4">
+      <View 
+        style={{ paddingBottom: Math.max(insets.bottom, 24) }}
+        className="bg-surface border-t border-border px-5 pt-6 gap-4"
+      >
         {/* Room Note */}
         <View className="bg-surface-muted/30 border border-border rounded-xl p-3.5 flex-row gap-3 items-center">
           <Ionicons name="information-circle-outline" size={20} color="#C65A3A" />

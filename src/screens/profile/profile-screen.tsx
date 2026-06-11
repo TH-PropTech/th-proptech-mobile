@@ -171,7 +171,7 @@ export function ProfileScreen(): React.ReactElement {
           </View>
 
           {/* Logout Button */}
-          <Button variant="secondary" className="mt-4 border-danger/20 text-danger" onPress={handleSignOut}>
+          <Button variant="danger" className="mt-4" onPress={handleSignOut}>
             Đăng xuất tài khoản
           </Button>
         </View>
