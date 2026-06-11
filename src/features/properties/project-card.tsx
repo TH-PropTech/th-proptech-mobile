@@ -17,22 +17,28 @@ export function ProjectCard({
       accessibilityRole="button"
       accessibilityLabel={`${project.title}, ${project.priceRange}`}
       onPress={onPress}
-      className="overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
+      className="h-[290px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
     >
       <Image
         source={{ uri: project.image }}
         className="h-36 w-full bg-surface-muted"
         accessibilityLabel={`Ảnh dự án ${project.title}`}
       />
-      <View className="gap-3 p-4">
-        <Badge variant="primary">{project.status}</Badge>
-        <View>
-          <Text className="font-display text-lg text-fg">{project.title}</Text>
-          <Text className="mt-1 font-body text-xs text-muted">
-            {project.developer} · {project.location}
-          </Text>
+      <View className="flex-1 justify-between p-4">
+        <View className="gap-2">
+          <View className="flex-row">
+            <Badge variant="primary">{project.status}</Badge>
+          </View>
+          <View>
+            <Text numberOfLines={1} className="font-display text-base font-bold text-fg">
+              {project.title}
+            </Text>
+            <Text numberOfLines={1} className="mt-1 font-body text-xs text-muted">
+              {project.developer} · {project.location}
+            </Text>
+          </View>
         </View>
-        <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center justify-between pt-2">
           <Text className="font-bold text-sm text-primary">
             {project.priceRange}
           </Text>

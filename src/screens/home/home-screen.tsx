@@ -88,56 +88,56 @@ export function HomeScreen(): React.ReactElement {
             {/* Find Room - Asymmetrical large card */}
             <Pressable
               onPress={() => router.push('/(tabs)/explore')}
-              className="w-[58%] bg-[#C65A3A] rounded-3xl p-4 min-h-[110px] justify-between shadow-sm active:opacity-90"
+              className="w-[58%] bg-[#C65A3A] rounded-3xl p-4 h-[110px] justify-between shadow-sm active:opacity-90"
             >
               <View className="h-9 w-9 bg-white/20 items-center justify-center rounded-xl self-start">
                 <Ionicons name="search" size={18} color="#FFFDF9" />
               </View>
               <View>
-                <Text className="font-bold text-sm text-white">Tìm phòng ngay</Text>
-                <Text className="font-body text-[10px] text-white/80 mt-0.5">Lọc căn hộ theo nhu cầu</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-white">Tìm phòng ngay</Text>
+                <Text numberOfLines={1} className="font-body text-[10px] text-white/80 mt-0.5">Lọc căn hộ theo nhu cầu</Text>
               </View>
             </Pressable>
 
             {/* AI Assistant */}
             <Pressable
               onPress={() => router.push('/(tabs)/assistant')}
-              className="w-[38%] bg-[#FFFDF9] border border-border rounded-3xl p-4 min-h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[38%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-[#FCEBD4] items-center justify-center rounded-xl self-start">
                 <Ionicons name="sparkles" size={18} color="#C65A3A" />
               </View>
               <View>
-                <Text className="font-bold text-sm text-fg">Trợ lý AI</Text>
-                <Text className="font-body text-[10px] text-muted mt-0.5">Tư vấn 24/7</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-fg">Trợ lý AI</Text>
+                <Text numberOfLines={1} className="font-body text-[10px] text-muted mt-0.5">Tư vấn 24/7</Text>
               </View>
             </Pressable>
 
             {/* Rental Journey */}
             <Pressable
               onPress={() => router.push('/(tabs)/journey')}
-              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 min-h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-primary-soft items-center justify-center rounded-xl self-start">
                 <Ionicons name="time" size={18} color="#C65A3A" />
               </View>
               <View>
-                <Text className="font-bold text-sm text-fg">Hành trình thuê</Text>
-                <Text className="font-body text-[10px] text-muted mt-0.5">Theo dõi lịch hẹn & cọc</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-fg">Hành trình thuê</Text>
+                <Text numberOfLines={1} className="font-body text-[10px] text-muted mt-0.5">Theo dõi lịch hẹn & cọc</Text>
               </View>
             </Pressable>
 
             {/* Blockchain Proofs */}
             <Pressable
               onPress={() => router.push('/(tabs)/journey')}
-              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 min-h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-primary-soft items-center justify-center rounded-xl self-start">
                 <Ionicons name="link" size={18} color="#C65A3A" />
               </View>
               <View>
-                <Text className="font-bold text-sm text-fg">Blockchain Proofs</Text>
-                <Text className="font-body text-[10px] text-muted mt-0.5">Hợp đồng & hóa đơn</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-fg">Blockchain Proofs</Text>
+                <Text numberOfLines={1} className="font-body text-[10px] text-muted mt-0.5">Hợp đồng & hóa đơn</Text>
               </View>
             </Pressable>
           </View>

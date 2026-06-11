@@ -29,7 +29,7 @@ export function PropertyCard({
       accessibilityRole="button"
       accessibilityLabel={`${property.title}, ${formatMonthlyRent(property.priceMonthly)}`}
       onPress={onPress}
-      className="overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
+      className="h-[340px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
     >
       <View className="relative">
         <Image
@@ -57,30 +57,30 @@ export function PropertyCard({
           />
         </Pressable>
       </View>
-      <View className="gap-3 p-4">
+      <View className="flex-1 justify-between p-4">
         <View className="gap-1">
           <View className="flex-row items-center gap-1.5">
             {property.verified ? (
               <Ionicons name="checkmark-circle" size={15} color="#6B8E4E" />
             ) : null}
-            <Text className="font-medium text-xs text-muted">
+            <Text numberOfLines={1} className="font-medium text-xs text-muted flex-1">
               {property.projectName || property.location}
             </Text>
           </View>
-          <Text numberOfLines={2} className="font-display text-lg leading-6 text-fg">
+          <Text numberOfLines={2} className="font-display text-base leading-6 text-fg">
             {property.title}
           </Text>
         </View>
-        <View className="flex-row items-end justify-between gap-3">
-          <View>
+        <View className="flex-row items-end justify-between gap-3 pt-2">
+          <View className="flex-1">
             <Text className="font-bold text-base text-primary">
               {formatMonthlyRent(property.priceMonthly)}
             </Text>
-            <Text className="mt-1 font-body text-xs text-muted">
+            <Text numberOfLines={1} className="mt-1 font-body text-xs text-muted">
               {property.location}
             </Text>
           </View>
-          <Text className="font-semibold text-xs text-muted">
+          <Text className="font-semibold text-xs text-muted shrink-0">
             {property.area} m² · {property.bedrooms} PN
           </Text>
         </View>
