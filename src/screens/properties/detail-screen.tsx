@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Image, ScrollView, Text, View, Pressable, FlatList } from 'react-native'
+import { Image, ScrollView, Text, View, Pressable, FlatList, Modal, TextInput } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
@@ -10,7 +10,7 @@ import { formatCurrency, formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail, AmenityKey } from '@/domain/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
-
+import { PropertyAnalytics } from './property-analytics'
 
 interface DetailScreenProps {
   id: string
@@ -32,6 +32,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const [property, setProperty] = useState<PropertyDetail | undefined>(undefined)
   const [loading, setLoading] = useState(true)
 
+  // Direct landlord chat states
+  const [showChat, setShowChat] = useState(false)
+  const [chatMessages, setChatMessages] = useState<{ sender: 'user' | 'landlord'; text: string }[]>([])
+  const [inputText, setInputText] = useState('')
+
   const favorite = favorites.includes(property?.id || '')
 
   useEffect(() => {
@@ -42,6 +47,24 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       })
     }
   }, [id])
+
+  const handleSendMessage = (): void => {
+    const trimmed = inputText.trim()
+    if (!trimmed) return
+    setChatMessages((prev) => [...prev, { sender: 'user', text: trimmed }])
+    setInputText('')
+
+    // Landlord simulated auto response after 1s
+    setTimeout(() => {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          sender: 'landlord',
+          text: 'Chào bạn, cảm ơn bạn đã quan tâm đến căn hộ này. Mình sẵn sàng hỗ trợ bạn đi xem nhà trực tiếp nhé.',
+        },
+      ])
+    }, 1000)
+  }
 
   if (loading) {
     return (
@@ -87,10 +110,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         </Pressable>
       </View>
 
-
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 150 }}
         className="flex-1 bg-transparent"
       >
         {/* Gallery Carousel */}
@@ -198,20 +220,62 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               })}
             </View>
           </View>
+
+          {/* Property Analytics & Data Visualizations */}
+          <PropertyAnalytics property={property} />
+
+          {/* Reviews Section */}
+          <View className="gap-3">
+            <View className="flex-row items-center justify-between">
+              <Text className="font-display font-bold text-base text-fg">Đánh giá khách thuê</Text>
+              <Text className="font-bold text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-full">
+                98% Trust Verified
+              </Text>
+            </View>
+            <View className="bg-surface border border-border rounded-2xl p-4 gap-4">
+              <View className="border-b border-border/40 pb-3 gap-1">
+                <View className="flex-row justify-between items-center">
+                  <Text className="font-bold text-xs text-fg">Trần Minh H.</Text>
+                  <Text className="text-[10px] text-muted">15/05/2026</Text>
+                </View>
+                <Text className="text-xs text-amber-500 font-bold">5.0 sao</Text>
+                <Text className="text-xs text-muted leading-5">
+                  Căn hộ rất sạch sẽ, đúng như hình ảnh thực tế trên app. Chủ nhà nhiệt tình hỗ trợ và ký kết hợp đồng rất nhanh chóng.
+                </Text>
+              </View>
+              <View className="gap-1">
+                <View className="flex-row justify-between items-center">
+                  <Text className="font-bold text-xs text-fg">Nguyễn Quốc T.</Text>
+                  <Text className="text-[10px] text-muted">28/04/2026</Text>
+                </View>
+                <Text className="text-xs text-amber-500 font-bold">4.5 sao</Text>
+                <Text className="text-xs text-muted leading-5">
+                  Không gian yên tĩnh, dịch vụ quản lý tòa nhà tốt. Các hóa đơn thanh toán đều rõ ràng trên lịch sử blockchain.
+                </Text>
+              </View>
+            </View>
+          </View>
         </View>
       </ScrollView>
 
       {/* Pinned Bottom CTAs Bar */}
       <View 
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-4 pb-4 flex-row gap-3"
+        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-4 pb-4 flex-row gap-3 items-center"
       >
+        <Pressable
+          onPress={() => setShowChat(true)}
+          className="h-[52px] w-[52px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={22} color="#C65A3A" />
+        </Pressable>
+
         <Button
           className="flex-1 bg-surface border border-primary text-primary"
           variant="secondary"
           onPress={() =>
             router.push({
-              pathname: '/properties/vr-tour',
+              pathname: '/properties/vr-tour' as any,
               params: { id: property.id },
             })
           }
@@ -223,7 +287,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           className="flex-1"
           onPress={() =>
             router.push({
-              pathname: '/properties/booking',
+              pathname: '/properties/booking' as any,
               params: { id: property.id, title: property.title },
             })
           }
@@ -231,6 +295,78 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           Đặt lịch xem nhà
         </Button>
       </View>
+
+      {/* Landlord Chat Modal */}
+      <Modal visible={showChat} animationType="slide" transparent={true}>
+        <View className="flex-1 bg-black/60 justify-end">
+          <View className="bg-surface rounded-t-3xl h-[60%] flex-col">
+            {/* Header */}
+            <View className="bg-primary px-5 py-4 flex-row justify-between items-center rounded-t-3xl">
+              <View>
+                <Text className="font-display font-bold text-sm text-white">Chủ nhà (Nguyễn Văn A)</Text>
+                <Text className="font-body text-[10px] text-white/80">Phản hồi trong vài phút</Text>
+              </View>
+              <Pressable
+                onPress={() => setShowChat(false)}
+                className="h-8 w-8 items-center justify-center rounded-full bg-white/20"
+              >
+                <Ionicons name="close" size={18} color="#FFFFFF" />
+              </Pressable>
+            </View>
+
+            {/* Messages */}
+            <ScrollView
+              className="flex-1 bg-surface-muted/30 p-4"
+              contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+            >
+              {chatMessages.length === 0 ? (
+                <Text className="text-[10px] text-muted text-center py-12">
+                  Bắt đầu cuộc trò chuyện với chủ nhà căn hộ.
+                </Text>
+              ) : (
+                chatMessages.map((msg, idx) => (
+                  <View
+                    key={idx}
+                    className={`flex-row ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
+                  >
+                    <View
+                      className={`max-w-[80%] rounded-2xl p-3 ${
+                        msg.sender === 'user'
+                          ? 'bg-primary rounded-br-none'
+                          : 'bg-surface border border-border rounded-bl-none'
+                      }`}
+                    >
+                      <Text
+                        className={`font-body text-xs ${
+                          msg.sender === 'user' ? 'text-white' : 'text-fg'
+                        }`}
+                      >
+                        {msg.text}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
+            </ScrollView>
+
+            {/* Input Form */}
+            <View className="border-t border-border p-3 flex-row gap-2 items-center bg-surface">
+              <TextInput
+                placeholder="Nhập tin nhắn..."
+                value={inputText}
+                onChangeText={setInputText}
+                className="flex-1 bg-surface-muted/50 border border-border rounded-xl px-4 py-2 text-xs text-fg"
+              />
+              <Pressable
+                onPress={handleSendMessage}
+                className="bg-primary rounded-xl px-4 py-2.5 active:scale-95"
+              >
+                <Text className="font-display font-bold text-xs text-white">Gửi</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </Screen>
   )
 }

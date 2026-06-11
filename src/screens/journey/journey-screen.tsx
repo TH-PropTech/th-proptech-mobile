@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, ScrollView, Text, View, Pressable, Modal } from 'react-native'
+import { Alert, ScrollView, Text, View, Pressable, TextInput } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
@@ -10,6 +10,7 @@ import { Button } from '@/shared/ui/button'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
 import { mobileRepository } from '@/data/repository'
 import { formatCurrency, shortenHash } from '@/shared/lib/format'
+import { TransactionDetailsModal, ContractSignModal } from '@/features/journey/journey-modals'
 import type { JourneyStep, Booking, Contract, Payment, BlockchainRecord } from '@/domain/types'
 
 type ActiveTab = 'progress' | 'transactions' | 'blockchain'
@@ -32,11 +33,36 @@ export function JourneyScreen(): React.ReactElement {
 
   // Contract signing modal
   const [showSignModal, setShowSignModal] = useState(false)
-  const [acceptedTerms, setAcceptedTerms] = useState(false)
+
+  // Handover & Termination States
+  const [handoverChecklist, setHandoverChecklist] = useState({
+    livingRoom: 'Tốt',
+    bedroom: 'Tốt',
+    kitchen: 'Tốt',
+    bathroom: 'Tốt',
+  })
+  const [signature, setSignature] = useState('')
+  const [refundDone, setRefundDone] = useState(false)
 
   useEffect(() => {
     void mobileRepository.getJourney().then((data) => {
-      setSteps(data.steps)
+      // Append handover & termination steps
+      const enhancedSteps: JourneyStep[] = [
+        ...data.steps,
+        {
+          id: 'handover',
+          label: 'Bàn giao số',
+          status: 'upcoming',
+          description: 'Kiểm tra hiện trạng thiết bị và ký số nhận phòng.',
+        },
+        {
+          id: 'termination',
+          label: 'Thanh lý hoàn cọc',
+          status: 'upcoming',
+          description: 'Yêu cầu thanh lý và hoàn trả tiền đặt cọc từ Escrow.',
+        },
+      ]
+      setSteps(enhancedSteps)
       setBookings(data.bookings)
       setContracts(data.contracts)
       setPayments(data.payments)
@@ -48,7 +74,6 @@ export function JourneyScreen(): React.ReactElement {
   const nextStep = getNextJourneyStep(steps)
 
   const handlePayDeposit = (): void => {
-    // 1. Update deposit step to completed, contract step to current
     const updatedSteps = steps.map((s) => {
       if (s.id === 'deposit') {
         return { ...s, status: 'completed' as const, proofHash: '0x2d9a3b8e4f1a4e12', description: 'Đặt cọc đã được ghi nhận trên blockchain.' }
@@ -60,7 +85,6 @@ export function JourneyScreen(): React.ReactElement {
     })
     setSteps(updatedSteps)
 
-    // 2. Update payment status to paid
     const updatedPayments = payments.map((p) => {
       if (p.id === 'PAY-DEP-0048') {
         return { ...p, status: 'paid' as const, method: 'Chuyển khoản ngân hàng', transactionHash: '0x2d9a3b8e4f1a4e12' }
@@ -69,7 +93,6 @@ export function JourneyScreen(): React.ReactElement {
     })
     setPayments(updatedPayments)
 
-    // 3. Add to blockchain records
     const newRecord: BlockchainRecord = {
       id: `LOG-${Date.now()}`,
       event: 'DEPOSIT_CONFIRMED',
@@ -83,12 +106,6 @@ export function JourneyScreen(): React.ReactElement {
   }
 
   const handleSignContract = (): void => {
-    if (!acceptedTerms) {
-      Alert.alert('Lưu ý', 'Vui lòng đọc và tích chọn đồng ý với các điều khoản hợp đồng.')
-      return
-    }
-
-    // 1. Update contract step to completed, payment step to current
     const updatedSteps = steps.map((s) => {
       if (s.id === 'contract') {
         return { ...s, status: 'completed' as const, proofHash: '0x8f319a9213cd9901', description: 'Hợp đồng được ký bởi 2 bên và băm bảo mật.' }
@@ -100,7 +117,6 @@ export function JourneyScreen(): React.ReactElement {
     })
     setSteps(updatedSteps)
 
-    // 2. Update contract to active
     const updatedContracts = contracts.map((c) => {
       if (c.id === 'CTR-2026-0048') {
         return { ...c, status: 'active' as const, signedByTenant: true }
@@ -109,7 +125,6 @@ export function JourneyScreen(): React.ReactElement {
     })
     setContracts(updatedContracts)
 
-    // 3. Add to blockchain records
     const newRecord: BlockchainRecord = {
       id: `LOG-${Date.now()}`,
       event: 'CONTRACT_SIGNED',
@@ -121,6 +136,86 @@ export function JourneyScreen(): React.ReactElement {
 
     setShowSignModal(false)
     Alert.alert('Thành công', 'Ký hợp đồng thuê nhà thành công. Mã hash lưu trữ đã được xác thực!')
+  }
+
+  const handlePayFirstRent = (): void => {
+    const updatedSteps = steps.map((s) => {
+      if (s.id === 'payment') {
+        return { ...s, status: 'completed' as const, proofHash: '0x3f1a2b9c3d4e5f6g', description: 'Tiền thuê tháng đầu tiên đã được ghi nhận.' }
+      }
+      if (s.id === 'handover') {
+        return { ...s, status: 'current' as const }
+      }
+      return s
+    })
+    setSteps(updatedSteps)
+
+    const newRecord: BlockchainRecord = {
+      id: `LOG-${Date.now()}`,
+      event: 'RENT_PAID',
+      timestamp: 'Vừa xong',
+      hash: '0x3f1a2b9c3d4e5f6g7h8i9j0k1l2m3n4o',
+      status: 'verified',
+    }
+    setRecords([newRecord, ...records])
+    Alert.alert('Thành công', 'Thanh toán tiền nhà tháng đầu tiên thành công!')
+  }
+
+  const toggleHandoverItem = (key: keyof typeof handoverChecklist): void => {
+    setHandoverChecklist((prev) => ({
+      ...prev,
+      [key]: prev[key] === 'Tốt' ? 'Có lỗi' : 'Tốt',
+    }))
+  }
+
+  const handleConfirmHandover = (): void => {
+    if (!signature.trim()) {
+      Alert.alert('Lưu ý', 'Vui lòng nhập họ tên làm chữ ký xác nhận bàn giao.')
+      return
+    }
+
+    const updatedSteps = steps.map((s) => {
+      if (s.id === 'handover') {
+        return { ...s, status: 'completed' as const, proofHash: '0x4f5g6h7i8j9k0l1m', description: 'Biên bản bàn giao đã ký số bởi khách thuê.' }
+      }
+      if (s.id === 'termination') {
+        return { ...s, status: 'current' as const }
+      }
+      return s
+    })
+    setSteps(updatedSteps)
+
+    const newRecord: BlockchainRecord = {
+      id: `LOG-${Date.now()}`,
+      event: 'HANDOVER_VERIFIED',
+      timestamp: 'Vừa xong',
+      hash: '0x4f5g6h7i8j9k0l1m2n3o4p5q6r7s8t9u',
+      status: 'verified',
+    }
+    setRecords([newRecord, ...records])
+    Alert.alert('Thành công', 'Ký xác nhận biên bản bàn giao căn hộ thành công!')
+  }
+
+  const handleWithdrawEscrow = (): void => {
+    setRefundDone(true)
+    
+    const updatedSteps = steps.map((s) => {
+      if (s.id === 'termination') {
+        return { ...s, status: 'completed' as const, proofHash: '0x5q6r7s8t9u0v1w2x', description: 'Thanh lý hoàn tất và hoàn tiền từ Escrow.' }
+      }
+      return s
+    })
+    setSteps(updatedSteps)
+
+    const newRecord: BlockchainRecord = {
+      id: `LOG-${Date.now()}`,
+      event: 'ESCROW_REFUNDED',
+      timestamp: 'Vừa xong',
+      hash: '0x5q6r7s8t9u0v1w2x3y4z5a6b7c8d9e0f',
+      status: 'verified',
+    }
+    setRecords([newRecord, ...records])
+    Alert.alert('Thành công', 'Giao dịch giải tỏa Escrow thành công! 35.500.000đ đã được chuyển về ví của bạn.')
   }
 
   return (
@@ -181,27 +276,118 @@ export function JourneyScreen(): React.ReactElement {
 
             {/* Action Card based on state */}
             {steps.find((s) => s.id === 'deposit')?.status === 'current' ? (
-              <View className="bg-[#FFF8E1] border border-[#FFE082] rounded-2xl p-5 gap-3">
-                <Text className="font-display font-bold text-[#F57F17] text-sm">Yêu cầu thanh toán cọc</Text>
-                <Text className="font-body text-xs text-[#7F5F00] leading-5">
+              <View className="bg-warning-soft border border-warning/30 rounded-2xl p-5 gap-3">
+                <Text className="font-display font-bold text-warning text-sm">Yêu cầu thanh toán cọc</Text>
+                <Text className="font-body text-xs text-muted leading-5">
                   Vui lòng chuyển khoản tiền đặt cọc giữ chỗ để xác nhận thuê căn hộ và mở khóa ký kết hợp đồng.
                 </Text>
-                <View className="flex-row items-center justify-between border-t border-[#FFE082]/60 pt-3 mt-1">
-                  <Text className="font-bold text-base text-[#F57F17]">18.000.000 đ</Text>
+                <View className="flex-row items-center justify-between border-t border-warning/20 pt-3 mt-1">
+                  <Text className="font-bold text-base text-warning">18.000.000 đ</Text>
                   <Button onPress={handlePayDeposit}>Thanh toán Demo</Button>
                 </View>
               </View>
             ) : null}
 
             {steps.find((s) => s.id === 'contract')?.status === 'current' ? (
-              <View className="bg-[#E3F2FD] border border-[#BBDEFB] rounded-2xl p-5 gap-3">
-                <Text className="font-display font-bold text-[#0D47A1] text-sm">Hợp đồng thuê đang chờ ký</Text>
-                <Text className="font-body text-xs text-[#0D47A1] leading-5">
+              <View className="bg-primary-soft border border-primary/20 rounded-2xl p-5 gap-3">
+                <Text className="font-display font-bold text-primary text-sm">Hợp đồng thuê đang chờ ký</Text>
+                <Text className="font-body text-xs text-muted leading-5">
                   Đặt cọc đã được ghi nhận trên Blockchain. Vui lòng kiểm tra và ký số hợp đồng điện tử.
                 </Text>
                 <Button className="mt-2" onPress={() => setShowSignModal(true)}>
                   Đọc và Ký hợp đồng
                 </Button>
+              </View>
+            ) : null}
+
+            {steps.find((s) => s.id === 'payment')?.status === 'current' ? (
+              <View className="bg-warning-soft border border-warning/30 rounded-2xl p-5 gap-3">
+                <Text className="font-display font-bold text-warning text-sm">Thanh toán tháng đầu tiên</Text>
+                <Text className="font-body text-xs text-muted leading-5">
+                  Vui lòng thanh toán hóa đơn thuê tháng đầu tiên (18.000.000đ) để tiến hành nhận nhà và làm biên bản bàn giao.
+                </Text>
+                <Button className="mt-2" onPress={handlePayFirstRent}>
+                  Thanh toán ngay (Demo)
+                </Button>
+              </View>
+            ) : null}
+
+            {steps.find((s) => s.id === 'handover')?.status === 'current' ? (
+              <View className="bg-white border border-border rounded-2xl p-5 gap-4">
+                <Text className="font-display font-bold text-fg text-sm">Biên bản bàn giao căn hộ</Text>
+                <Text className="font-body text-xs text-muted leading-5">
+                  Vui lòng kiểm tra thực tế các khu vực trong căn hộ và xác nhận tình trạng trước khi nhận bàn giao khóa.
+                </Text>
+                
+                <View className="gap-2.5">
+                  {Object.keys(handoverChecklist).map((key) => (
+                    <Pressable
+                      key={key}
+                      onPress={() => toggleHandoverItem(key as keyof typeof handoverChecklist)}
+                      className="flex-row items-center justify-between p-3 rounded-xl border border-border bg-surface-muted/20"
+                    >
+                      <Text className="font-semibold text-xs text-fg">
+                        {key === 'livingRoom' ? 'Phòng khách' : key === 'bedroom' ? 'Phòng ngủ' : key === 'kitchen' ? 'Phòng bếp' : 'Nhà vệ sinh'}
+                      </Text>
+                      <View className="flex-row items-center gap-2">
+                        <Text className={`font-semibold text-xs ${handoverChecklist[key as keyof typeof handoverChecklist] === 'Tốt' ? 'text-success' : 'text-danger'}`}>
+                          {handoverChecklist[key as keyof typeof handoverChecklist]}
+                        </Text>
+                        <Ionicons name="swap-horizontal" size={14} color="#A49389" />
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+
+                <View className="gap-1 mt-1">
+                  <Text className="font-body text-[10px] text-muted">Chữ ký số (Nhập họ tên của bạn)</Text>
+                  <TextInput
+                    value={signature}
+                    onChangeText={setSignature}
+                    placeholder="Nhập chữ ký điện tử..."
+                    className="border border-border rounded-xl px-4 py-2 text-xs text-fg bg-surface"
+                  />
+                </View>
+
+                <Button className="w-full mt-2" onPress={handleConfirmHandover}>
+                  Xác nhận bàn giao & Nhận phòng
+                </Button>
+              </View>
+            ) : null}
+
+            {steps.find((s) => s.id === 'termination')?.status === 'current' ? (
+              <View className="bg-white border border-border rounded-2xl p-5 gap-4">
+                <Text className="font-display font-bold text-fg text-sm">Tất toán & Hoàn cọc từ Escrow</Text>
+                <Text className="font-body text-xs text-muted leading-5">
+                  Hợp đồng thuê nhà đã đến hạn thanh lý. Khoản đặt cọc ký quỹ (Escrow) sẽ được hoàn trả tự động sau khi trừ các chi phí hao mòn nếu có.
+                </Text>
+
+                <View className="bg-surface-muted/20 border border-border rounded-xl p-4 gap-2.5">
+                  <View className="flex-row justify-between">
+                    <Text className="font-body text-xs text-muted">Tiền đặt cọc đã khóa:</Text>
+                    <Text className="font-semibold text-xs text-fg">36.000.000 đ</Text>
+                  </View>
+                  <View className="flex-row justify-between">
+                    <Text className="font-body text-xs text-muted">Khấu hao hao mòn (Wear & Tear):</Text>
+                    <Text className="font-semibold text-xs text-danger">-500.000 đ</Text>
+                  </View>
+                  <View className="flex-row justify-between border-t border-border/60 pt-2.5 mt-1">
+                    <Text className="font-bold text-xs text-fg">Số tiền thực nhận:</Text>
+                    <Text className="font-bold text-xs text-primary">35.500.000 đ</Text>
+                  </View>
+                </View>
+
+                {refundDone ? (
+                  <View className="bg-success-soft border border-success/20 rounded-xl p-3 items-center gap-1.5">
+                    <Ionicons name="checkmark-circle" size={20} color="#6B8E4E" />
+                    <Text className="font-semibold text-xs text-success">Đã hoàn tiền thành công về ví của bạn</Text>
+                    <Text className="font-mono text-[9px] text-muted">{shortenHash('0x3f1a2c9b8d74e10b283d97ef8b89d81')}</Text>
+                  </View>
+                ) : (
+                  <Button className="w-full mt-2" onPress={handleWithdrawEscrow}>
+                    Yêu cầu rút cọc từ Smart Contract
+                  </Button>
+                )}
               </View>
             ) : null}
 
@@ -284,119 +470,18 @@ export function JourneyScreen(): React.ReactElement {
       </ScrollView>
 
       {/* Transaction Details Modal */}
-      <Modal
+      <TransactionDetailsModal
         visible={selectedTx !== null}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setSelectedTx(null)}
-      >
-        <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-surface rounded-t-[32px] p-6 gap-6 max-h-[80%]">
-            <View className="flex-row items-center justify-between border-b border-border pb-4">
-              <Text className="font-display font-bold text-lg text-fg">Chi tiết giao dịch</Text>
-              <Pressable onPress={() => setSelectedTx(null)}>
-                <Ionicons name="close" size={24} color="#2B211E" />
-              </Pressable>
-            </View>
-
-            {selectedTx?.type === 'booking' && (
-              <View className="gap-3">
-                <Text className="font-body text-xs text-muted">MÃ LỊCH HẸN: {selectedTx.data.id}</Text>
-                <Text className="font-display font-semibold text-base text-fg">{selectedTx.data.propertyTitle}</Text>
-                <View className="gap-2 mt-2">
-                  <Text className="font-body text-sm text-fg">Thời gian: <Text className="font-semibold">{selectedTx.data.visitAt}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Hình thức: <Text className="font-semibold">{selectedTx.data.method === 'onsite' ? 'Xem trực tiếp tại căn hộ' : 'Tư vấn video online'}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Tư vấn viên: <Text className="font-semibold">{selectedTx.data.consultant}</Text></Text>
-                </View>
-              </View>
-            )}
-
-            {selectedTx?.type === 'contract' && (
-              <View className="gap-3">
-                <Text className="font-body text-xs text-muted">SỐ HỢP ĐỒNG: {selectedTx.data.id}</Text>
-                <Text className="font-display font-semibold text-base text-fg">{selectedTx.data.propertyTitle}</Text>
-                <View className="gap-2 mt-2">
-                  <Text className="font-body text-sm text-fg">Bên cho thuê: <Text className="font-semibold">{selectedTx.data.landlord}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Thời gian thuê: <Text className="font-semibold">{selectedTx.data.startDate} đến {selectedTx.data.endDate}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Giá thuê hàng tháng: <Text className="font-semibold text-primary">{formatCurrency(selectedTx.data.monthlyRent)}/tháng</Text></Text>
-                  <Text className="font-body text-sm text-fg">Tiền cọc đảm bảo: <Text className="font-semibold text-primary">{formatCurrency(selectedTx.data.deposit)}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Trạng thái: <Text className={`font-semibold ${selectedTx.data.signedByTenant ? 'text-success' : 'text-warning'}`}>{selectedTx.data.signedByTenant ? 'Đã ký số' : 'Chờ khách hàng ký'}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Blockchain Ledger: <Text className="font-mono text-xs text-primary">{shortenHash(selectedTx.data.blockchainAddress)}</Text></Text>
-                </View>
-              </View>
-            )}
-
-            {selectedTx?.type === 'payment' && (
-              <View className="gap-3">
-                <Text className="font-body text-xs text-muted">MÃ HÓA ĐƠN: {selectedTx.data.id}</Text>
-                <Text className="font-display font-semibold text-base text-fg">{selectedTx.data.title}</Text>
-                <View className="gap-2 mt-2">
-                  <Text className="font-body text-sm text-fg">Số tiền thanh toán: <Text className="font-bold text-primary">{formatCurrency(selectedTx.data.amount)}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Hạn thanh toán: <Text className="font-semibold">{selectedTx.data.dueDate}</Text></Text>
-                  <Text className="font-body text-sm text-fg">Trạng thái: <Text className={`font-semibold ${selectedTx.data.status === 'paid' ? 'text-success' : 'text-danger'}`}>{selectedTx.data.status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}</Text></Text>
-                  {selectedTx.data.method && <Text className="font-body text-sm text-fg">Phương thức: <Text className="font-semibold">{selectedTx.data.method}</Text></Text>}
-                  {selectedTx.data.transactionHash && (
-                    <Text className="font-body text-sm text-fg">Blockchain Tx: <Text className="font-mono text-xs text-primary">{shortenHash(selectedTx.data.transactionHash)}</Text></Text>
-                  )}
-                </View>
-              </View>
-            )}
-            
-            <Button className="mt-4" variant="secondary" onPress={() => setSelectedTx(null)}>Đóng</Button>
-          </View>
-        </View>
-      </Modal>
+        tx={selectedTx}
+        onClose={() => setSelectedTx(null)}
+      />
 
       {/* Contract Sign Modal */}
-      <Modal
+      <ContractSignModal
         visible={showSignModal}
-        transparent
-        animationType="slide"
-        onRequestClose={() => setShowSignModal(false)}
-      >
-        <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-surface rounded-t-[32px] p-6 gap-6 max-h-[85%]">
-            <View className="flex-row items-center justify-between border-b border-border pb-4">
-              <Text className="font-display font-bold text-lg text-fg">Ký số Hợp đồng Thuê nhà</Text>
-              <Pressable onPress={() => setShowSignModal(false)}>
-                <Ionicons name="close" size={24} color="#2B211E" />
-              </Pressable>
-            </View>
-
-            <ScrollView className="max-h-60 border border-border bg-surface-muted rounded-xl p-4 gap-3">
-              <Text className="font-display font-bold text-sm text-fg">ĐIỀU KHOẢN HỢP ĐỒNG THUÊ CĂN HỘ</Text>
-              <Text className="font-body text-xs text-muted leading-5 mt-2">
-                1. Bên cho thuê cam kết căn hộ bàn giao đúng hiện trạng và hình ảnh được xác thực trên nền tảng TH PropTech.
-              </Text>
-              <Text className="font-body text-xs text-muted leading-5 mt-1">
-                2. Bên thuê có trách nhiệm thanh toán tiền nhà hàng tháng đúng hạn trước ngày 5 mỗi tháng.
-              </Text>
-              <Text className="font-body text-xs text-muted leading-5 mt-1">
-                3. Biên nhận cọc và mã hợp đồng điện tử được mã hóa bất biến trên chuỗi khối Blockchain của hệ thống làm bằng chứng pháp lý bảo vệ quyền lợi hai bên.
-              </Text>
-            </ScrollView>
-
-            <Pressable
-              onPress={() => setAcceptedTerms((prev) => !prev)}
-              className="flex-row items-center gap-3"
-            >
-              <View className={`h-6 w-6 rounded-md border items-center justify-center ${
-                acceptedTerms ? 'bg-primary border-primary' : 'border-border'
-              }`}>
-                {acceptedTerms && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
-              </View>
-              <Text className="flex-1 font-body text-xs text-fg leading-5">
-                Tôi đã đọc và hoàn toàn đồng ý với tất cả điều khoản hợp đồng thuê căn hộ Vinhomes Central Park.
-              </Text>
-            </Pressable>
-
-            <View className="flex-row gap-3">
-              <Button className="flex-1" variant="secondary" onPress={() => setShowSignModal(false)}>Hủy bỏ</Button>
-              <Button className="flex-1" onPress={handleSignContract}>Xác nhận Ký</Button>
-            </View>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setShowSignModal(false)}
+        onSign={handleSignContract}
+      />
     </Screen>
   )
 }

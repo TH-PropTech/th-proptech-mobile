@@ -11,6 +11,8 @@ import { Badge } from '@/shared/ui/badge'
 export function ProfileScreen(): React.ReactElement {
   const { user, signOut, notifications, markAllNotificationsRead } = useApp()
   const [showNotiFeed, setShowNotiFeed] = useState(true)
+  const [walletConnected, setWalletConnected] = useState(false)
+  const [walletAddress, setWalletAddress] = useState('')
 
   const handleSignOut = (): void => {
     Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?', [
@@ -51,8 +53,37 @@ export function ProfileScreen(): React.ReactElement {
             </View>
           </View>
 
+          {/* Web3 Wallet status */}
+          <View className="flex-row items-center justify-between border-t border-border/60 pt-3">
+            <Text className="font-body text-xs text-muted">Ví Web3:</Text>
+            {walletConnected ? (
+              <Text className="font-mono text-xs text-primary font-bold">{walletAddress.substring(0, 6)}...{walletAddress.substring(16)}</Text>
+            ) : (
+              <Text className="font-body text-xs text-muted">Chưa kết nối</Text>
+            )}
+            <Pressable
+              onPress={() => {
+                if (walletConnected) {
+                  setWalletConnected(false)
+                  setWalletAddress('')
+                } else {
+                  setWalletConnected(true)
+                  setWalletAddress('0x1A2b3c4D5e6F7g8H9i0J')
+                }
+              }}
+              className="bg-primary/10 border border-primary/20 px-3 py-1 rounded-lg"
+            >
+              <Text className="font-display font-bold text-[10px] text-primary">
+                {walletConnected ? 'Ngắt kết nối' : 'Kết nối ví'}
+              </Text>
+            </Pressable>
+          </View>
+
           {/* KYC Status Details */}
-          <View className="bg-success/5 border border-success/20 rounded-xl p-4 gap-2.5">
+          <Pressable 
+            onPress={() => router.push('/profile/kyc' as any)}
+            className="bg-success/5 border border-success/20 rounded-xl p-4 gap-2.5 active:bg-success/10"
+          >
             <View className="flex-row items-center justify-between">
               <Text className="font-display font-bold text-xs text-success uppercase tracking-wider">
                 ĐỊNH DANH CÁ NHÂN (KYC)
@@ -64,10 +95,10 @@ export function ProfileScreen(): React.ReactElement {
                 Số CCCD: <Text className="font-semibold text-fg">{user.citizenId}</Text>
               </Text>
               <Text className="font-body text-xs text-muted">
-                Trạng thái: <Text className="font-semibold text-fg">Hồ sơ đã được mã hóa bảo mật trên Ledger.</Text>
+                Trạng thái: <Text className="font-semibold text-fg">Nhấn để xem chi tiết băm Ledger.</Text>
               </Text>
             </View>
-          </View>
+          </Pressable>
         </View>
 
         {/* Menu Options */}
@@ -143,6 +174,17 @@ export function ProfileScreen(): React.ReactElement {
               <View className="flex-row items-center gap-3">
                 <Ionicons name="heart" size={20} color="#D64545" />
                 <Text className="font-semibold text-sm text-fg">Căn hộ đã lưu</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#A49389" />
+            </Pressable>
+
+            <Pressable
+              onPress={() => router.push('/profile/maintenance' as any)}
+              className="flex-row items-center justify-between p-4 border-b border-border/60 active:bg-surface-muted"
+            >
+              <View className="flex-row items-center gap-3">
+                <Ionicons name="build" size={20} color="#C65A3A" />
+                <Text className="font-semibold text-sm text-fg">Báo cáo sự cố & Bảo trì</Text>
               </View>
               <Ionicons name="chevron-forward" size={16} color="#A49389" />
             </Pressable>

@@ -57,7 +57,7 @@ export function AppHeader({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Thông báo, ${notificationCount} chưa đọc`}
-          onPress={() => router.push('/notifications')}
+          onPress={() => router.push('/notifications' as any)}
           className="relative h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
         >
           <Ionicons name="notifications-outline" size={21} color="#2B211E" />

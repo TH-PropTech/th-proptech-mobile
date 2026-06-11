@@ -8,6 +8,9 @@ import { useApp } from '@/hooks/use-app'
 interface PropertyCardProps {
   property: PropertySummary
   onPress: () => void
+  showCompareCheckbox?: boolean
+  isSelected?: boolean
+  onToggleCompare?: () => void
 }
 
 const statusLabels = {
@@ -19,6 +22,9 @@ const statusLabels = {
 export function PropertyCard({
   property,
   onPress,
+  showCompareCheckbox = false,
+  isSelected = false,
+  onToggleCompare,
 }: PropertyCardProps): React.ReactElement {
   const { favorites, toggleFavorite } = useApp()
   const favorite = favorites.includes(property.id)
@@ -38,7 +44,22 @@ export function PropertyCard({
           className="h-44 w-full bg-surface-muted"
           accessibilityLabel={`Ảnh ${property.title}`}
         />
-        <View className="absolute left-3 top-3">
+        {showCompareCheckbox && (
+          <Pressable
+            onPress={(event) => {
+              event.stopPropagation()
+              onToggleCompare?.()
+            }}
+            className="absolute left-3 top-3 h-11 w-11 items-center justify-center rounded-full bg-black/45 z-10 active:scale-95"
+          >
+            <Ionicons
+              name={isSelected ? 'checkbox' : 'square-outline'}
+              size={22}
+              color={isSelected ? '#C65A3A' : '#FFFFFF'}
+            />
+          </Pressable>
+        )}
+        <View className={`absolute top-3 ${showCompareCheckbox ? 'left-16' : 'left-3'}`}>
           <Badge variant={status.variant}>{status.text}</Badge>
         </View>
         <Pressable

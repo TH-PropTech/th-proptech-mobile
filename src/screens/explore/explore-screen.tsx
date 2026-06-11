@@ -10,10 +10,14 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { filterProperties } from '@/domain/property-filter'
 import { mobileRepository } from '@/data/repository'
 import type { PropertyDetail, PropertyFilters } from '@/domain/types'
+import { formatMonthlyRent } from '@/shared/lib/format'
+import Svg, { Path, Rect } from 'react-native-svg'
 
 export function ExploreScreen(): React.ReactElement {
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
   const [filtered, setFiltered] = useState<PropertyDetail[]>([])
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
+  const [selectedMapProp, setSelectedMapProp] = useState<PropertyDetail | null>(null)
 
   // Filter states
   const [query, setQuery] = useState('')
@@ -57,14 +61,21 @@ export function ExploreScreen(): React.ReactElement {
         <View className="flex-1">
           <AppHeader title="Khám phá" />
         </View>
-        <Pressable
-          onPress={() => router.push('/properties/favorites')}
-          className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted shadow-sm"
-        >
-          <Ionicons name="heart" size={20} color="#D64545" />
-        </Pressable>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={() => setViewMode(prev => prev === 'list' ? 'map' : 'list')}
+            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted shadow-sm"
+          >
+            <Ionicons name={viewMode === 'list' ? 'map-outline' : 'list-outline'} size={20} color="#C65A3A" />
+          </Pressable>
+          <Pressable
+            onPress={() => router.push('/properties/favorites')}
+            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted shadow-sm"
+          >
+            <Ionicons name="heart" size={20} color="#D64545" />
+          </Pressable>
+        </View>
       </View>
-
 
       {/* Search Bar & Toggle Filter Button */}
       <View className="bg-surface border-b border-border px-5 py-4 gap-3">
@@ -219,30 +230,100 @@ export function ExploreScreen(): React.ReactElement {
         ) : null}
       </View>
 
-      {/* Properties List */}
-      <FlatList
-        data={filtered}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, gap: 20, paddingBottom: 40 }}
-        className="flex-1 bg-transparent"
-        showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <PropertyCard
-            property={item}
-            onPress={() => router.push(`/properties/${item.id}` as any)}
-          />
-        )}
-        ListEmptyComponent={
-          <View className="py-10">
-            <EmptyState
-              title="Không tìm thấy căn hộ"
-              message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm căn hộ phù hợp khác."
-              actionLabel="Xóa bộ lọc"
-              onAction={resetFilters}
-            />
+      {/* Map View or List View */}
+      {viewMode === 'map' ? (
+        <View className="flex-1 bg-[#E5E9F0] relative">
+          {/* Simulated Map Background using SVG */}
+          <View className="absolute inset-0">
+            <Svg height="100%" width="100%">
+              {/* Roads / Rivers */}
+              <Path d="M -50 200 Q 150 220 250 150 T 600 180" fill="none" stroke="#81A1C1" strokeWidth="24" opacity="0.6" />
+              <Path d="M 120 -50 L 150 800" fill="none" stroke="#D8DEE9" strokeWidth="16" opacity="0.8" />
+              <Path d="M 280 -50 L 250 800" fill="none" stroke="#D8DEE9" strokeWidth="12" opacity="0.8" />
+            </Svg>
           </View>
-        }
-      />
+
+          {/* Interactive Map Pins */}
+          {filtered.map((item, idx) => {
+            const x = 50 + (idx * 110) % 280
+            const y = 80 + (idx * 95) % 400
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => setSelectedMapProp(item)}
+                style={{ left: x, top: y }}
+                className="absolute flex-col items-center z-10 active:scale-110"
+              >
+                <View className="bg-primary px-2 py-1 rounded-full shadow-lg">
+                  <Text className="text-[9px] font-bold text-white">
+                    {formatMonthlyRent(item.priceMonthly)}
+                  </Text>
+                </View>
+                <View className="h-2 w-2 rounded-full bg-primary border border-white mt-0.5" />
+              </Pressable>
+            )
+          })}
+
+          {/* Selected Property Popup Card */}
+          {selectedMapProp && (
+            <View className="absolute bottom-5 left-5 right-5 bg-surface border border-border rounded-2xl p-4 shadow-xl space-y-3 z-20">
+              <View className="flex-row justify-between items-start">
+                <View className="flex-1">
+                  <Text className="text-[9px] font-bold text-primary uppercase">
+                    {selectedMapProp.projectName || selectedMapProp.location}
+                  </Text>
+                  <Text numberOfLines={1} className="font-display text-sm font-bold text-fg">
+                    {selectedMapProp.title}
+                  </Text>
+                  <Text className="text-xs text-primary font-bold mt-0.5">
+                    {formatMonthlyRent(selectedMapProp.priceMonthly)}
+                  </Text>
+                </View>
+                <Pressable
+                  onPress={() => setSelectedMapProp(null)}
+                  className="p-1 active:opacity-75"
+                >
+                  <Ionicons name="close" size={18} color="#2B211E" />
+                </Pressable>
+              </View>
+
+              <Pressable
+                onPress={() => {
+                  setSelectedMapProp(null)
+                  router.push(`/properties/${selectedMapProp.id}` as any)
+                }}
+                className="w-full bg-primary rounded-xl py-2 items-center active:bg-primary-hover"
+              >
+                <Text className="font-display font-bold text-[10px] text-white">Xem chi tiết</Text>
+              </Pressable>
+            </View>
+          )}
+        </View>
+      ) : (
+        <FlatList
+          data={filtered}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, gap: 20, paddingBottom: 40 }}
+          className="flex-1 bg-transparent"
+          showsVerticalScrollIndicator={false}
+          renderItem={({ item }) => (
+            <PropertyCard
+              property={item}
+              onPress={() => router.push(`/properties/${item.id}` as any)}
+            />
+          )}
+          ListEmptyComponent={
+            <View className="py-10">
+              <EmptyState
+                title="Không tìm thấy căn hộ"
+                message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm căn hộ phù hợp khác."
+                actionLabel="Xóa bộ lọc"
+                onAction={resetFilters}
+              />
+            </View>
+          }
+        />
+      )}
     </Screen>
   )
 }
