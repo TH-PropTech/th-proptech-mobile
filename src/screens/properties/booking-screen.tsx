@@ -1,0 +1,183 @@
+import { useState } from 'react'
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
+import { Screen } from '@/shared/ui/screen'
+import { AppHeader } from '@/shared/ui/app-header'
+import { ChoiceChip } from '@/shared/ui/choice-chip'
+import { Button } from '@/shared/ui/button'
+import { useApp } from '@/hooks/use-app'
+
+const dates = [
+  { label: 'Thứ Bảy, 13/06', value: '13/06/2026' },
+  { label: 'Chủ Nhật, 14/06', value: '14/06/2026' },
+  { label: 'Thứ Hai, 15/06', value: '15/06/2026' },
+]
+
+const timeSlots = ['09:30', '11:00', '14:30', '16:00']
+
+export function BookingScreen(): React.ReactElement {
+  const { id, title } = useLocalSearchParams<{ id: string; title: string }>()
+  const { createBooking } = useApp()
+
+  const [selectedDate, setSelectedDate] = useState(dates[0]!)
+  const [selectedTime, setSelectedTime] = useState(timeSlots[0]!)
+  const [method, setMethod] = useState<'onsite' | 'video'>('onsite')
+  const [loading, setLoading] = useState(false)
+
+  const handleBooking = (): void => {
+    if (!id || !title) return
+
+    setLoading(true)
+    setTimeout(() => {
+      setLoading(false)
+      createBooking({
+        propertyId: id,
+        propertyTitle: title,
+        visitAt: `${selectedTime}, ${selectedDate.value}`,
+        method,
+      })
+
+      Alert.alert(
+        'Đăng ký lịch hẹn thành công',
+        'Yêu cầu xem căn hộ đã được tiếp nhận. Bạn có thể theo dõi tiến độ tại trang Hồ sơ thuê.',
+        [
+          {
+            text: 'Xem tiến trình',
+            onPress: () => {
+              router.replace('/(tabs)/journey')
+            },
+          },
+        ],
+      )
+    }, 600)
+  }
+
+  return (
+    <Screen scroll={false} padded={false}>
+      <View className="px-5">
+        <AppHeader title="Đặt lịch xem nhà" />
+      </View>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}
+        className="flex-1 bg-transparent"
+      >
+        <View className="gap-6">
+          {/* Property header summary */}
+          <View className="bg-surface-muted/30 border border-border rounded-2xl p-4 gap-2">
+            <Text className="font-body text-[10px] text-muted uppercase tracking-wider">CĂN HỘ ĐÃ CHỌN</Text>
+            <Text className="font-display font-semibold text-sm text-fg leading-5">{title}</Text>
+          </View>
+
+          {/* Date Selector */}
+          <View className="gap-3">
+            <Text className="font-display font-bold text-sm text-fg">1. Chọn ngày tham quan</Text>
+            <View className="gap-2">
+              {dates.map((d) => (
+                <Pressable
+                  key={d.value}
+                  onPress={() => setSelectedDate(d)}
+                  className={`flex-row items-center justify-between p-4 rounded-xl border ${
+                    selectedDate.value === d.value
+                      ? 'bg-primary-soft border-primary'
+                      : 'bg-surface border-border active:bg-surface-muted'
+                  }`}
+                >
+                  <Text
+                    className={`font-semibold text-xs ${
+                      selectedDate.value === d.value ? 'text-primary' : 'text-fg'
+                    }`}
+                  >
+                    {d.label}
+                  </Text>
+                  {selectedDate.value === d.value && (
+                    <Ionicons name="checkmark-circle" size={18} color="#C65A3A" />
+                  )}
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          {/* Time Selector */}
+          <View className="gap-3">
+            <Text className="font-display font-bold text-sm text-fg">2. Chọn giờ gặp mặt</Text>
+            <View className="flex-row flex-wrap gap-2.5">
+              {timeSlots.map((slot) => (
+                <ChoiceChip
+                  key={slot}
+                  label={slot}
+                  selected={selectedTime === slot}
+                  onPress={() => setSelectedTime(slot)}
+                />
+              ))}
+            </View>
+          </View>
+
+          {/* Method Selector */}
+          <View className="gap-3">
+            <Text className="font-display font-bold text-sm text-fg">3. Hình thức xem phòng</Text>
+            <View className="flex-row gap-3">
+              <Pressable
+                onPress={() => setMethod('onsite')}
+                className={`flex-1 p-4 rounded-xl border items-center gap-2 ${
+                  method === 'onsite'
+                    ? 'bg-primary-soft border-primary'
+                    : 'bg-surface border-border active:bg-surface-muted'
+                }`}
+              >
+                <Ionicons
+                  name="home-outline"
+                  size={20}
+                  color={method === 'onsite' ? '#C65A3A' : '#A49389'}
+                />
+                <Text
+                  className={`font-semibold text-xs mt-1 ${
+                    method === 'onsite' ? 'text-primary' : 'text-muted'
+                  }`}
+                >
+                  Trực tiếp tại căn hộ
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setMethod('video')}
+                className={`flex-1 p-4 rounded-xl border items-center gap-2 ${
+                  method === 'video'
+                    ? 'bg-primary-soft border-primary'
+                    : 'bg-surface border-border active:bg-surface-muted'
+                }`}
+              >
+                <Ionicons
+                  name="videocam-outline"
+                  size={20}
+                  color={method === 'video' ? '#C65A3A' : '#A49389'}
+                />
+                <Text
+                  className={`font-semibold text-xs mt-1 ${
+                    method === 'video' ? 'text-primary' : 'text-muted'
+                  }`}
+                >
+                  Tư vấn video call
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Warning note */}
+          <View className="flex-row gap-3 bg-surface-muted/30 border border-border rounded-xl p-3.5 items-start">
+            <Ionicons name="information-circle-outline" size={18} color="#C65A3A" className="mt-0.5" />
+            <Text className="flex-1 font-body text-xs text-muted leading-5">
+              Hệ thống sẽ phân công tư vấn viên liên hệ hỗ trợ bạn. Mọi giao dịch đặt lịch và xác nhận đều được hash ghi nhận để đối chứng.
+            </Text>
+          </View>
+
+          {/* Submit Button */}
+          <Button loading={loading} className="mt-4" size="lg" onPress={handleBooking}>
+            Xác nhận Đặt lịch hẹn
+          </Button>
+        </View>
+      </ScrollView>
+    </Screen>
+  )
+}

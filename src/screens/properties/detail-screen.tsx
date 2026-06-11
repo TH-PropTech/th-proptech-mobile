@@ -1,0 +1,214 @@
+import { useEffect, useState } from 'react'
+import { Image, ScrollView, Text, View, Pressable, FlatList } from 'react-native'
+import { router } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
+import { Screen } from '@/shared/ui/screen'
+import { Badge } from '@/shared/ui/badge'
+import { Button } from '@/shared/ui/button'
+import { mobileRepository } from '@/data/repository'
+import { formatCurrency, formatMonthlyRent } from '@/shared/lib/format'
+import type { PropertyDetail, AmenityKey } from '@/domain/types'
+
+interface DetailScreenProps {
+  id: string
+}
+
+const amenityLabels: Record<AmenityKey, { label: string; icon: string }> = {
+  pool: { label: 'Hồ bơi', icon: 'water-outline' },
+  gym: { label: 'Phòng gym', icon: 'fitness-outline' },
+  parking: { label: 'Đỗ xe', icon: 'car-outline' },
+  elevator: { label: 'Thang máy', icon: 'business-outline' },
+  security: { label: 'Bảo vệ 24/7', icon: 'shield-checkmark-outline' },
+  pets: { label: 'Thú cưng', icon: 'paw-outline' },
+  park: { label: 'Công viên', icon: 'leaf-outline' },
+}
+
+export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
+  const [property, setProperty] = useState<PropertyDetail | undefined>(undefined)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (id) {
+      void mobileRepository.getProperty(id).then((data) => {
+        setProperty(data)
+        setLoading(false)
+      })
+    }
+  }, [id])
+
+  if (loading) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center bg-bg">
+          <Text className="font-body text-sm text-muted">Đang tải căn hộ...</Text>
+        </View>
+      </Screen>
+    )
+  }
+
+  if (!property) {
+    return (
+      <Screen>
+        <View className="flex-1 items-center justify-center bg-bg gap-3 px-6">
+          <Text className="font-display font-bold text-lg text-fg">Không tìm thấy căn hộ</Text>
+          <Button onPress={() => router.back()}>Quay lại</Button>
+        </View>
+      </Screen>
+    )
+  }
+
+  return (
+    <Screen scroll={false} padded={false}>
+      {/* Absolute Back & Header Action overlay */}
+      <View className="absolute left-5 top-14 z-20 flex-row gap-3">
+        <Pressable
+          onPress={() => router.back()}
+          className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
+        >
+          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 120 }}
+        className="flex-1 bg-transparent"
+      >
+        {/* Gallery Carousel */}
+        <FlatList
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          data={property.gallery}
+          keyExtractor={(url, index) => `${url}-${index}`}
+          renderItem={({ item }) => (
+            <Image
+              source={{ uri: item }}
+              className="h-72 w-screen bg-surface-muted"
+              resizeMode="cover"
+            />
+          )}
+        />
+
+        {/* Content Box */}
+        <View className="px-5 py-6 gap-6">
+          {/* Header section */}
+          <View className="gap-2">
+            <View className="flex-row items-center gap-2">
+              <Badge variant="success">Còn trống</Badge>
+              {property.verified && (
+                <View className="flex-row items-center gap-1 bg-primary-soft rounded-full px-2.5 py-1">
+                  <Ionicons name="checkmark-circle" size={14} color="#C65A3A" />
+                  <Text className="font-semibold text-[10px] text-primary">ĐÃ XÁC MINH</Text>
+                </View>
+              )}
+            </View>
+            <Text className="font-display font-bold text-2xl text-fg leading-8">
+              {property.title}
+            </Text>
+            <Text className="font-body text-sm text-muted">{property.address}</Text>
+          </View>
+
+          {/* Pricing & Area Banner */}
+          <View className="flex-row border-y border-border py-4 justify-between bg-surface-muted/30 rounded-xl px-4">
+            <View className="gap-1">
+              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">Giá thuê tháng</Text>
+              <Text className="font-bold text-lg text-primary">{formatMonthlyRent(property.priceMonthly)}</Text>
+            </View>
+            <View className="w-px bg-border h-8 self-center" />
+            <View className="gap-1">
+              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">Diện tích</Text>
+              <Text className="font-bold text-lg text-fg">{property.area} m²</Text>
+            </View>
+            <View className="w-px bg-border h-8 self-center" />
+            <View className="gap-1">
+              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">Phòng ngủ</Text>
+              <Text className="font-bold text-lg text-fg">{property.bedrooms} PN</Text>
+            </View>
+          </View>
+
+          {/* Description */}
+          <View className="gap-2.5">
+            <Text className="font-display font-bold text-base text-fg">Thông tin chi tiết</Text>
+            <Text className="font-body text-sm text-fg leading-6 text-muted">
+              {property.description}
+            </Text>
+          </View>
+
+          {/* Specifications */}
+          <View className="gap-3">
+            <Text className="font-display font-bold text-base text-fg">Thông số căn hộ</Text>
+            <View className="bg-surface border border-border rounded-2xl p-4 gap-3">
+              {[
+                { label: 'Hướng nhà', value: property.direction },
+                { label: 'Hướng ban công', value: property.balconyDirection },
+                { label: 'Tình trạng bàn giao', value: property.furniture },
+                { label: 'Thời gian dọn vào', value: property.moveInTime },
+                { label: 'Điện', value: property.electricity },
+                { label: 'Nước', value: property.water },
+              ].map((spec, index) => (
+                <View
+                  key={index}
+                  className={`flex-row justify-between py-1.5 ${
+                    index > 0 ? 'border-t border-border/40' : ''
+                  }`}
+                >
+                  <Text className="font-body text-sm text-muted">{spec.label}</Text>
+                  <Text className="font-semibold text-sm text-fg">{spec.value}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* Amenities Grid */}
+          <View className="gap-3">
+            <Text className="font-display font-bold text-base text-fg">Tiện ích nội khu</Text>
+            <View className="flex-row flex-wrap gap-2.5">
+              {property.amenities.map((key) => {
+                const item = amenityLabels[key]
+                if (!item) return null
+                return (
+                  <View
+                    key={key}
+                    className="flex-row items-center gap-1.5 bg-surface border border-border rounded-full px-3.5 py-2"
+                  >
+                    <Ionicons name={item.icon as any} size={15} color="#C65A3A" />
+                    <Text className="font-semibold text-xs text-muted">{item.label}</Text>
+                  </View>
+                )
+              })}
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* Pinned Bottom CTAs Bar */}
+      <View className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 py-4 flex-row gap-3">
+        <Button
+          className="flex-1 bg-surface border border-primary text-primary"
+          variant="secondary"
+          onPress={() =>
+            router.push({
+              pathname: '/properties/vr-tour',
+              params: { id: property.id },
+            })
+          }
+        >
+          <Ionicons name="videocam-outline" size={16} color="#C65A3A" />
+          <Text className="text-primary font-semibold ml-2">Xem VR 360°</Text>
+        </Button>
+        <Button
+          className="flex-1"
+          onPress={() =>
+            router.push({
+              pathname: '/properties/booking',
+              params: { id: property.id, title: property.title },
+            })
+          }
+        >
+          Đặt lịch xem nhà
+        </Button>
+      </View>
+    </Screen>
+  )
+}
