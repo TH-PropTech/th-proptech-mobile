@@ -1,0 +1,29 @@
+{
+  "expo": {
+    "name": "TH PropTech",
+    "slug": "th-proptech-mobile",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "thproptech",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "vn.thproptech.mobile"
+    },
+    "android": {
+      "package": "vn.thproptech.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF7F2"
+      },
+      "edgeToEdgeEnabled": true
+    }
+  }
+}
