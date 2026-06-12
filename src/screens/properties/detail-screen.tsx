@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Image, ScrollView, Text, View, Pressable, FlatList, Modal, TextInput } from 'react-native'
+import { Image, ScrollView, Text, View, Pressable, FlatList, Modal, TextInput, Linking, Platform } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
@@ -47,6 +47,25 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       })
     }
   }, [id])
+
+  const handleOpenMap = (): void => {
+    if (!property) return
+    const query = encodeURIComponent(property.address)
+    const url = Platform.select({
+      ios: `maps:0,0?q=${query}`,
+      android: `geo:0,0?q=${query}`,
+      default: `https://www.google.com/maps/search/?api=1&query=${query}`,
+    })
+    
+    void Linking.canOpenURL(url).then((supported) => {
+      if (supported) {
+        void Linking.openURL(url)
+      } else {
+        const webUrl = `https://www.google.com/maps/search/?api=1&query=${query}`
+        void Linking.openURL(webUrl)
+      }
+    })
+  }
 
   const handleSendMessage = (): void => {
     const trimmed = inputText.trim()
@@ -147,7 +166,15 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             <Text className="font-display font-bold text-2xl text-fg leading-8">
               {property.title}
             </Text>
-            <Text className="font-body text-sm text-muted">{property.address}</Text>
+            <Pressable 
+              onPress={handleOpenMap} 
+              className="flex-row items-center gap-1.5 active:opacity-60 py-1"
+            >
+              <Ionicons name="location" size={16} color="#C65A3A" />
+              <Text className="font-body text-sm text-primary underline flex-1" numberOfLines={2}>
+                {property.address}
+              </Text>
+            </Pressable>
           </View>
 
           {/* Pricing & Area Banner */}
