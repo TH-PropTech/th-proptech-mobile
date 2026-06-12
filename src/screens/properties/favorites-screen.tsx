@@ -59,7 +59,7 @@ export function FavoritesScreen(): React.ReactElement {
         </View>
         {compareIds.length > 0 && (
           <Pressable onPress={handleClearCompare}>
-            <Text className="text-xs font-bold text-muted">Xoá chọn</Text>
+            <Text className="text-xs font-bold text-muted">Xóa chọn</Text>
           </Pressable>
         )}
       </View>

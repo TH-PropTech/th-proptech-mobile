@@ -24,10 +24,10 @@ export function KYCScreen(): React.ReactElement {
       setIsOcrLoading(false)
       setCccdUploaded(true)
       setForm({
-        fullName: 'NGUYEN VAN A',
+        fullName: 'NGUYỄN VĂN A',
         cccdNumber: '038096001234',
         dob: '15/08/1996',
-        address: '720A Dien Bien Phu, Phuong 22, Binh Thanh, TP.HCM'
+        address: '720A Điện Biên Phủ, Phường 22, Bình Thạnh, TP.HCM'
       })
     }, 1500)
   }
