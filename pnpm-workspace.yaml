@@ -1,5 +1,6 @@
 allowBuilds:
   msgpackr-extract: true
+  unrs-resolver: true
 minimumReleaseAgeExclude:
   - '@expo/cli@56.1.15'
   - '@expo/log-box@56.0.13'
@@ -15,3 +16,5 @@ minimumReleaseAgeExclude:
   - '@expo/ui@56.0.17'
   - expo-image@56.0.11
   - expo-router@56.2.10
+  - 'function.prototype.name@1.2.0'
+  - 'is-document.all@1.0.0'
