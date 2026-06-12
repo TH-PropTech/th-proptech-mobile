@@ -6,6 +6,11 @@ import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { PropertyCard } from '@/features/properties/property-card'
 import { ProjectCard } from '@/features/properties/project-card'
+import { StatsStrip } from '@/features/home/stats-strip'
+import { PlatformFeatures } from '@/features/home/platform-features'
+import { RentalSteps } from '@/features/home/rental-steps'
+import { TrustReasons } from '@/features/home/trust-reasons'
+import { TestimonialsSlider } from '@/features/home/testimonials-slider'
 import { mobileRepository } from '@/data/repository'
 import type { PropertyDetail, ProjectDetail } from '@/domain/types'
 import { useApp } from '@/hooks/use-app'
@@ -36,7 +41,7 @@ export function HomeScreen(): React.ReactElement {
         contentContainerStyle={{ paddingBottom: 40 }}
         className="flex-1 bg-transparent"
       >
-        {/* Welcome Section - Premium Cream Banner (Linen/Cream theme) */}
+        {/* Welcome Section - Premium Cream Banner */}
         <View className="mx-5 my-3 bg-surface rounded-3xl overflow-hidden shadow-sm border border-border">
           <View className="px-6 py-6 gap-4">
             <View className="flex-row items-center justify-between">
@@ -51,14 +56,14 @@ export function HomeScreen(): React.ReactElement {
                 className="flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
               >
                 <Ionicons name="shield-checkmark" size={12} color="#4CAF50" />
-                <Text className="font-semibold text-[9px] uppercase text-success">
+                <Text className="font-semibold text-[10px] uppercase text-success">
                   Đã định danh KYC
                 </Text>
               </Pressable>
             </View>
 
             <View className="gap-1 mt-2">
-              <Text className="font-mono text-[9px] font-bold uppercase tracking-widest text-primary">
+              <Text className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">
                 Trustworthy PropTech SaaS
               </Text>
               <Text className="font-display text-2xl font-bold text-fg leading-8">
@@ -85,35 +90,32 @@ export function HomeScreen(): React.ReactElement {
             Thao tác nhanh
           </Text>
           <View className="flex-row flex-wrap justify-between gap-y-3">
-            {/* Find Room - Asymmetrical large card */}
             <Pressable
               onPress={() => router.push('/(tabs)/explore')}
-              className="w-[58%] bg-[#C65A3A] rounded-3xl p-4 h-[110px] justify-between shadow-sm active:opacity-90"
+              className="w-[48%] bg-[#C65A3A] rounded-3xl p-4 h-[110px] justify-between shadow-sm active:opacity-90"
             >
               <View className="h-9 w-9 bg-white/20 items-center justify-center rounded-xl self-start">
                 <Ionicons name="search" size={18} color="#FFFDF9" />
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-white">Tìm phòng ngay</Text>
-                <Text numberOfLines={1} className="font-body text-[10px] text-white/80 mt-0.5">Lọc căn hộ theo nhu cầu</Text>
+                <Text numberOfLines={1} className="font-body text-[11px] text-white/80 mt-0.5">Lọc căn hộ theo nhu cầu</Text>
               </View>
             </Pressable>
 
-            {/* AI Assistant */}
             <Pressable
               onPress={() => router.push('/(tabs)/assistant')}
-              className="w-[38%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-[#FCEBD4] items-center justify-center rounded-xl self-start">
                 <Ionicons name="sparkles" size={18} color="#C65A3A" />
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">Trợ lý AI</Text>
-                <Text numberOfLines={1} className="font-body text-[10px] text-muted mt-0.5">Tư vấn 24/7</Text>
+                <Text numberOfLines={1} className="font-body text-[11px] text-muted mt-0.5">Tư vấn 24/7</Text>
               </View>
             </Pressable>
 
-            {/* Rental Journey */}
             <Pressable
               onPress={() => router.push('/(tabs)/journey')}
               className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
@@ -123,11 +125,10 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">Hành trình thuê</Text>
-                <Text numberOfLines={1} className="font-body text-[10px] text-muted mt-0.5">Theo dõi lịch hẹn & cọc</Text>
+                <Text numberOfLines={1} className="font-body text-[11px] text-muted mt-0.5">Theo dõi lịch hẹn & cọc</Text>
               </View>
             </Pressable>
 
-            {/* Blockchain Proofs */}
             <Pressable
               onPress={() => router.push('/(tabs)/journey')}
               className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
@@ -137,10 +138,15 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">Blockchain Proofs</Text>
-                <Text numberOfLines={1} className="font-body text-[10px] text-muted mt-0.5">Hợp đồng & hóa đơn</Text>
+                <Text numberOfLines={1} className="font-body text-[11px] text-muted mt-0.5">Hợp đồng & hóa đơn</Text>
               </View>
             </Pressable>
           </View>
+        </View>
+
+        {/* Stats Strip */}
+        <View className="py-4">
+          <StatsStrip />
         </View>
 
         {/* Recommended Slider */}
@@ -171,6 +177,11 @@ export function HomeScreen(): React.ReactElement {
           />
         </View>
 
+        {/* Platform Features */}
+        <View className="py-4">
+          <PlatformFeatures />
+        </View>
+
         {/* Featured Projects Slider */}
         <View className="py-4 gap-4">
           <View className="px-5 flex-row items-center justify-between">
@@ -197,6 +208,21 @@ export function HomeScreen(): React.ReactElement {
               </View>
             )}
           />
+        </View>
+
+        {/* Rental Process Steps */}
+        <View className="py-4">
+          <RentalSteps />
+        </View>
+
+        {/* Trust Reasons */}
+        <View className="py-4">
+          <TrustReasons />
+        </View>
+
+        {/* Testimonials */}
+        <View className="py-4">
+          <TestimonialsSlider />
         </View>
       </ScrollView>
     </Screen>

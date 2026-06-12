@@ -17,18 +17,12 @@ export function ChoiceChip({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      className={cn(
-        'min-h-11 justify-center rounded-full border px-4',
-        selected
-          ? 'border-primary bg-primary-soft'
-          : 'border-border bg-surface active:bg-surface-muted',
-      )}
+      style={selected ? { borderColor: '#C65A3A', backgroundColor: '#FCEBD4' } : undefined}
+      className="min-h-11 justify-center rounded-full border px-4 border-border bg-surface"
     >
       <Text
-        className={cn(
-          'font-semibold text-xs',
-          selected ? 'text-primary' : 'text-muted',
-        )}
+        style={selected ? { color: '#C65A3A' } : { color: '#8E7A6E' }}
+        className="font-semibold text-xs"
       >
         {label}
       </Text>

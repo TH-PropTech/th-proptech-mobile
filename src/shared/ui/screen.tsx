@@ -26,7 +26,6 @@ export function Screen({
       <SafeAreaView className={cn('flex-1 bg-bg relative', className)} edges={['top']}>
         <TopoPattern />
         <View 
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
           className={cn('flex-1', padded && 'px-5', contentClassName)}
         >
           {children}
