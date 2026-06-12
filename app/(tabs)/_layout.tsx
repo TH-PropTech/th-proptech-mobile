@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 const tabIcons = {
   index: ['home-outline', 'home'],
@@ -10,6 +11,8 @@ const tabIcons = {
 } as const
 
 export default function TabLayout(): React.ReactElement {
+  const insets = useSafeAreaInsets()
+
   return (
     <Tabs
       screenOptions={{
@@ -21,9 +24,9 @@ export default function TabLayout(): React.ReactElement {
           fontSize: 10,
         },
         tabBarStyle: {
-          height: 68,
-          paddingBottom: 8,
-          paddingTop: 6,
+          height: insets.bottom > 0 ? 52 + insets.bottom : 62,
+          paddingBottom: insets.bottom > 0 ? insets.bottom - 4 : 8,
+          paddingTop: 8,
           backgroundColor: '#FFFDF9',
           borderTopColor: '#E3D8D0',
         },

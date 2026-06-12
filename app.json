@@ -7,6 +7,12 @@
     "scheme": "thproptech",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
+    "icon": "./public/logo.png",
+    "splash": {
+      "image": "./public/logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FFFFFF"
+    },
     "plugins": [
       "expo-router",
       "expo-font"
@@ -21,7 +27,8 @@
     "android": {
       "package": "vn.thproptech.mobile",
       "adaptiveIcon": {
-        "backgroundColor": "#FAF7F2"
+        "foregroundImage": "./public/logo.png",
+        "backgroundColor": "#FFFFFF"
       },
       "edgeToEdgeEnabled": true
     }

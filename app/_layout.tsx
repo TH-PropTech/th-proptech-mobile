@@ -15,6 +15,7 @@ import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { AppProvider } from '@/providers/app-provider'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 void SplashScreen.preventAutoHideAsync()
 
@@ -35,9 +36,11 @@ export default function RootLayout(): React.ReactElement | null {
   if (!fontsLoaded) return null
 
   return (
-    <AppProvider>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
-    </AppProvider>
+    <SafeAreaProvider>
+      <AppProvider>
+        <StatusBar style="dark" />
+        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+      </AppProvider>
+    </SafeAreaProvider>
   )
 }
