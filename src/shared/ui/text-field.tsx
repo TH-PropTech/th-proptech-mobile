@@ -31,12 +31,15 @@ export function TextField({
         className={cn(
           'min-h-12 rounded-xl border border-border bg-surface px-4 font-body text-sm text-fg',
           multiline && 'min-h-28 py-3',
-          error && 'border-danger',
+          error && 'border-danger'
         )}
         {...inputProps}
       />
       {error ? (
-        <Text accessibilityRole="alert" className="font-body text-xs text-danger">
+        <Text
+          accessibilityRole="alert"
+          className="font-body text-xs text-danger"
+        >
           {error}
         </Text>
       ) : hint ? (

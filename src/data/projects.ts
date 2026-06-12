@@ -154,5 +154,5 @@ export const projects: ProjectDetail[] = [
 ]
 
 export function getProjectById(id: string): ProjectDetail | undefined {
-  return projects.find((project) => project.id === id)
+  return projects.find(project => project.id === id)
 }

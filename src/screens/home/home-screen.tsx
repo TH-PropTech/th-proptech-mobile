@@ -1,5 +1,5 @@
 import { ScrollView, Text, View, Pressable, FlatList } from 'react-native'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
 import { Screen } from '@/shared/ui/screen'
@@ -21,10 +21,10 @@ export function HomeScreen(): React.ReactElement {
   const [featuredProjects, setFeaturedProjects] = useState<ProjectDetail[]>([])
 
   useEffect(() => {
-    void mobileRepository.listProperties().then((data) => {
-      setFeaturedProps(data.filter((p) => p.status === 'available'))
+    void mobileRepository.listProperties().then(data => {
+      setFeaturedProps(data.filter(p => p.status === 'available'))
     })
-    void mobileRepository.listProjects().then((data) => {
+    void mobileRepository.listProjects().then(data => {
       setFeaturedProjects(data)
     })
   }, [])
@@ -46,7 +46,9 @@ export function HomeScreen(): React.ReactElement {
           <View className="px-6 py-6 gap-4">
             <View className="flex-row items-center justify-between">
               <View>
-                <Text className="font-body text-xs text-muted">Chào mừng trở lại,</Text>
+                <Text className="font-body text-xs text-muted">
+                  Chào mừng trở lại,
+                </Text>
                 <Text className="font-display text-xl font-bold text-fg mt-0.5">
                   {user.fullName}
                 </Text>
@@ -67,7 +69,7 @@ export function HomeScreen(): React.ReactElement {
                 Trustworthy PropTech SaaS
               </Text>
               <Text className="font-display text-2xl font-bold text-fg leading-8">
-                Tìm căn hộ phù hợp,{"\n"}minh bạch từng bước.
+                Tìm căn hộ phù hợp,{'\n'}minh bạch từng bước.
               </Text>
             </View>
 
@@ -98,8 +100,18 @@ export function HomeScreen(): React.ReactElement {
                 <Ionicons name="search" size={18} color="#FFFDF9" />
               </View>
               <View>
-                <Text numberOfLines={1} className="font-bold text-sm text-white">Tìm phòng ngay</Text>
-                <Text numberOfLines={1} className="font-body text-[11px] text-white/80 mt-0.5">Lọc căn hộ theo nhu cầu</Text>
+                <Text
+                  numberOfLines={1}
+                  className="font-bold text-sm text-white"
+                >
+                  Tìm phòng ngay
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="font-body text-[11px] text-white/80 mt-0.5"
+                >
+                  Lọc căn hộ theo nhu cầu
+                </Text>
               </View>
             </Pressable>
 
@@ -111,8 +123,15 @@ export function HomeScreen(): React.ReactElement {
                 <Ionicons name="sparkles" size={18} color="#C65A3A" />
               </View>
               <View>
-                <Text numberOfLines={1} className="font-bold text-sm text-fg">Trợ lý AI</Text>
-                <Text numberOfLines={1} className="font-body text-[11px] text-muted mt-0.5">Tư vấn 24/7</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-fg">
+                  Trợ lý AI
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="font-body text-[11px] text-muted mt-0.5"
+                >
+                  Tư vấn 24/7
+                </Text>
               </View>
             </Pressable>
 
@@ -124,8 +143,15 @@ export function HomeScreen(): React.ReactElement {
                 <Ionicons name="time" size={18} color="#C65A3A" />
               </View>
               <View>
-                <Text numberOfLines={1} className="font-bold text-sm text-fg">Hành trình thuê</Text>
-                <Text numberOfLines={1} className="font-body text-[11px] text-muted mt-0.5">Theo dõi lịch hẹn & cọc</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-fg">
+                  Hành trình thuê
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="font-body text-[11px] text-muted mt-0.5"
+                >
+                  Theo dõi lịch hẹn & cọc
+                </Text>
               </View>
             </Pressable>
 
@@ -137,8 +163,15 @@ export function HomeScreen(): React.ReactElement {
                 <Ionicons name="link" size={18} color="#C65A3A" />
               </View>
               <View>
-                <Text numberOfLines={1} className="font-bold text-sm text-fg">Blockchain Proofs</Text>
-                <Text numberOfLines={1} className="font-body text-[11px] text-muted mt-0.5">Hợp đồng & hóa đơn</Text>
+                <Text numberOfLines={1} className="font-bold text-sm text-fg">
+                  Blockchain Proofs
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  className="font-body text-[11px] text-muted mt-0.5"
+                >
+                  Hợp đồng & hóa đơn
+                </Text>
               </View>
             </Pressable>
           </View>
@@ -156,7 +189,9 @@ export function HomeScreen(): React.ReactElement {
               Căn hộ gợi ý cho bạn
             </Text>
             <Pressable onPress={() => router.push('/(tabs)/explore')}>
-              <Text className="font-semibold text-xs text-primary">Xem tất cả</Text>
+              <Text className="font-semibold text-xs text-primary">
+                Xem tất cả
+              </Text>
             </Pressable>
           </View>
 
@@ -164,13 +199,13 @@ export function HomeScreen(): React.ReactElement {
             horizontal
             showsHorizontalScrollIndicator={false}
             data={featuredProps}
-            keyExtractor={(item) => item.id}
+            keyExtractor={item => item.id}
             contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}
             renderItem={({ item }) => (
               <View className="w-80">
                 <PropertyCard
                   property={item}
-                  onPress={() => router.push(`/properties/${item.id}` as any)}
+                  onPress={() => router.push(`/properties/${item.id}` as Href)}
                 />
               </View>
             )}
@@ -189,7 +224,9 @@ export function HomeScreen(): React.ReactElement {
               Dự án nổi bật
             </Text>
             <Pressable onPress={() => router.push('/(tabs)/explore')}>
-              <Text className="font-semibold text-xs text-primary">Xem tất cả</Text>
+              <Text className="font-semibold text-xs text-primary">
+                Xem tất cả
+              </Text>
             </Pressable>
           </View>
 
@@ -197,7 +234,7 @@ export function HomeScreen(): React.ReactElement {
             horizontal
             showsHorizontalScrollIndicator={false}
             data={featuredProjects}
-            keyExtractor={(item) => item.id}
+            keyExtractor={item => item.id}
             contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}
             renderItem={({ item }) => (
               <View className="w-72">

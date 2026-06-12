@@ -39,7 +39,9 @@ export default function RootLayout(): React.ReactElement | null {
     <SafeAreaProvider>
       <AppProvider>
         <StatusBar style="dark" />
-        <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }} />
+        <Stack
+          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
+        />
       </AppProvider>
     </SafeAreaProvider>
   )

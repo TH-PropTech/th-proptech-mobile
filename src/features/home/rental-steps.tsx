@@ -1,5 +1,4 @@
 import { Text, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
 
 const steps = [
   {
@@ -47,11 +46,17 @@ export function RentalSteps(): React.ReactElement {
             className="bg-surface border border-border rounded-2xl p-4 flex-row gap-3.5 items-start shadow-sm"
           >
             <View className="h-10 w-10 bg-primary-soft items-center justify-center rounded-xl border border-primary/10">
-              <Text className="font-display font-bold text-xs text-primary">{item.step}</Text>
+              <Text className="font-display font-bold text-xs text-primary">
+                {item.step}
+              </Text>
             </View>
             <View className="flex-1 gap-1">
-              <Text className="font-display font-bold text-sm text-fg">{item.title}</Text>
-              <Text className="font-body text-xs text-muted leading-5">{item.desc}</Text>
+              <Text className="font-display font-bold text-sm text-fg">
+                {item.title}
+              </Text>
+              <Text className="font-body text-xs text-muted leading-5">
+                {item.desc}
+              </Text>
             </View>
             {idx < steps.length - 1 && (
               <View className="absolute -bottom-3 left-9 h-3 w-px bg-border" />

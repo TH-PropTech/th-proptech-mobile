@@ -44,11 +44,11 @@ export function BookingScreen(): React.ReactElement {
         [
           {
             text: 'Xem tiến trình',
-            onPress: () => {
+            onPress: (): void => {
               router.replace('/(tabs)/journey')
             },
           },
-        ],
+        ]
       )
     }, 600)
   }
@@ -60,21 +60,31 @@ export function BookingScreen(): React.ReactElement {
       </View>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 20,
+          paddingBottom: 40,
+        }}
         className="flex-1 bg-transparent"
       >
         <View className="gap-6">
           {/* Property header summary */}
           <View className="bg-surface-muted/30 border border-border rounded-2xl p-4 gap-2">
-            <Text className="font-body text-[10px] text-muted uppercase tracking-wider">CĂN HỘ ĐÃ CHỌN</Text>
-            <Text className="font-display font-semibold text-sm text-fg leading-5">{title}</Text>
+            <Text className="font-body text-[10px] text-muted uppercase tracking-wider">
+              CĂN HỘ ĐÃ CHỌN
+            </Text>
+            <Text className="font-display font-semibold text-sm text-fg leading-5">
+              {title}
+            </Text>
           </View>
 
           {/* Date Selector */}
           <View className="gap-3">
-            <Text className="font-display font-bold text-sm text-fg">1. Chọn ngày tham quan</Text>
+            <Text className="font-display font-bold text-sm text-fg">
+              1. Chọn ngày tham quan
+            </Text>
             <View className="gap-2">
-              {dates.map((d) => (
+              {dates.map(d => (
                 <Pressable
                   key={d.value}
                   onPress={() => setSelectedDate(d)}
@@ -86,13 +96,19 @@ export function BookingScreen(): React.ReactElement {
                 >
                   <Text
                     className={`font-semibold text-xs ${
-                      selectedDate.value === d.value ? 'text-primary' : 'text-fg'
+                      selectedDate.value === d.value
+                        ? 'text-primary'
+                        : 'text-fg'
                     }`}
                   >
                     {d.label}
                   </Text>
                   {selectedDate.value === d.value && (
-                    <Ionicons name="checkmark-circle" size={18} color="#C65A3A" />
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={18}
+                      color="#C65A3A"
+                    />
                   )}
                 </Pressable>
               ))}
@@ -101,9 +117,11 @@ export function BookingScreen(): React.ReactElement {
 
           {/* Time Selector */}
           <View className="gap-3">
-            <Text className="font-display font-bold text-sm text-fg">2. Chọn giờ gặp mặt</Text>
+            <Text className="font-display font-bold text-sm text-fg">
+              2. Chọn giờ gặp mặt
+            </Text>
             <View className="flex-row flex-wrap gap-2.5">
-              {timeSlots.map((slot) => (
+              {timeSlots.map(slot => (
                 <ChoiceChip
                   key={slot}
                   label={slot}
@@ -116,7 +134,9 @@ export function BookingScreen(): React.ReactElement {
 
           {/* Method Selector */}
           <View className="gap-3">
-            <Text className="font-display font-bold text-sm text-fg">3. Hình thức xem phòng</Text>
+            <Text className="font-display font-bold text-sm text-fg">
+              3. Hình thức xem phòng
+            </Text>
             <View className="flex-row gap-3">
               <Pressable
                 onPress={() => setMethod('onsite')}
@@ -166,14 +186,25 @@ export function BookingScreen(): React.ReactElement {
 
           {/* Warning note */}
           <View className="flex-row gap-3 bg-surface-muted/30 border border-border rounded-xl p-3.5 items-start">
-            <Ionicons name="information-circle-outline" size={18} color="#C65A3A" className="mt-0.5" />
+            <Ionicons
+              name="information-circle-outline"
+              size={18}
+              color="#C65A3A"
+              className="mt-0.5"
+            />
             <Text className="flex-1 font-body text-xs text-muted leading-5">
-              Hệ thống sẽ phân công tư vấn viên liên hệ hỗ trợ bạn. Mọi giao dịch đặt lịch và xác nhận đều được hash ghi nhận để đối chứng.
+              Hệ thống sẽ phân công tư vấn viên liên hệ hỗ trợ bạn. Mọi giao
+              dịch đặt lịch và xác nhận đều được hash ghi nhận để đối chứng.
             </Text>
           </View>
 
           {/* Submit Button */}
-          <Button loading={loading} className="mt-4" size="lg" onPress={handleBooking}>
+          <Button
+            loading={loading}
+            className="mt-4"
+            size="lg"
+            onPress={handleBooking}
+          >
             Xác nhận Đặt lịch hẹn
           </Button>
         </View>

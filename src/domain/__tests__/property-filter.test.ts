@@ -39,7 +39,7 @@ describe('filterProperties', () => {
   it('matches Vietnamese text without case sensitivity', () => {
     const result = filterProperties(properties, { query: 'metro' })
 
-    expect(result.map((property) => property.id)).toEqual(['p-2'])
+    expect(result.map(property => property.id)).toEqual(['p-2'])
   })
 
   it('combines price, bedrooms, and availability filters', () => {
@@ -49,6 +49,6 @@ describe('filterProperties', () => {
       onlyAvailable: true,
     })
 
-    expect(result.map((property) => property.id)).toEqual(['p-1'])
+    expect(result.map(property => property.id)).toEqual(['p-1'])
   })
 })

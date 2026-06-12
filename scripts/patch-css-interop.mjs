@@ -26,7 +26,7 @@ const target = resolve(
   'dist',
   'runtime',
   'native',
-  'render-component.js',
+  'render-component.js'
 )
 
 if (!existsSync(target)) {
@@ -90,10 +90,14 @@ function stringify(object) {
 }`
 
 if (!src.includes(original)) {
-  console.log('[patch-css-interop] Could not find target function (version mismatch?), skipping.')
+  console.log(
+    '[patch-css-interop] Could not find target function (version mismatch?), skipping.'
+  )
   process.exit(0)
 }
 
 src = src.replace(original, patched)
 writeFileSync(target, src, 'utf-8')
-console.log('[patch-css-interop] ✅ Patched stringify to prevent navigation context crash.')
+console.log(
+  '[patch-css-interop] ✅ Patched stringify to prevent navigation context crash.'
+)

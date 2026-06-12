@@ -1,5 +1,4 @@
 import { Pressable, Text } from 'react-native'
-import { cn } from '@/shared/lib/cn'
 
 interface ChoiceChipProps {
   label: string
@@ -17,7 +16,11 @@ export function ChoiceChip({
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={selected ? { borderColor: '#C65A3A', backgroundColor: '#FCEBD4' } : undefined}
+      style={
+        selected
+          ? { borderColor: '#C65A3A', backgroundColor: '#FCEBD4' }
+          : undefined
+      }
       className="min-h-11 justify-center rounded-full border px-4 border-border bg-surface"
     >
       <Text

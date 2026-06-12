@@ -11,8 +11,7 @@ const images = {
     'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=85',
   smart:
     'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?auto=format&fit=crop&w=1200&q=85',
-  mini:
-    'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=85',
+  mini: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=85',
 }
 
 export const properties: PropertyDetail[] = [
@@ -42,7 +41,15 @@ export const properties: PropertyDetail[] = [
     electricity: 'Giá nhà nước',
     water: 'Giá nhà nước',
     internet: 'Gói cố định',
-    amenities: ['pool', 'gym', 'parking', 'elevator', 'security', 'pets', 'park'],
+    amenities: [
+      'pool',
+      'gym',
+      'parking',
+      'elevator',
+      'security',
+      'pets',
+      'park',
+    ],
   },
   {
     id: 'PROP-CAR-102',
@@ -152,7 +159,15 @@ export const properties: PropertyDetail[] = [
     electricity: 'Giá nhà nước',
     water: 'Giá nhà nước',
     internet: 'Gói cố định',
-    amenities: ['pool', 'gym', 'parking', 'elevator', 'security', 'pets', 'park'],
+    amenities: [
+      'pool',
+      'gym',
+      'parking',
+      'elevator',
+      'security',
+      'pets',
+      'park',
+    ],
   },
   {
     id: 'PROP-CAR-106',
@@ -184,5 +199,5 @@ export const properties: PropertyDetail[] = [
 ]
 
 export function getPropertyById(id: string): PropertyDetail | undefined {
-  return properties.find((property) => property.id === id)
+  return properties.find(property => property.id === id)
 }

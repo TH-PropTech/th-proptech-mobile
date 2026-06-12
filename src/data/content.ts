@@ -10,7 +10,7 @@ export interface VrRoom {
   label: string
   image: string
   note: string
-  hotspots: Array<{ x: number; y: number; label: string }>
+  hotspots: { x: number; y: number; label: string }[]
 }
 
 export const processSteps: ProcessStep[] = [

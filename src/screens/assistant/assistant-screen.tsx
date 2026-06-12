@@ -1,6 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View, Image, ScrollView } from 'react-native'
-import { router } from 'expo-router'
+import {
+  FlatList,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  Text,
+  TextInput,
+  View,
+  Image,
+  ScrollView,
+} from 'react-native'
+import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
@@ -48,8 +58,8 @@ export function AssistantScreen(): React.ReactElement {
       sender: 'user',
       text: textToSend,
     }
-    
-    setMessages((prev) => [...prev, userMsg])
+
+    setMessages(prev => [...prev, userMsg])
     setInputValue('')
 
     // Simulate AI response
@@ -61,7 +71,10 @@ export function AssistantScreen(): React.ReactElement {
       }
 
       const normalizedText = textToSend.toLowerCase()
-      if (normalizedText.includes('vinhomes') || normalizedText.includes('goi y vinhomes')) {
+      if (
+        normalizedText.includes('vinhomes') ||
+        normalizedText.includes('goi y vinhomes')
+      ) {
         aiMsg = {
           id: `msg-${Date.now() + 1}`,
           sender: 'assistant',
@@ -70,17 +83,24 @@ export function AssistantScreen(): React.ReactElement {
             id: 'PROP-CAR-101',
             title: 'Căn hộ cao cấp Vinhomes Central Park 2PN',
             price: 18,
-            image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80',
+            image:
+              'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=600&q=80',
             location: 'Bình Thạnh, TP.HCM',
           },
         }
-      } else if (normalizedText.includes('quy trinh') || normalizedText.includes('thue phong')) {
+      } else if (
+        normalizedText.includes('quy trinh') ||
+        normalizedText.includes('thue phong')
+      ) {
         aiMsg = {
           id: `msg-${Date.now() + 1}`,
           sender: 'assistant',
           text: 'Quy trình thuê căn hộ minh bạch trên TH PropTech:\n\n1. Chọn phòng & Xác thực KYC định danh cá nhân.\n2. Đặt lịch xem phòng trực tiếp hoặc qua kính VR 360°.\n3. Đặt cọc giữ chỗ và nhận biên nhận được băm (hash) lên Blockchain.\n4. Ký số Smart Contract thỏa thuận thuê để kích hoạt hợp đồng.',
         }
-      } else if (normalizedText.includes('blockchain') || normalizedText.includes('giup gi')) {
+      } else if (
+        normalizedText.includes('blockchain') ||
+        normalizedText.includes('giup gi')
+      ) {
         aiMsg = {
           id: `msg-${Date.now() + 1}`,
           sender: 'assistant',
@@ -88,7 +108,7 @@ export function AssistantScreen(): React.ReactElement {
         }
       }
 
-      setMessages((prev) => [...prev, aiMsg])
+      setMessages(prev => [...prev, aiMsg])
     }, 800)
   }
 
@@ -111,8 +131,12 @@ export function AssistantScreen(): React.ReactElement {
         <FlatList
           ref={flatListRef}
           data={messages}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, gap: 16 }}
+          keyExtractor={item => item.id}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingTop: 20,
+            gap: 16,
+          }}
           showsVerticalScrollIndicator={false}
           renderItem={({ item }) => {
             const isUser = item.sender === 'user'
@@ -145,7 +169,11 @@ export function AssistantScreen(): React.ReactElement {
                   {/* Render Property Card Preview in Chat */}
                   {item.propertyCard && (
                     <Pressable
-                      onPress={() => router.push(`/properties/${item.propertyCard?.id}` as any)}
+                      onPress={() =>
+                        router.push(
+                          `/properties/${item.propertyCard?.id}` as Href
+                        )
+                      }
                       className="bg-surface border border-border rounded-2xl overflow-hidden mt-1 active:opacity-90 shadow-sm"
                     >
                       <Image
@@ -154,7 +182,10 @@ export function AssistantScreen(): React.ReactElement {
                         resizeMode="cover"
                       />
                       <View className="p-3 gap-1">
-                        <Text numberOfLines={1} className="font-display font-semibold text-xs text-fg">
+                        <Text
+                          numberOfLines={1}
+                          className="font-display font-semibold text-xs text-fg"
+                        >
                           {item.propertyCard.title}
                         </Text>
                         <Text className="font-body text-[10px] text-muted">
@@ -179,7 +210,7 @@ export function AssistantScreen(): React.ReactElement {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ gap: 8 }}
           >
-            {quickPrompts.map((prompt) => (
+            {quickPrompts.map(prompt => (
               <Pressable
                 key={prompt}
                 onPress={() => handleSend(prompt)}
@@ -194,7 +225,7 @@ export function AssistantScreen(): React.ReactElement {
         </View>
 
         {/* Input Bar */}
-        <View 
+        <View
           style={{ paddingBottom: Math.max(insets.bottom, 16) }}
           className="border-t border-border bg-surface px-5 pt-4 pb-4 flex-row items-center gap-3"
         >

@@ -36,13 +36,13 @@ export function Badge({
       className={cn(
         'self-start rounded-full border px-2.5 py-1',
         badgeClasses[variant],
-        className,
+        className
       )}
     >
       <Text
         className={cn(
           'font-bold text-[10px] uppercase tracking-wider',
-          textClasses[variant],
+          textClasses[variant]
         )}
       >
         {children}

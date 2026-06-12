@@ -30,10 +30,16 @@ export function ProjectCard({
             <Badge variant="primary">{project.status}</Badge>
           </View>
           <View>
-            <Text numberOfLines={1} className="font-display text-base font-bold text-fg">
+            <Text
+              numberOfLines={1}
+              className="font-display text-base font-bold text-fg"
+            >
               {project.title}
             </Text>
-            <Text numberOfLines={1} className="mt-1 font-body text-xs text-muted">
+            <Text
+              numberOfLines={1}
+              className="mt-1 font-body text-xs text-muted"
+            >
               {project.developer} · {project.location}
             </Text>
           </View>

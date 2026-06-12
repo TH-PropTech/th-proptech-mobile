@@ -8,7 +8,7 @@ import {
 describe('form validation', () => {
   it('rejects an invalid login email', () => {
     expect(
-      validateLogin({ email: 'invalid-email', password: '12345678' }),
+      validateLogin({ email: 'invalid-email', password: '12345678' })
     ).toEqual({ email: 'Email chưa đúng định dạng.' })
   })
 
@@ -22,7 +22,7 @@ describe('form validation', () => {
         password: 'password-1',
         confirmPassword: 'password-2',
         acceptedTerms: true,
-      }),
+      })
     ).toMatchObject({ confirmPassword: 'Mật khẩu xác nhận chưa khớp.' })
   })
 
@@ -33,7 +33,7 @@ describe('form validation', () => {
         phone: '0912345678',
         interest: 'Căn hộ 2 phòng ngủ',
         message: '',
-      }),
+      })
     ).toEqual({})
   })
 })

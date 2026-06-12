@@ -1,12 +1,23 @@
-import { useEffect, useState } from 'react'
-import { Image, ScrollView, Text, View, Pressable, FlatList, Modal, TextInput, Linking, Platform } from 'react-native'
+import { useEffect, useState, type ComponentProps } from 'react'
+import {
+  Image,
+  ScrollView,
+  Text,
+  View,
+  Pressable,
+  FlatList,
+  Modal,
+  TextInput,
+  Linking,
+  Platform,
+} from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { mobileRepository } from '@/data/repository'
-import { formatCurrency, formatMonthlyRent } from '@/shared/lib/format'
+import { formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail, AmenityKey } from '@/domain/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
@@ -16,7 +27,10 @@ interface DetailScreenProps {
   id: string
 }
 
-const amenityLabels: Record<AmenityKey, { label: string; icon: string }> = {
+const amenityLabels: Record<
+  AmenityKey,
+  { label: string; icon: ComponentProps<typeof Ionicons>['name'] }
+> = {
   pool: { label: 'Hồ bơi', icon: 'water-outline' },
   gym: { label: 'Phòng gym', icon: 'fitness-outline' },
   parking: { label: 'Đỗ xe', icon: 'car-outline' },
@@ -29,19 +43,23 @@ const amenityLabels: Record<AmenityKey, { label: string; icon: string }> = {
 export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
   const { favorites, toggleFavorite } = useApp()
-  const [property, setProperty] = useState<PropertyDetail | undefined>(undefined)
+  const [property, setProperty] = useState<PropertyDetail | undefined>(
+    undefined
+  )
   const [loading, setLoading] = useState(true)
 
   // Direct landlord chat states
   const [showChat, setShowChat] = useState(false)
-  const [chatMessages, setChatMessages] = useState<{ sender: 'user' | 'landlord'; text: string }[]>([])
+  const [chatMessages, setChatMessages] = useState<
+    { sender: 'user' | 'landlord'; text: string }[]
+  >([])
   const [inputText, setInputText] = useState('')
 
   const favorite = favorites.includes(property?.id || '')
 
   useEffect(() => {
     if (id) {
-      void mobileRepository.getProperty(id).then((data) => {
+      void mobileRepository.getProperty(id).then(data => {
         setProperty(data)
         setLoading(false)
       })
@@ -56,8 +74,8 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       android: `geo:0,0?q=${query}`,
       default: `https://www.google.com/maps/search/?api=1&query=${query}`,
     })
-    
-    void Linking.canOpenURL(url).then((supported) => {
+
+    void Linking.canOpenURL(url).then(supported => {
       if (supported) {
         void Linking.openURL(url)
       } else {
@@ -70,12 +88,12 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const handleSendMessage = (): void => {
     const trimmed = inputText.trim()
     if (!trimmed) return
-    setChatMessages((prev) => [...prev, { sender: 'user', text: trimmed }])
+    setChatMessages(prev => [...prev, { sender: 'user', text: trimmed }])
     setInputText('')
 
     // Landlord simulated auto response after 1s
     setTimeout(() => {
-      setChatMessages((prev) => [
+      setChatMessages(prev => [
         ...prev,
         {
           sender: 'landlord',
@@ -89,7 +107,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
     return (
       <Screen>
         <View className="flex-1 items-center justify-center bg-bg">
-          <Text className="font-body text-sm text-muted">Đang tải căn hộ...</Text>
+          <Text className="font-body text-sm text-muted">
+            Đang tải căn hộ...
+          </Text>
         </View>
       </Screen>
     )
@@ -99,7 +119,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
     return (
       <Screen>
         <View className="flex-1 items-center justify-center bg-bg gap-3 px-6">
-          <Text className="font-display font-bold text-lg text-fg">Không tìm thấy căn hộ</Text>
+          <Text className="font-display font-bold text-lg text-fg">
+            Không tìm thấy căn hộ
+          </Text>
           <Button onPress={() => router.back()}>Quay lại</Button>
         </View>
       </Screen>
@@ -159,19 +181,24 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               {property.verified && (
                 <View className="flex-row items-center gap-1 bg-primary-soft rounded-full px-2.5 py-1">
                   <Ionicons name="checkmark-circle" size={14} color="#C65A3A" />
-                  <Text className="font-semibold text-[10px] text-primary">ĐÃ XÁC MINH</Text>
+                  <Text className="font-semibold text-[10px] text-primary">
+                    ĐÃ XÁC MINH
+                  </Text>
                 </View>
               )}
             </View>
             <Text className="font-display font-bold text-2xl text-fg leading-8">
               {property.title}
             </Text>
-            <Pressable 
-              onPress={handleOpenMap} 
+            <Pressable
+              onPress={handleOpenMap}
               className="flex-row items-center gap-1.5 active:opacity-60 py-1"
             >
               <Ionicons name="location" size={16} color="#C65A3A" />
-              <Text className="font-body text-sm text-primary underline flex-1" numberOfLines={2}>
+              <Text
+                className="font-body text-sm text-primary underline flex-1"
+                numberOfLines={2}
+              >
                 {property.address}
               </Text>
             </Pressable>
@@ -180,24 +207,38 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           {/* Pricing & Area Banner */}
           <View className="flex-row border-y border-border py-4 justify-between bg-surface-muted/30 rounded-xl px-4">
             <View className="gap-1">
-              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">Giá thuê tháng</Text>
-              <Text className="font-bold text-lg text-primary">{formatMonthlyRent(property.priceMonthly)}</Text>
+              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">
+                Giá thuê tháng
+              </Text>
+              <Text className="font-bold text-lg text-primary">
+                {formatMonthlyRent(property.priceMonthly)}
+              </Text>
             </View>
             <View className="w-px bg-border h-8 self-center" />
             <View className="gap-1">
-              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">Diện tích</Text>
-              <Text className="font-bold text-lg text-fg">{property.area} m²</Text>
+              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">
+                Diện tích
+              </Text>
+              <Text className="font-bold text-lg text-fg">
+                {property.area} m²
+              </Text>
             </View>
             <View className="w-px bg-border h-8 self-center" />
             <View className="gap-1">
-              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">Phòng ngủ</Text>
-              <Text className="font-bold text-lg text-fg">{property.bedrooms} PN</Text>
+              <Text className="font-body text-[10px] text-muted uppercase tracking-wider">
+                Phòng ngủ
+              </Text>
+              <Text className="font-bold text-lg text-fg">
+                {property.bedrooms} PN
+              </Text>
             </View>
           </View>
 
           {/* Description */}
           <View className="gap-2.5">
-            <Text className="font-display font-bold text-base text-fg">Thông tin chi tiết</Text>
+            <Text className="font-display font-bold text-base text-fg">
+              Thông tin chi tiết
+            </Text>
             <Text className="font-body text-sm text-fg leading-6 text-muted">
               {property.description}
             </Text>
@@ -205,7 +246,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
           {/* Specifications */}
           <View className="gap-3">
-            <Text className="font-display font-bold text-base text-fg">Thông số căn hộ</Text>
+            <Text className="font-display font-bold text-base text-fg">
+              Thông số căn hộ
+            </Text>
             <View className="bg-surface border border-border rounded-2xl p-4 gap-3">
               {[
                 { label: 'Hướng nhà', value: property.direction },
@@ -221,8 +264,12 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                     index > 0 ? 'border-t border-border/40' : ''
                   }`}
                 >
-                  <Text className="font-body text-sm text-muted">{spec.label}</Text>
-                  <Text className="font-semibold text-sm text-fg">{spec.value}</Text>
+                  <Text className="font-body text-sm text-muted">
+                    {spec.label}
+                  </Text>
+                  <Text className="font-semibold text-sm text-fg">
+                    {spec.value}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -230,9 +277,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
           {/* Amenities Grid */}
           <View className="gap-3">
-            <Text className="font-display font-bold text-base text-fg">Tiện ích nội khu</Text>
+            <Text className="font-display font-bold text-base text-fg">
+              Tiện ích nội khu
+            </Text>
             <View className="flex-row flex-wrap gap-2.5">
-              {property.amenities.map((key) => {
+              {property.amenities.map(key => {
                 const item = amenityLabels[key]
                 if (!item) return null
                 return (
@@ -240,8 +289,10 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                     key={key}
                     className="flex-row items-center gap-1.5 bg-surface border border-border rounded-full px-3.5 py-2"
                   >
-                    <Ionicons name={item.icon as any} size={15} color="#C65A3A" />
-                    <Text className="font-semibold text-xs text-muted">{item.label}</Text>
+                    <Ionicons name={item.icon} size={15} color="#C65A3A" />
+                    <Text className="font-semibold text-xs text-muted">
+                      {item.label}
+                    </Text>
                   </View>
                 )
               })}
@@ -254,7 +305,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           {/* Reviews Section */}
           <View className="gap-3">
             <View className="flex-row items-center justify-between">
-              <Text className="font-display font-bold text-base text-fg">Đánh giá khách thuê</Text>
+              <Text className="font-display font-bold text-base text-fg">
+                Đánh giá khách thuê
+              </Text>
               <Text className="font-bold text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-full">
                 98% Trust Verified
               </Text>
@@ -262,22 +315,32 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             <View className="bg-surface border border-border rounded-2xl p-4 gap-4">
               <View className="border-b border-border/40 pb-3 gap-1">
                 <View className="flex-row justify-between items-center">
-                  <Text className="font-bold text-xs text-fg">Trần Minh H.</Text>
+                  <Text className="font-bold text-xs text-fg">
+                    Trần Minh H.
+                  </Text>
                   <Text className="text-[10px] text-muted">15/05/2026</Text>
                 </View>
-                <Text className="text-xs text-amber-500 font-bold">5.0 sao</Text>
+                <Text className="text-xs text-amber-500 font-bold">
+                  5.0 sao
+                </Text>
                 <Text className="text-xs text-muted leading-5">
-                  Căn hộ rất sạch sẽ, đúng như hình ảnh thực tế trên app. Chủ nhà nhiệt tình hỗ trợ và ký kết hợp đồng rất nhanh chóng.
+                  Căn hộ rất sạch sẽ, đúng như hình ảnh thực tế trên app. Chủ
+                  nhà nhiệt tình hỗ trợ và ký kết hợp đồng rất nhanh chóng.
                 </Text>
               </View>
               <View className="gap-1">
                 <View className="flex-row justify-between items-center">
-                  <Text className="font-bold text-xs text-fg">Nguyễn Quốc T.</Text>
+                  <Text className="font-bold text-xs text-fg">
+                    Nguyễn Quốc T.
+                  </Text>
                   <Text className="text-[10px] text-muted">28/04/2026</Text>
                 </View>
-                <Text className="text-xs text-amber-500 font-bold">4.5 sao</Text>
+                <Text className="text-xs text-amber-500 font-bold">
+                  4.5 sao
+                </Text>
                 <Text className="text-xs text-muted leading-5">
-                  Không gian yên tĩnh, dịch vụ quản lý tòa nhà tốt. Các hóa đơn thanh toán đều rõ ràng trên lịch sử blockchain.
+                  Không gian yên tĩnh, dịch vụ quản lý tòa nhà tốt. Các hóa đơn
+                  thanh toán đều rõ ràng trên lịch sử blockchain.
                 </Text>
               </View>
             </View>
@@ -286,7 +349,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       </ScrollView>
 
       {/* Pinned Bottom CTAs Bar */}
-      <View 
+      <View
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
         className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-4 pb-4 flex-row gap-3 items-center"
       >
@@ -294,7 +357,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           onPress={() => setShowChat(true)}
           className="h-[52px] w-[52px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
         >
-          <Ionicons name="chatbubble-ellipses-outline" size={22} color="#C65A3A" />
+          <Ionicons
+            name="chatbubble-ellipses-outline"
+            size={22}
+            color="#C65A3A"
+          />
         </Pressable>
 
         <Button
@@ -302,6 +369,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           variant="secondary"
           onPress={() =>
             router.push({
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               pathname: '/properties/vr-tour' as any,
               params: { id: property.id },
             })
@@ -314,6 +382,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           className="flex-1"
           onPress={() =>
             router.push({
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
               pathname: '/properties/booking' as any,
               params: { id: property.id, title: property.title },
             })
@@ -330,8 +399,12 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             {/* Header */}
             <View className="bg-primary px-5 py-4 flex-row justify-between items-center rounded-t-3xl">
               <View>
-                <Text className="font-display font-bold text-sm text-white">Chủ nhà (Nguyễn Văn A)</Text>
-                <Text className="font-body text-[10px] text-white/80">Phản hồi trong vài phút</Text>
+                <Text className="font-display font-bold text-sm text-white">
+                  Chủ nhà (Nguyễn Văn A)
+                </Text>
+                <Text className="font-body text-[10px] text-white/80">
+                  Phản hồi trong vài phút
+                </Text>
               </View>
               <Pressable
                 onPress={() => setShowChat(false)}
@@ -388,7 +461,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 onPress={handleSendMessage}
                 className="bg-primary rounded-xl px-4 py-2.5 active:scale-95"
               >
-                <Text className="font-display font-bold text-xs text-white">Gửi</Text>
+                <Text className="font-display font-bold text-xs text-white">
+                  Gửi
+                </Text>
               </Pressable>
             </View>
           </View>

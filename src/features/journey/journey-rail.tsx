@@ -7,9 +7,7 @@ interface JourneyRailProps {
   steps: JourneyStep[]
 }
 
-export function JourneyRail({
-  steps,
-}: JourneyRailProps): React.ReactElement {
+export function JourneyRail({ steps }: JourneyRailProps): React.ReactElement {
   return (
     <View>
       {steps.map((step, index) => {
@@ -55,7 +53,9 @@ export function JourneyRail({
             </View>
             <View className="flex-1 pb-7 pt-1">
               <View className="flex-row items-center justify-between gap-3">
-                <Text className="font-semibold text-sm text-fg">{step.label}</Text>
+                <Text className="font-semibold text-sm text-fg">
+                  {step.label}
+                </Text>
                 <Text
                   className={
                     completed

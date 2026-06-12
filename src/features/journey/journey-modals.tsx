@@ -4,11 +4,31 @@ import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 import { formatCurrency, shortenHash } from '@/shared/lib/format'
 
+export interface TxData {
+  id: string
+  propertyTitle?: string
+  visitAt?: string
+  method?: string
+  consultant?: string
+  landlord?: string
+  startDate?: string
+  endDate?: string
+  monthlyRent?: number
+  deposit?: number
+  signedByTenant?: boolean
+  blockchainAddress?: string
+  title?: string
+  amount?: number
+  dueDate?: string
+  status?: string
+  transactionHash?: string
+}
+
 interface TransactionDetailsModalProps {
   visible: boolean
   tx: {
     type: 'booking' | 'contract' | 'payment'
-    data: any
+    data: TxData
   } | null
   onClose: () => void
 }
@@ -30,7 +50,9 @@ export function TransactionDetailsModal({
       <View className="flex-1 justify-end bg-black/50">
         <View className="bg-surface rounded-t-[32px] p-6 gap-6 max-h-[80%]">
           <View className="flex-row items-center justify-between border-b border-border pb-4">
-            <Text className="font-display font-bold text-lg text-fg">Chi tiết giao dịch</Text>
+            <Text className="font-display font-bold text-lg text-fg">
+              Chi tiết giao dịch
+            </Text>
             <Pressable onPress={onClose}>
               <Ionicons name="close" size={24} color="#2B211E" />
             </Pressable>
@@ -38,11 +60,16 @@ export function TransactionDetailsModal({
 
           {tx.type === 'booking' && (
             <View className="gap-3">
-              <Text className="font-body text-xs text-muted">MÃ LỊCH HẸN: {tx.data.id}</Text>
-              <Text className="font-display font-semibold text-base text-fg">{tx.data.propertyTitle}</Text>
+              <Text className="font-body text-xs text-muted">
+                MÃ LỊCH HẸN: {tx.data.id}
+              </Text>
+              <Text className="font-display font-semibold text-base text-fg">
+                {tx.data.propertyTitle}
+              </Text>
               <View className="gap-2 mt-2">
                 <Text className="font-body text-sm text-fg">
-                  Thời gian: <Text className="font-semibold">{tx.data.visitAt}</Text>
+                  Thời gian:{' '}
+                  <Text className="font-semibold">{tx.data.visitAt}</Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
                   Hình thức:{' '}
@@ -53,7 +80,8 @@ export function TransactionDetailsModal({
                   </Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
-                  Tư vấn viên: <Text className="font-semibold">{tx.data.consultant}</Text>
+                  Tư vấn viên:{' '}
+                  <Text className="font-semibold">{tx.data.consultant}</Text>
                 </Text>
               </View>
             </View>
@@ -61,11 +89,16 @@ export function TransactionDetailsModal({
 
           {tx.type === 'contract' && (
             <View className="gap-3">
-              <Text className="font-body text-xs text-muted">SỐ HỢP ĐỒNG: {tx.data.id}</Text>
-              <Text className="font-display font-semibold text-base text-fg">{tx.data.propertyTitle}</Text>
+              <Text className="font-body text-xs text-muted">
+                SỐ HỢP ĐỒNG: {tx.data.id}
+              </Text>
+              <Text className="font-display font-semibold text-base text-fg">
+                {tx.data.propertyTitle}
+              </Text>
               <View className="gap-2 mt-2">
                 <Text className="font-body text-sm text-fg">
-                  Bên cho thuê: <Text className="font-semibold">{tx.data.landlord}</Text>
+                  Bên cho thuê:{' '}
+                  <Text className="font-semibold">{tx.data.landlord}</Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
                   Thời gian thuê:{' '}
@@ -76,13 +109,13 @@ export function TransactionDetailsModal({
                 <Text className="font-body text-sm text-fg">
                   Giá thuê hàng tháng:{' '}
                   <Text className="font-semibold text-primary">
-                    {formatCurrency(tx.data.monthlyRent)}/tháng
+                    {formatCurrency(tx.data.monthlyRent ?? 0)}/tháng
                   </Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
                   Tiền cọc đảm bảo:{' '}
                   <Text className="font-semibold text-primary">
-                    {formatCurrency(tx.data.deposit)}
+                    {formatCurrency(tx.data.deposit ?? 0)}
                   </Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
@@ -98,7 +131,7 @@ export function TransactionDetailsModal({
                 <Text className="font-body text-sm text-fg">
                   Blockchain Ledger:{' '}
                   <Text className="font-mono text-xs text-primary">
-                    {shortenHash(tx.data.blockchainAddress)}
+                    {shortenHash(tx.data.blockchainAddress ?? '')}
                   </Text>
                 </Text>
               </View>
@@ -107,15 +140,22 @@ export function TransactionDetailsModal({
 
           {tx.type === 'payment' && (
             <View className="gap-3">
-              <Text className="font-body text-xs text-muted">MÃ HÓA ĐƠN: {tx.data.id}</Text>
-              <Text className="font-display font-semibold text-base text-fg">{tx.data.title}</Text>
+              <Text className="font-body text-xs text-muted">
+                MÃ HÓA ĐƠN: {tx.data.id}
+              </Text>
+              <Text className="font-display font-semibold text-base text-fg">
+                {tx.data.title}
+              </Text>
               <View className="gap-2 mt-2">
                 <Text className="font-body text-sm text-fg">
                   Số tiền thanh toán:{' '}
-                  <Text className="font-bold text-primary">{formatCurrency(tx.data.amount)}</Text>
+                  <Text className="font-bold text-primary">
+                    {formatCurrency(tx.data.amount ?? 0)}
+                  </Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
-                  Hạn thanh toán: <Text className="font-semibold">{tx.data.dueDate}</Text>
+                  Hạn thanh toán:{' '}
+                  <Text className="font-semibold">{tx.data.dueDate}</Text>
                 </Text>
                 <Text className="font-body text-sm text-fg">
                   Trạng thái:{' '}
@@ -124,12 +164,15 @@ export function TransactionDetailsModal({
                       tx.data.status === 'paid' ? 'text-success' : 'text-danger'
                     }`}
                   >
-                    {tx.data.status === 'paid' ? 'Đã thanh toán' : 'Chưa thanh toán'}
+                    {tx.data.status === 'paid'
+                      ? 'Đã thanh toán'
+                      : 'Chưa thanh toán'}
                   </Text>
                 </Text>
                 {tx.data.method && (
                   <Text className="font-body text-sm text-fg">
-                    Phương thức: <Text className="font-semibold">{tx.data.method}</Text>
+                    Phương thức:{' '}
+                    <Text className="font-semibold">{tx.data.method}</Text>
                   </Text>
                 )}
                 {tx.data.transactionHash && (
@@ -176,27 +219,35 @@ export function ContractSignModal({
       <View className="flex-1 justify-end bg-black/50">
         <View className="bg-surface rounded-t-[32px] p-6 gap-6 max-h-[85%]">
           <View className="flex-row items-center justify-between border-b border-border pb-4">
-            <Text className="font-display font-bold text-lg text-fg">Ký số Hợp đồng Thuê nhà</Text>
+            <Text className="font-display font-bold text-lg text-fg">
+              Ký số Hợp đồng Thuê nhà
+            </Text>
             <Pressable onPress={onClose}>
               <Ionicons name="close" size={24} color="#2B211E" />
             </Pressable>
           </View>
 
           <ScrollView className="max-h-60 border border-border bg-surface-muted rounded-xl p-4 gap-3">
-            <Text className="font-display font-bold text-sm text-fg">ĐIỀU KHOẢN HỢP ĐỒNG THUÊ CĂN HỘ</Text>
+            <Text className="font-display font-bold text-sm text-fg">
+              ĐIỀU KHOẢN HỢP ĐỒNG THUÊ CĂN HỘ
+            </Text>
             <Text className="font-body text-xs text-muted leading-5 mt-2">
-              1. Bên cho thuê cam kết căn hộ bàn giao đúng hiện trạng và hình ảnh được xác thực trên nền tảng TH PropTech.
+              1. Bên cho thuê cam kết căn hộ bàn giao đúng hiện trạng và hình
+              ảnh được xác thực trên nền tảng TH PropTech.
             </Text>
             <Text className="font-body text-xs text-muted leading-5 mt-1">
-              2. Bên thuê có trách nhiệm thanh toán tiền nhà hàng tháng đúng hạn trước ngày 5 mỗi tháng.
+              2. Bên thuê có trách nhiệm thanh toán tiền nhà hàng tháng đúng hạn
+              trước ngày 5 mỗi tháng.
             </Text>
             <Text className="font-body text-xs text-muted leading-5 mt-1">
-              3. Biên nhận cọc và mã hợp đồng điện tử được mã hóa bất biến trên chuỗi khối Blockchain của hệ thống làm bằng chứng pháp lý bảo vệ quyền lợi hai bên.
+              3. Biên nhận cọc và mã hợp đồng điện tử được mã hóa bất biến trên
+              chuỗi khối Blockchain của hệ thống làm bằng chứng pháp lý bảo vệ
+              quyền lợi hai bên.
             </Text>
           </ScrollView>
 
           <Pressable
-            onPress={() => setAcceptedTerms((prev) => !prev)}
+            onPress={() => setAcceptedTerms(prev => !prev)}
             className="flex-row items-center gap-3"
           >
             <View
@@ -204,19 +255,18 @@ export function ContractSignModal({
                 acceptedTerms ? 'bg-primary border-primary' : 'border-border'
               }`}
             >
-              {acceptedTerms && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+              {acceptedTerms && (
+                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+              )}
             </View>
             <Text className="flex-1 font-body text-xs text-fg leading-5">
-              Tôi đã đọc và hoàn toàn đồng ý với tất cả điều khoản hợp đồng thuê căn hộ Vinhomes Central Park.
+              Tôi đã đọc và hoàn toàn đồng ý với tất cả điều khoản hợp đồng thuê
+              căn hộ Vinhomes Central Park.
             </Text>
           </Pressable>
 
           <View className="flex-row gap-3">
-            <Button
-              className="flex-1"
-              variant="secondary"
-              onPress={onClose}
-            >
+            <Button className="flex-1" variant="secondary" onPress={onClose}>
               Hủy bỏ
             </Button>
             <Button

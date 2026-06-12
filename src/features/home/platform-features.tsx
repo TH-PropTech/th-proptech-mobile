@@ -1,5 +1,5 @@
 import { Text, View, Pressable } from 'react-native'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
 const features = [
@@ -42,20 +42,29 @@ export function PlatformFeatures(): React.ReactElement {
       </View>
 
       <View className="gap-3">
-        {features.map((item) => (
+        {features.map(item => (
           <Pressable
             key={item.title}
-            onPress={() => router.push(item.route as any)}
+            onPress={() => router.push(item.route as Href)}
             className="bg-surface border border-border rounded-2xl p-4 flex-row gap-3.5 items-start active:bg-surface-muted shadow-sm"
           >
             <View className="h-10 w-10 bg-primary-soft items-center justify-center rounded-xl mt-0.5">
               <Ionicons name={item.icon} size={20} color="#C65A3A" />
             </View>
             <View className="flex-1 gap-1">
-              <Text className="font-display font-bold text-sm text-fg">{item.title}</Text>
-              <Text className="font-body text-xs text-muted leading-5">{item.desc}</Text>
+              <Text className="font-display font-bold text-sm text-fg">
+                {item.title}
+              </Text>
+              <Text className="font-body text-xs text-muted leading-5">
+                {item.desc}
+              </Text>
             </View>
-            <Ionicons name="chevron-forward" size={16} color="#A49389" style={{ marginTop: 4 }} />
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color="#A49389"
+              style={{ marginTop: 4 }}
+            />
           </Pressable>
         ))}
       </View>

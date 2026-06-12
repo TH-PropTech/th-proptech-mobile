@@ -1,6 +1,6 @@
 import { Image, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 
 interface AppHeaderProps {
   title?: string
@@ -47,7 +47,10 @@ export function AppHeader({
             </Text>
           ) : null}
           {subtitle ? (
-            <Text numberOfLines={1} className="mt-0.5 font-body text-xs text-muted">
+            <Text
+              numberOfLines={1}
+              className="mt-0.5 font-body text-xs text-muted"
+            >
               {subtitle}
             </Text>
           ) : null}
@@ -57,7 +60,7 @@ export function AppHeader({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Thông báo, ${notificationCount} chưa đọc`}
-          onPress={() => router.push('/notifications' as any)}
+          onPress={() => router.push('/notifications' as Href)}
           className="relative h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
         >
           <Ionicons name="notifications-outline" size={21} color="#2B211E" />

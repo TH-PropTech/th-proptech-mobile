@@ -14,7 +14,7 @@ interface BookingDraft {
   method: Booking['method']
 }
 
-interface AppContextValue {
+export interface AppContextValue {
   user: UserProfile
   authenticated: boolean
   favorites: string[]
@@ -45,10 +45,10 @@ export function AppProvider({
 
   const value = useMemo<AppContextValue>(() => {
     const toggleFavorite = (propertyId: string): void => {
-      setFavorites((current) =>
+      setFavorites(current =>
         current.includes(propertyId)
-          ? current.filter((id) => id !== propertyId)
-          : [...current, propertyId],
+          ? current.filter(id => id !== propertyId)
+          : [...current, propertyId]
       )
     }
 
@@ -62,7 +62,7 @@ export function AppProvider({
         status: 'pending',
         consultant: 'Đang phân công',
       }
-      setBookings((current) => [booking, ...current])
+      setBookings(current => [booking, ...current])
       return booking
     }
 
@@ -72,15 +72,16 @@ export function AppProvider({
       favorites,
       bookings,
       notifications,
-      unreadCount: notifications.filter((item) => !item.read).length,
-      signIn: () => setAuthenticated(true),
-      signOut: () => setAuthenticated(false),
+      unreadCount: notifications.filter(item => !item.read).length,
+      signIn: (): void => setAuthenticated(true),
+      signOut: (): void => setAuthenticated(false),
       toggleFavorite,
       createBooking,
-      markAllNotificationsRead: () =>
-        setNotifications((current) =>
-          current.map((item) => ({ ...item, read: true })),
-        ),
+      markAllNotificationsRead: (): void => {
+        setNotifications(current =>
+          current.map(item => ({ ...item, read: true }))
+        )
+      },
     }
   }, [authenticated, bookings, favorites, notifications])
 

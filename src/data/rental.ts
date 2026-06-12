@@ -236,4 +236,3 @@ export const landlordBlockchainRecords: BlockchainRecord[] = [
     status: 'verified',
   },
 ]
-

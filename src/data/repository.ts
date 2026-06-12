@@ -1,3 +1,13 @@
+import type {
+  PropertyDetail,
+  ProjectDetail,
+  JourneyStep,
+  Booking,
+  Contract,
+  Payment,
+  BlockchainRecord,
+  UserProfile,
+} from '@/domain/types'
 import { getProjectById, projects } from './projects'
 import { getPropertyById, properties } from './properties'
 import {
@@ -19,11 +29,19 @@ function resolveAfter<T>(value: T): Promise<T> {
 }
 
 export const mobileRepository = {
-  listProperties: () => resolveAfter(properties),
-  getProperty: (id: string) => resolveAfter(getPropertyById(id)),
-  listProjects: () => resolveAfter(projects),
-  getProject: (id: string) => resolveAfter(getProjectById(id)),
-  getJourney: () =>
+  listProperties: (): Promise<PropertyDetail[]> => resolveAfter(properties),
+  getProperty: (id: string): Promise<PropertyDetail | undefined> =>
+    resolveAfter(getPropertyById(id)),
+  listProjects: (): Promise<ProjectDetail[]> => resolveAfter(projects),
+  getProject: (id: string): Promise<ProjectDetail | undefined> =>
+    resolveAfter(getProjectById(id)),
+  getJourney: (): Promise<{
+    steps: JourneyStep[]
+    bookings: Booking[]
+    contracts: Contract[]
+    payments: Payment[]
+    blockchainRecords: BlockchainRecord[]
+  }> =>
     resolveAfter({
       steps: journeySteps,
       bookings,
@@ -31,7 +49,13 @@ export const mobileRepository = {
       payments,
       blockchainRecords,
     }),
-  getLandlordJourney: () =>
+  getLandlordJourney: (): Promise<{
+    steps: JourneyStep[]
+    bookings: Booking[]
+    contracts: Contract[]
+    payments: Payment[]
+    blockchainRecords: BlockchainRecord[]
+  }> =>
     resolveAfter({
       steps: landlordJourneySteps,
       bookings: landlordBookings,
@@ -39,6 +63,5 @@ export const mobileRepository = {
       payments: landlordPayments,
       blockchainRecords: landlordBlockchainRecords,
     }),
-  getProfile: () => resolveAfter(profile),
+  getProfile: (): Promise<UserProfile> => resolveAfter(profile),
 }
-
