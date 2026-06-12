@@ -147,3 +147,93 @@ export const initialNotifications: NotificationItem[] = [
     type: 'system',
   },
 ]
+
+export const landlordJourneySteps: JourneyStep[] = [
+  {
+    id: 'kyc',
+    label: 'Định danh KYC',
+    status: 'completed',
+    description: 'Hồ sơ chủ sở hữu đã được đối soát.',
+    proofHash: '0x4f12b9a88d72c41e',
+  },
+  {
+    id: 'listing',
+    label: 'Tin đăng căn hộ',
+    status: 'completed',
+    description: 'Căn hộ đã được xác thực sở hữu và đăng tin.',
+    proofHash: '0x5b319adc9021ba44',
+  },
+  {
+    id: 'booking',
+    label: 'Duyệt lịch hẹn',
+    status: 'current',
+    description: 'Có lịch hẹn mới từ khách thuê cần phê duyệt.',
+  },
+  {
+    id: 'deposit',
+    label: 'Nhận cọc',
+    status: 'upcoming',
+    description: 'Khách thuê chuyển cọc giữ chỗ qua Escrow.',
+  },
+  {
+    id: 'contract',
+    label: 'Ký hợp đồng',
+    status: 'upcoming',
+    description: 'Soạn hợp đồng và thực hiện ký số hai bên.',
+  },
+]
+
+export const landlordBookings: Booking[] = [
+  {
+    id: 'BK-LAND-2026',
+    propertyId: 'PROP-CAR-101',
+    propertyTitle: 'Vinhomes Central Park 2PN',
+    visitAt: '14:00, 15/06/2026',
+    method: 'onsite',
+    status: 'pending',
+    consultant: 'Trần Hoài Nam',
+  },
+]
+
+export const landlordContracts: Contract[] = [
+  {
+    id: 'CTR-LAND-0048',
+    propertyTitle: 'Vinhomes Central Park 2PN',
+    landlord: 'Nguyễn Minh Anh (Bạn)',
+    startDate: '01/07/2026',
+    endDate: '30/06/2027',
+    monthlyRent: 18_000_000,
+    deposit: 36_000_000,
+    status: 'awaiting-signature',
+    signedByTenant: false,
+    blockchainAddress: '0x9924a9213cd990112d430a0be1c',
+  },
+]
+
+export const landlordPayments: Payment[] = [
+  {
+    id: 'PAY-LAND-DEP',
+    title: 'Nhận cọc giữ chỗ (Escrow)',
+    amount: 18_000_000,
+    dueDate: '15/06/2026',
+    status: 'due',
+  },
+]
+
+export const landlordBlockchainRecords: BlockchainRecord[] = [
+  {
+    id: 'LOG-L-001',
+    event: 'KYC_LANDLORD_VERIFIED',
+    timestamp: '10:21, 10/06/2026',
+    hash: '0x4f12b9a88d72c41e7aa2206b7d1929f1',
+    status: 'verified',
+  },
+  {
+    id: 'LOG-L-002',
+    event: 'PROPERTY_TOKENIZED',
+    timestamp: '11:00, 11/06/2026',
+    hash: '0x5b319adc9021ba44912f6a1c00521b89',
+    status: 'verified',
+  },
+]
+

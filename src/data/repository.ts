@@ -7,6 +7,11 @@ import {
   journeySteps,
   payments,
   profile,
+  landlordJourneySteps,
+  landlordBookings,
+  landlordContracts,
+  landlordPayments,
+  landlordBlockchainRecords,
 } from './rental'
 
 function resolveAfter<T>(value: T): Promise<T> {
@@ -26,5 +31,14 @@ export const mobileRepository = {
       payments,
       blockchainRecords,
     }),
+  getLandlordJourney: () =>
+    resolveAfter({
+      steps: landlordJourneySteps,
+      bookings: landlordBookings,
+      contracts: landlordContracts,
+      payments: landlordPayments,
+      blockchainRecords: landlordBlockchainRecords,
+    }),
   getProfile: () => resolveAfter(profile),
 }
+
