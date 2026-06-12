@@ -23,7 +23,7 @@ export function RegisterScreen(): React.ReactElement {
   const [submitted, setSubmitted] = useState(false)
 
   const update = (field: keyof typeof form, value: string | boolean): void => {
-    setForm((current) => ({ ...current, [field]: value }))
+    setForm(current => ({ ...current, [field]: value }))
   }
 
   const submit = (): void => {
@@ -50,14 +50,14 @@ export function RegisterScreen(): React.ReactElement {
         <TextField
           label="Họ và tên"
           value={form.fullName}
-          onChangeText={(value) => update('fullName', value)}
+          onChangeText={value => update('fullName', value)}
           autoComplete="name"
           error={errors.fullName}
         />
         <TextField
           label="Số điện thoại"
           value={form.phone}
-          onChangeText={(value) => update('phone', value)}
+          onChangeText={value => update('phone', value)}
           keyboardType="phone-pad"
           autoComplete="tel"
           error={errors.phone}
@@ -65,7 +65,7 @@ export function RegisterScreen(): React.ReactElement {
         <TextField
           label="Email"
           value={form.email}
-          onChangeText={(value) => update('email', value)}
+          onChangeText={value => update('email', value)}
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
@@ -74,7 +74,7 @@ export function RegisterScreen(): React.ReactElement {
         <TextField
           label="CCCD / CMND"
           value={form.citizenId}
-          onChangeText={(value) => update('citizenId', value)}
+          onChangeText={value => update('citizenId', value)}
           keyboardType="number-pad"
           maxLength={12}
           error={errors.citizenId}
@@ -82,14 +82,14 @@ export function RegisterScreen(): React.ReactElement {
         <TextField
           label="Mật khẩu"
           value={form.password}
-          onChangeText={(value) => update('password', value)}
+          onChangeText={value => update('password', value)}
           secureTextEntry
           error={errors.password}
         />
         <TextField
           label="Xác nhận mật khẩu"
           value={form.confirmPassword}
-          onChangeText={(value) => update('confirmPassword', value)}
+          onChangeText={value => update('confirmPassword', value)}
           secureTextEntry
           error={errors.confirmPassword}
         />
@@ -100,7 +100,7 @@ export function RegisterScreen(): React.ReactElement {
           <Switch
             accessibilityLabel="Đồng ý điều khoản sử dụng"
             value={form.acceptedTerms}
-            onValueChange={(value) => update('acceptedTerms', value)}
+            onValueChange={value => update('acceptedTerms', value)}
             trackColor={{ false: '#E3D8D0', true: '#F2B66D' }}
             thumbColor={form.acceptedTerms ? '#C65A3A' : '#FFFDF9'}
           />

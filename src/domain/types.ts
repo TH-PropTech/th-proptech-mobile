@@ -70,7 +70,7 @@ export interface ProjectDetail {
   description: string
   image: string
   amenities: string[]
-  features: Array<{ label: string; value: string }>
+  features: { label: string; value: string }[]
   units: ProjectUnit[]
 }
 

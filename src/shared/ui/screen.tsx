@@ -23,11 +23,12 @@ export function Screen({
 
   if (!scroll) {
     return (
-      <SafeAreaView className={cn('flex-1 bg-bg relative', className)} edges={['top']}>
+      <SafeAreaView
+        className={cn('flex-1 bg-bg relative', className)}
+        edges={['top']}
+      >
         <TopoPattern />
-        <View 
-          className={cn('flex-1', padded && 'px-5', contentClassName)}
-        >
+        <View className={cn('flex-1', padded && 'px-5', contentClassName)}>
           {children}
         </View>
       </SafeAreaView>
@@ -35,7 +36,10 @@ export function Screen({
   }
 
   return (
-    <SafeAreaView className={cn('flex-1 bg-bg relative', className)} edges={['top']}>
+    <SafeAreaView
+      className={cn('flex-1 bg-bg relative', className)}
+      edges={['top']}
+    >
       <TopoPattern />
       <ScrollView
         keyboardShouldPersistTaps="handled"
@@ -43,10 +47,7 @@ export function Screen({
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom, 16) + 24,
         }}
-        contentContainerClassName={cn(
-          padded && 'px-5',
-          contentClassName,
-        )}
+        contentContainerClassName={cn(padded && 'px-5', contentClassName)}
       >
         {children}
       </ScrollView>

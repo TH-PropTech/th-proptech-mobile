@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
-import { FlatList, Pressable, Text, View, ScrollView, Modal } from 'react-native'
-import { router } from 'expo-router'
+import {
+  FlatList,
+  Pressable,
+  Text,
+  View,
+  ScrollView,
+  Modal,
+} from 'react-native'
+import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { PropertyCard } from '@/features/properties/property-card'
@@ -18,23 +25,23 @@ export function FavoritesScreen(): React.ReactElement {
   const [showCompareModal, setShowCompareModal] = useState(false)
 
   useEffect(() => {
-    void mobileRepository.listProperties().then((data) => {
+    void mobileRepository.listProperties().then(data => {
       setAllProperties(data)
       setLoading(false)
     })
   }, [])
 
-  const favoriteProperties = allProperties.filter((item) =>
+  const favoriteProperties = allProperties.filter(item =>
     favorites.includes(item.id)
   )
 
-  const compareProperties = allProperties.filter((item) =>
+  const compareProperties = allProperties.filter(item =>
     compareIds.includes(item.id)
   )
 
   const handleToggleCompare = (id: string): void => {
-    setCompareIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    setCompareIds(prev =>
+      prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
     )
   }
 
@@ -81,8 +88,13 @@ export function FavoritesScreen(): React.ReactElement {
         <View className="flex-1">
           <FlatList
             data={favoriteProperties}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 20, gap: 20, paddingBottom: compareIds.length > 0 ? 100 : 40 }}
+            keyExtractor={item => item.id}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 20,
+              gap: 20,
+              paddingBottom: compareIds.length > 0 ? 100 : 40,
+            }}
             className="flex-1 bg-transparent"
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (
@@ -91,7 +103,7 @@ export function FavoritesScreen(): React.ReactElement {
                 showCompareCheckbox={true}
                 isSelected={compareIds.includes(item.id)}
                 onToggleCompare={() => handleToggleCompare(item.id)}
-                onPress={() => router.push(`/properties/${item.id}` as any)}
+                onPress={() => router.push(`/properties/${item.id}` as Href)}
               />
             )}
           />
@@ -101,9 +113,13 @@ export function FavoritesScreen(): React.ReactElement {
             <View className="absolute bottom-6 left-5 right-5 bg-surface border border-border rounded-full py-3 px-5 shadow-lg flex-row items-center justify-between z-10">
               <View className="flex-row items-center gap-2">
                 <View className="bg-primary h-6 w-6 rounded-full items-center justify-center">
-                  <Text className="text-xs font-bold text-white">{compareIds.length}</Text>
+                  <Text className="text-xs font-bold text-white">
+                    {compareIds.length}
+                  </Text>
                 </View>
-                <Text className="font-body text-xs text-muted">Căn hộ đã chọn</Text>
+                <Text className="font-body text-xs text-muted">
+                  Căn hộ đã chọn
+                </Text>
               </View>
 
               <Pressable
@@ -111,7 +127,9 @@ export function FavoritesScreen(): React.ReactElement {
                 onPress={() => setShowCompareModal(true)}
                 className={`bg-primary rounded-full px-5 py-2.5 active:scale-95 ${compareIds.length < 2 ? 'opacity-50' : ''}`}
               >
-                <Text className="font-display font-bold text-xs text-white">So sánh ngay</Text>
+                <Text className="font-display font-bold text-xs text-white">
+                  So sánh ngay
+                </Text>
               </Pressable>
             </View>
           )}
@@ -119,14 +137,22 @@ export function FavoritesScreen(): React.ReactElement {
       )}
 
       {/* Compare Modal */}
-      <Modal visible={showCompareModal} animationType="slide" transparent={true}>
+      <Modal
+        visible={showCompareModal}
+        animationType="slide"
+        transparent={true}
+      >
         <View className="flex-1 bg-black/60 justify-end">
           <View className="bg-surface rounded-t-3xl h-[80%] p-5 space-y-4">
             {/* Modal Header */}
             <View className="flex-row items-center justify-between border-b border-border pb-3">
               <View>
-                <Text className="font-display font-bold text-base text-fg">So sánh căn hộ</Text>
-                <Text className="font-body text-[10px] text-muted">Đối chiếu các thông số căn hộ</Text>
+                <Text className="font-display font-bold text-base text-fg">
+                  So sánh căn hộ
+                </Text>
+                <Text className="font-body text-[10px] text-muted">
+                  Đối chiếu các thông số căn hộ
+                </Text>
               </View>
               <Pressable
                 onPress={() => setShowCompareModal(false)}
@@ -137,21 +163,41 @@ export function FavoritesScreen(): React.ReactElement {
             </View>
 
             {/* Comparison Scroll Grid */}
-            <ScrollView horizontal={true} showsHorizontalScrollIndicator={false} className="flex-1">
+            <ScrollView
+              horizontal={true}
+              showsHorizontalScrollIndicator={false}
+              className="flex-1"
+            >
               <View className="flex-row">
                 {/* Labels column */}
                 <View className="w-28 border-r border-border/60 pr-3 gap-6 pt-3">
-                  <Text className="font-bold text-[10px] text-muted uppercase">Thông số</Text>
-                  <Text className="font-semibold text-xs text-muted">Giá thuê</Text>
-                  <Text className="font-semibold text-xs text-muted">Diện tích</Text>
-                  <Text className="font-semibold text-xs text-muted">Phòng ngủ</Text>
-                  <Text className="font-semibold text-xs text-muted">Vị trí</Text>
+                  <Text className="font-bold text-[10px] text-muted uppercase">
+                    Thông số
+                  </Text>
+                  <Text className="font-semibold text-xs text-muted">
+                    Giá thuê
+                  </Text>
+                  <Text className="font-semibold text-xs text-muted">
+                    Diện tích
+                  </Text>
+                  <Text className="font-semibold text-xs text-muted">
+                    Phòng ngủ
+                  </Text>
+                  <Text className="font-semibold text-xs text-muted">
+                    Vị trí
+                  </Text>
                 </View>
 
                 {/* Values columns */}
-                {compareProperties.map((item) => (
-                  <View key={item.id} className="w-44 px-3 gap-6 pt-3 border-r border-border/30">
-                    <Text numberOfLines={2} className="font-display font-bold text-xs text-fg h-8">
+                {compareProperties.map(item => (
+                  <View
+                    key={item.id}
+                    className="w-44 px-3 gap-6 pt-3 border-r border-border/30"
+                  >
+                    <Text
+                      numberOfLines={2}
+                      className="font-display font-bold text-xs text-fg h-8"
+                    >
                       {item.title}
                     </Text>
                     <Text className="font-bold text-xs text-primary">
@@ -163,7 +209,10 @@ export function FavoritesScreen(): React.ReactElement {
                     <Text className="font-body text-xs text-fg">
                       {item.bedrooms} PN
                     </Text>
-                    <Text numberOfLines={2} className="font-body text-[10px] text-muted">
+                    <Text
+                      numberOfLines={2}
+                      className="font-body text-[10px] text-muted"
+                    >
                       {item.location}
                     </Text>
                   </View>
@@ -177,7 +226,9 @@ export function FavoritesScreen(): React.ReactElement {
                 onPress={() => setShowCompareModal(false)}
                 className="w-full bg-surface-muted border border-border rounded-xl py-3 items-center"
               >
-                <Text className="font-display font-bold text-xs text-fg">Đóng</Text>
+                <Text className="font-display font-bold text-xs text-fg">
+                  Đóng
+                </Text>
               </Pressable>
             </View>
           </View>

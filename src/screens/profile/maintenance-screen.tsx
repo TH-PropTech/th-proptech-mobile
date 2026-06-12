@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
@@ -22,8 +29,8 @@ export function MaintenanceScreen(): React.ReactElement {
       description: 'Vòi hoa sen bị rò rỉ nước liên tục gây lãng phí.',
       status: 'completed',
       createdAt: '08/06/2026',
-      cost: 250000
-    }
+      cost: 250000,
+    },
   ])
 
   const [title, setTitle] = useState('')
@@ -40,7 +47,7 @@ export function MaintenanceScreen(): React.ReactElement {
       title,
       description,
       status: 'pending',
-      createdAt: 'Hôm nay'
+      createdAt: 'Hôm nay',
     }
 
     setTickets(prev => [newTicket, ...prev])
@@ -53,21 +60,33 @@ export function MaintenanceScreen(): React.ReactElement {
     <Screen scroll={false} padded={false}>
       {/* Header */}
       <View className="flex-row items-center px-5 py-4 border-b border-border bg-surface">
-        <Pressable onPress={() => router.back()} className="h-8 w-8 items-center justify-center rounded-full border border-border bg-white mr-3">
+        <Pressable
+          onPress={() => router.back()}
+          className="h-8 w-8 items-center justify-center rounded-full border border-border bg-white mr-3"
+        >
           <Ionicons name="arrow-back" size={18} color="#C65A3A" />
         </Pressable>
-        <Text className="font-display font-bold text-lg text-fg">Báo cáo sự cố & Bảo trì</Text>
+        <Text className="font-display font-bold text-lg text-fg">
+          Báo cáo sự cố & Bảo trì
+        </Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 40 }} className="flex-1">
+      <ScrollView
+        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+        className="flex-1"
+      >
         <View className="gap-6">
           {/* Form Create Ticket */}
           <View className="bg-white border border-border rounded-3xl p-5 gap-4">
-            <Text className="font-display font-bold text-sm text-fg">Báo sự cố thiết bị mới</Text>
+            <Text className="font-display font-bold text-sm text-fg">
+              Báo sự cố thiết bị mới
+            </Text>
 
             <View className="gap-3">
               <View className="gap-1">
-                <Text className="font-body text-[10px] text-muted">Tiêu đề lỗi</Text>
+                <Text className="font-body text-[10px] text-muted">
+                  Tiêu đề lỗi
+                </Text>
                 <TextInput
                   value={title}
                   onChangeText={setTitle}
@@ -77,7 +96,9 @@ export function MaintenanceScreen(): React.ReactElement {
               </View>
 
               <View className="gap-1">
-                <Text className="font-body text-[10px] text-muted">Mô tả chi tiết</Text>
+                <Text className="font-body text-[10px] text-muted">
+                  Mô tả chi tiết
+                </Text>
                 <TextInput
                   value={description}
                   onChangeText={setDescription}
@@ -89,9 +110,13 @@ export function MaintenanceScreen(): React.ReactElement {
               </View>
 
               <View className="gap-1">
-                <Text className="font-body text-[10px] text-muted">Hình ảnh minh họa</Text>
+                <Text className="font-body text-[10px] text-muted">
+                  Hình ảnh minh họa
+                </Text>
                 <Pressable className="border border-dashed border-border rounded-xl py-3 items-center justify-center bg-surface-muted/10 active:bg-surface-muted/25">
-                  <Text className="font-semibold text-xs text-muted">Nhấn để chụp/tải ảnh đính kèm</Text>
+                  <Text className="font-semibold text-xs text-muted">
+                    Nhấn để chụp/tải ảnh đính kèm
+                  </Text>
                 </Pressable>
               </View>
             </View>
@@ -103,18 +128,29 @@ export function MaintenanceScreen(): React.ReactElement {
 
           {/* Tickets List */}
           <View className="gap-4">
-            <Text className="font-display font-bold text-sm text-fg">Lịch sử sự cố đã báo</Text>
+            <Text className="font-display font-bold text-sm text-fg">
+              Lịch sử sự cố đã báo
+            </Text>
 
             <View className="gap-3">
               {tickets.map(t => (
-                <View key={t.id} className="bg-white border border-border rounded-2xl p-4 gap-2">
+                <View
+                  key={t.id}
+                  className="bg-white border border-border rounded-2xl p-4 gap-2"
+                >
                   <View className="flex-row items-center justify-between">
-                    <Text className="font-semibold text-xs text-fg">{t.title}</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      {t.title}
+                    </Text>
                     <View className="flex-row items-center gap-1.5">
-                      <Text className="font-body text-[9px] text-muted">{t.createdAt}</Text>
-                      <View className={`h-1.5 w-1.5 rounded-full ${
-                        t.status === 'completed' ? 'bg-success' : 'bg-warning'
-                      }`} />
+                      <Text className="font-body text-[9px] text-muted">
+                        {t.createdAt}
+                      </Text>
+                      <View
+                        className={`h-1.5 w-1.5 rounded-full ${
+                          t.status === 'completed' ? 'bg-success' : 'bg-warning'
+                        }`}
+                      />
                     </View>
                   </View>
 
@@ -129,13 +165,19 @@ export function MaintenanceScreen(): React.ReactElement {
                   )}
 
                   <View className="flex-row items-center justify-between border-t border-border/60 pt-2.5 mt-1">
-                    <Text className="font-body text-[10px] text-muted">Trạng thái xử lý:</Text>
-                    <Text className={`font-semibold text-[10px] ${
-                      t.status === 'completed'
-                        ? 'text-success'
-                        : 'text-warning'
-                    } uppercase tracking-wider`}>
-                      {t.status === 'completed' ? 'Đã hoàn thành' : 'Đang xử lý'}
+                    <Text className="font-body text-[10px] text-muted">
+                      Trạng thái xử lý:
+                    </Text>
+                    <Text
+                      className={`font-semibold text-[10px] ${
+                        t.status === 'completed'
+                          ? 'text-success'
+                          : 'text-warning'
+                      } uppercase tracking-wider`}
+                    >
+                      {t.status === 'completed'
+                        ? 'Đã hoàn thành'
+                        : 'Đang xử lý'}
                     </Text>
                   </View>
                 </View>

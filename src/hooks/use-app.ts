@@ -1,7 +1,7 @@
 import { useContext } from 'react'
-import { AppContext } from '@/providers/app-provider'
+import { AppContext, type AppContextValue } from '@/providers/app-provider'
 
-export function useApp() {
+export function useApp(): AppContextValue {
   const context = useContext(AppContext)
   if (!context) {
     throw new Error('useApp must be used inside AppProvider')

@@ -34,7 +34,11 @@ export function ListRow({
       </View>
       <View className="flex-1">
         <Text
-          className={danger ? 'font-semibold text-sm text-danger' : 'font-semibold text-sm text-fg'}
+          className={
+            danger
+              ? 'font-semibold text-sm text-danger'
+              : 'font-semibold text-sm text-fg'
+          }
         >
           {title}
         </Text>

@@ -26,9 +26,7 @@ const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const phonePattern = /^(?:\+84|0)\d{9,10}$/
 const citizenIdPattern = /^\d{9}(\d{3})?$/
 
-export function validateLogin(
-  input: LoginInput,
-): ValidationErrors<LoginInput> {
+export function validateLogin(input: LoginInput): ValidationErrors<LoginInput> {
   const errors: ValidationErrors<LoginInput> = {}
 
   if (!emailPattern.test(input.email.trim())) {
@@ -42,7 +40,7 @@ export function validateLogin(
 }
 
 export function validateRegistration(
-  input: RegistrationInput,
+  input: RegistrationInput
 ): ValidationErrors<RegistrationInput> {
   const errors: ValidationErrors<RegistrationInput> = {}
 
@@ -72,7 +70,7 @@ export function validateRegistration(
 }
 
 export function validateConsultation(
-  input: ConsultationInput,
+  input: ConsultationInput
 ): ValidationErrors<ConsultationInput> {
   const errors: ValidationErrors<ConsultationInput> = {}
 

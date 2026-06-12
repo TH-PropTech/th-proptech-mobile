@@ -11,11 +11,17 @@ export function StatsStrip(): React.ReactElement {
   return (
     <View className="mx-5 bg-surface border border-border rounded-2xl p-4 shadow-sm">
       <View className="flex-row flex-wrap">
-        {stats.map((stat) => (
+        {stats.map(stat => (
           <View key={stat.label} className="w-1/2 items-center py-2.5">
-            <Text className="font-display text-2xl font-bold text-primary">{stat.value}</Text>
-            <Text className="font-semibold text-xs text-fg mt-1">{stat.label}</Text>
-            <Text className="font-body text-[11px] text-muted mt-0.5">{stat.sub}</Text>
+            <Text className="font-display text-2xl font-bold text-primary">
+              {stat.value}
+            </Text>
+            <Text className="font-semibold text-xs text-fg mt-1">
+              {stat.label}
+            </Text>
+            <Text className="font-body text-[11px] text-muted mt-0.5">
+              {stat.sub}
+            </Text>
           </View>
         ))}
       </View>

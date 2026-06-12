@@ -17,14 +17,14 @@ page and the complete rental journey described by the project requirements.
 
 ## Route Map
 
-| Area | Routes |
-| --- | --- |
-| Auth | Login, register, forgot password |
-| Tabs | Home, explore, rental journey, AI assistant, profile |
-| Discovery | Property list, property detail, project detail, favorites |
-| Experience | VR tour, transparent process, consultation |
-| Transactions | Booking, deposit, contract, payment, blockchain proofs |
-| Account | Notifications, KYC, personal information, security |
+| Area         | Routes                                                    |
+| ------------ | --------------------------------------------------------- |
+| Auth         | Login, register, forgot password                          |
+| Tabs         | Home, explore, rental journey, AI assistant, profile      |
+| Discovery    | Property list, property detail, project detail, favorites |
+| Experience   | VR tour, transparent process, consultation                |
+| Transactions | Booking, deposit, contract, payment, blockchain proofs    |
+| Account      | Notifications, KYC, personal information, security        |
 
 ## Architecture
 

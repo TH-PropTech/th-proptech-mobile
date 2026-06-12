@@ -34,11 +34,7 @@ export function ForgotPasswordScreen(): React.ReactElement {
             autoComplete="email"
           />
         )}
-        <Button
-          size="lg"
-          disabled={!valid}
-          onPress={() => setSent(true)}
-        >
+        <Button size="lg" disabled={!valid} onPress={() => setSent(true)}>
           {sent ? 'Gửi lại email' : 'Gửi liên kết đặt lại'}
         </Button>
         <Pressable

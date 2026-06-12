@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
 import {
   Alert,
-  FlatList,
   Modal,
   Pressable,
   ScrollView,
@@ -11,9 +10,14 @@ import {
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import Svg, { Rect, Path, Circle, Line, Text as SvgText } from 'react-native-svg'
+import Svg, {
+  Rect,
+  Path,
+  Circle,
+  Line,
+  Text as SvgText,
+} from 'react-native-svg'
 import { Screen } from '@/shared/ui/screen'
-import { AppHeader } from '@/shared/ui/app-header'
 import { Button } from '@/shared/ui/button'
 import { useApp } from '@/hooks/use-app'
 import { Badge } from '@/shared/ui/badge'
@@ -53,7 +57,7 @@ interface MaintenanceTicket {
 }
 
 export function ProfileScreen(): React.ReactElement {
-  const { user, signOut, notifications, markAllNotificationsRead } = useApp()
+  const { signOut } = useApp()
   const [role, setRole] = useState<'tenant' | 'landlord'>('tenant')
   const [activeTab, setActiveTab] = useState<
     'progress' | 'bills' | 'maintenance' | 'blockchain' | 'security'
@@ -62,32 +66,64 @@ export function ProfileScreen(): React.ReactElement {
   // Wallet Connection states
   const [walletConnected, setWalletConnected] = useState(false)
   const [walletAddress, setWalletAddress] = useState('')
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [usdtBalance, setUsdtBalance] = useState(1000)
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [escrowBalance, setEscrowBalance] = useState(0)
 
   // Property Selector states
   const [activePropertyId, setActivePropertyId] = useState('prop-1')
   const [showPropertyModal, setShowPropertyModal] = useState(false)
 
-  const properties: Property[] = useMemo(() => [
-    { id: 'prop-1', name: 'Vinhomes Central Park - Căn hộ #102', status: 'Đang thuê', code: 'CTR-2026-0048', price: 18000000 },
-    { id: 'prop-2', name: 'Masteri Thảo Điền - Studio #204', status: 'Đang chờ cọc', code: 'CTR-2026-0112', price: 12000000 },
-    { id: 'prop-3', name: 'Sunrise City - Căn hộ #403', status: 'Trống', code: 'CTR-2026-0250', price: 15000000 }
-  ], [])
+  const properties: Property[] = useMemo(
+    () => [
+      {
+        id: 'prop-1',
+        name: 'Vinhomes Central Park - Căn hộ #102',
+        status: 'Đang thuê',
+        code: 'CTR-2026-0048',
+        price: 18000000,
+      },
+      {
+        id: 'prop-2',
+        name: 'Masteri Thảo Điền - Studio #204',
+        status: 'Đang chờ cọc',
+        code: 'CTR-2026-0112',
+        price: 12000000,
+      },
+      {
+        id: 'prop-3',
+        name: 'Sunrise City - Căn hộ #403',
+        status: 'Trống',
+        code: 'CTR-2026-0250',
+        price: 15000000,
+      },
+    ],
+    []
+  )
 
   // Modals visibility states
   const [showContractModal, setShowContractModal] = useState(false)
-  const [showHandoverArchiveModal, setShowHandoverArchiveModal] = useState(false)
+  const [showHandoverArchiveModal, setShowHandoverArchiveModal] =
+    useState(false)
   const [showHandoverModal, setShowHandoverModal] = useState(false)
 
   // KYC States (Sync with global KYC page or local demo)
-  const [isKycVerified, setIsKycVerified] = useState(true) // Default true for demo compatibility
+  const [isKycVerified] = useState(true) // Default true for demo compatibility
 
   // Journey States
-  const [depositPaid, setDepositPaid] = useState(role === 'tenant' ? false : true)
-  const [contractSigned, setContractSigned] = useState(role === 'tenant' ? false : true)
-  const [firstMonthPaid, setFirstMonthPaid] = useState(role === 'tenant' ? false : true)
-  const [handoverSigned, setHandoverSigned] = useState(role === 'tenant' ? false : true)
+  const [depositPaid, setDepositPaid] = useState(
+    role === 'tenant' ? false : true
+  )
+  const [contractSigned, setContractSigned] = useState(
+    role === 'tenant' ? false : true
+  )
+  const [firstMonthPaid, setFirstMonthPaid] = useState(
+    role === 'tenant' ? false : true
+  )
+  const [handoverSigned, setHandoverSigned] = useState(
+    role === 'tenant' ? false : true
+  )
   const [leaseTerminated, setLeaseTerminated] = useState(false)
 
   const [handoverChecks, setHandoverChecks] = useState({
@@ -98,7 +134,9 @@ export function ProfileScreen(): React.ReactElement {
   })
 
   // Maintenance States
-  const [maintenanceTickets, setMaintenanceTickets] = useState<MaintenanceTicket[]>([
+  const [maintenanceTickets, setMaintenanceTickets] = useState<
+    MaintenanceTicket[]
+  >([
     {
       id: 'TCK-001',
       title: 'Hỏng vòi nước nhà tắm',
@@ -143,16 +181,34 @@ export function ProfileScreen(): React.ReactElement {
   // Security Configuration states
   const [hasPasskey, setHasPasskey] = useState(false)
   const [activeSessions, setActiveSessions] = useState([
-    { id: 's1', device: 'iPhone 15 Pro • Safari (Thiết bị này)', ip: '14.162.210.55', location: 'Bình Dương', lastActive: 'Đang hoạt động' },
-    { id: 's2', device: 'Windows PC • Chrome', ip: '113.161.45.102', location: 'TP. Hồ Chí Minh', lastActive: '2 giờ trước' },
-    { id: 's3', device: 'MacBook Pro • Chrome', ip: '27.79.155.8', location: 'TP. Hồ Chí Minh', lastActive: '3 ngày trước' }
+    {
+      id: 's1',
+      device: 'iPhone 15 Pro • Safari (Thiết bị này)',
+      ip: '14.162.210.55',
+      location: 'Bình Dương',
+      lastActive: 'Đang hoạt động',
+    },
+    {
+      id: 's2',
+      device: 'Windows PC • Chrome',
+      ip: '113.161.45.102',
+      location: 'TP. Hồ Chí Minh',
+      lastActive: '2 giờ trước',
+    },
+    {
+      id: 's3',
+      device: 'MacBook Pro • Chrome',
+      ip: '27.79.155.8',
+      location: 'TP. Hồ Chí Minh',
+      lastActive: '3 ngày trước',
+    },
   ])
   const [notifChannels, setNotifChannels] = useState({
     email: true,
     sms: true,
     telegram: false,
     zalo: true,
-    push: true
+    push: true,
   })
 
   // Handlers
@@ -164,12 +220,14 @@ export function ProfileScreen(): React.ReactElement {
       Alert.alert('Ví Web3', 'Đã ngắt kết nối ví Web3.')
     } else {
       setWalletConnected(true)
-      setWalletAddress(role === 'tenant' ? '0x1A2b3c4D5e6F7g8H9i0J' : '0x9E8d7C6B5a4F3e2D1c0B')
+      setWalletAddress(
+        role === 'tenant' ? '0x1A2b3c4D5e6F7g8H9i0J' : '0x9E8d7C6B5a4F3e2D1c0B'
+      )
       setUsdtBalance(role === 'tenant' ? 50000 : 150000)
       if (depositPaid && !leaseTerminated) {
         setEscrowBalance(18000000)
       }
-      Alert.alert('Ví Web3', 'Kết nối ví Web3 thành công!');
+      Alert.alert('Ví Web3', 'Kết nối ví Web3 thành công!')
     }
   }
 
@@ -178,7 +236,11 @@ export function ProfileScreen(): React.ReactElement {
     setBills(prev =>
       prev.map(b =>
         b.id === 'BILL-DEP-001'
-          ? { ...b, status: 'paid', txHash: '0x2d9a3b8e4f1a4e1272c41e8aa2206b7d' }
+          ? {
+              ...b,
+              status: 'paid',
+              txHash: '0x2d9a3b8e4f1a4e1272c41e8aa2206b7d',
+            }
           : b
       )
     )
@@ -193,12 +255,18 @@ export function ProfileScreen(): React.ReactElement {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', 'Thanh toán tiền đặt cọc thành công! Số tiền ký quỹ đã khóa an toàn trên Smart Contract.')
+    Alert.alert(
+      'Thành công',
+      'Thanh toán tiền đặt cọc thành công! Số tiền ký quỹ đã khóa an toàn trên Smart Contract.'
+    )
   }
 
   const handleOpenContractModal = (): void => {
     if (!walletConnected) {
-      Alert.alert('Cảnh báo', 'Vui lòng kết nối ví Web3 để thực hiện chữ ký số!')
+      Alert.alert(
+        'Cảnh báo',
+        'Vui lòng kết nối ví Web3 để thực hiện chữ ký số!'
+      )
       return
     }
     setShowContractModal(true)
@@ -214,7 +282,12 @@ export function ProfileScreen(): React.ReactElement {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', role === 'tenant' ? 'Ký hợp đồng số thành công!' : 'Ký duyệt hợp đồng thành công!')
+    Alert.alert(
+      'Thành công',
+      role === 'tenant'
+        ? 'Ký hợp đồng số thành công!'
+        : 'Ký duyệt hợp đồng thành công!'
+    )
   }
 
   const handlePayRent = (): void => {
@@ -222,7 +295,11 @@ export function ProfileScreen(): React.ReactElement {
     setBills(prev =>
       prev.map(b =>
         b.id === 'BILL-RENT-001'
-          ? { ...b, status: 'paid', txHash: '0x3a2c91ba40fe93b8219c009d12d4109b' }
+          ? {
+              ...b,
+              status: 'paid',
+              txHash: '0x3a2c91ba40fe93b8219c009d12d4109b',
+            }
           : b
       )
     )
@@ -234,7 +311,10 @@ export function ProfileScreen(): React.ReactElement {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', 'Thanh toán tiền nhà tháng đầu tiên thành công! Mã số khóa phòng điện tử đã được kích hoạt.')
+    Alert.alert(
+      'Thành công',
+      'Thanh toán tiền nhà tháng đầu tiên thành công! Mã số khóa phòng điện tử đã được kích hoạt.'
+    )
   }
 
   const handleConfirmHandover = (): void => {
@@ -248,7 +328,12 @@ export function ProfileScreen(): React.ReactElement {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', role === 'tenant' ? 'Ký biên bản nhận bàn giao thành công!' : 'Xác nhận bàn giao căn hộ thành công!')
+    Alert.alert(
+      'Thành công',
+      role === 'tenant'
+        ? 'Ký biên bản nhận bàn giao thành công!'
+        : 'Xác nhận bàn giao căn hộ thành công!'
+    )
   }
 
   const handleNewMaintenanceTicket = (): void => {
@@ -266,26 +351,33 @@ export function ProfileScreen(): React.ReactElement {
     setMaintenanceTickets(prev => [newTicket, ...prev])
     setNewTicketTitle('')
     setNewTicketDesc('')
-    Alert.alert('Thành công', 'Đã gửi yêu cầu bảo trì sự cố thiết bị! Chủ nhà sẽ nhận được thông báo.')
+    Alert.alert(
+      'Thành công',
+      'Đã gửi yêu cầu bảo trì sự cố thiết bị! Chủ nhà sẽ nhận được thông báo.'
+    )
   }
 
   const handleApproveTicket = (id: string): void => {
     setMaintenanceTickets(prev =>
       prev.map(t =>
-        t.id === id
-          ? { ...t, status: 'processing', cost: t.cost || 350000 }
-          : t
+        t.id === id ? { ...t, status: 'processing', cost: t.cost || 350000 } : t
       )
     )
     const newLog: BlockchainLog = {
       id: `LOG-${Date.now()}`,
       event: 'MAINTENANCE_APPROVED_BY_LANDLORD',
       timestamp: 'Vừa xong',
-      hash: '0x' + Math.random().toString(16).substring(2, 10) + '27e3d09a25b18920138d89f2c1e8aa2206b7d',
+      hash:
+        '0x' +
+        Math.random().toString(16).substring(2, 10) +
+        '27e3d09a25b18920138d89f2c1e8aa2206b7d',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', 'Đã phê duyệt yêu cầu bảo trì sửa chữa. Hệ thống đã liên hệ kỹ thuật viên.')
+    Alert.alert(
+      'Thành công',
+      'Đã phê duyệt yêu cầu bảo trì sửa chữa. Hệ thống đã liên hệ kỹ thuật viên.'
+    )
   }
 
   const handleTerminateLease = (): void => {
@@ -299,14 +391,17 @@ export function ProfileScreen(): React.ReactElement {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', 'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất.')
+    Alert.alert(
+      'Thành công',
+      'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất.'
+    )
   }
 
   const handlePropertyChange = (propertyId: string): void => {
     setActivePropertyId(propertyId)
     setShowPropertyModal(false)
     const propName = properties.find(p => p.id === propertyId)?.name || ''
-    
+
     if (propertyId === 'prop-1') {
       setDepositPaid(true)
       setContractSigned(true)
@@ -322,7 +417,7 @@ export function ProfileScreen(): React.ReactElement {
       setLeaseTerminated(false)
       setEscrowBalance(0)
     }
-    
+
     Alert.alert('Chuyển căn hộ', `Đã chuyển sang quản lý: ${propName}`)
   }
 
@@ -333,7 +428,7 @@ export function ProfileScreen(): React.ReactElement {
     setEscrowBalance(0)
     setActivePropertyId('prop-1')
     setActiveTab('progress')
-    
+
     if (newRole === 'landlord') {
       setDepositPaid(true)
       setContractSigned(true)
@@ -347,22 +442,29 @@ export function ProfileScreen(): React.ReactElement {
       setHandoverSigned(false)
       setLeaseTerminated(false)
     }
-    
-    Alert.alert('Chuyển vai trò', `Đã chuyển sang vai trò: ${newRole === 'tenant' ? 'Khách thuê' : 'Chủ nhà'}`)
+
+    Alert.alert(
+      'Chuyển vai trò',
+      `Đã chuyển sang vai trò: ${newRole === 'tenant' ? 'Khách thuê' : 'Chủ nhà'}`
+    )
   }
 
   const handleSignOut = (): void => {
-    Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?', [
-      { text: 'Hủy', style: 'cancel' },
-      {
-        text: 'Đồng ý',
-        style: 'destructive',
-        onPress: () => {
-          signOut()
-          router.replace('/(auth)/login')
+    Alert.alert(
+      'Đăng xuất',
+      'Bạn có chắc chắn muốn đăng xuất khỏi tài khoản?',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Đồng ý',
+          style: 'destructive',
+          onPress: (): void => {
+            signOut()
+            router.replace('/(auth)/login')
+          },
         },
-      },
-    ])
+      ]
+    )
   }
 
   // Calculate progress percent
@@ -375,27 +477,36 @@ export function ProfileScreen(): React.ReactElement {
     return 20
   }
 
-  const activeProperty = (properties.find(p => p.id === activePropertyId) || properties[0]) as Property
+  const activeProperty = (properties.find(p => p.id === activePropertyId) ||
+    properties[0]) as Property
 
   return (
     <Screen scroll={false} padded={false}>
       {/* App Header */}
       <View className="px-5 pt-14 pb-2 flex-row justify-between items-center bg-surface border-b border-border">
         <Text className="font-display text-lg font-bold text-fg">Cá nhân</Text>
-        
+
         {/* Compact Role Switcher */}
         <View className="bg-surface-muted border border-border p-0.5 rounded-full flex-row gap-0.5">
           <Pressable
             onPress={() => handleRoleChange('tenant')}
             className={`px-3 py-1.5 rounded-full ${role === 'tenant' ? 'bg-primary' : ''}`}
           >
-            <Text className={`font-semibold text-[10px] ${role === 'tenant' ? 'text-white font-bold' : 'text-muted'}`}>Khách</Text>
+            <Text
+              className={`font-semibold text-[10px] ${role === 'tenant' ? 'text-white font-bold' : 'text-muted'}`}
+            >
+              Khách
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => handleRoleChange('landlord')}
             className={`px-3 py-1.5 rounded-full ${role === 'landlord' ? 'bg-primary' : ''}`}
           >
-            <Text className={`font-semibold text-[10px] ${role === 'landlord' ? 'text-white font-bold' : 'text-muted'}`}>Chủ nhà</Text>
+            <Text
+              className={`font-semibold text-[10px] ${role === 'landlord' ? 'text-white font-bold' : 'text-muted'}`}
+            >
+              Chủ nhà
+            </Text>
           </Pressable>
         </View>
       </View>
@@ -423,9 +534,11 @@ export function ProfileScreen(): React.ReactElement {
                 )}
               </View>
               <Text className="font-body text-xs text-muted">
-                {role === 'tenant' ? 'tenant@th-proptech.vn' : 'landlord@th-proptech.vn'}
+                {role === 'tenant'
+                  ? 'tenant@th-proptech.vn'
+                  : 'landlord@th-proptech.vn'}
               </Text>
-              
+
               {/* Credit Score Indicator */}
               <View className="flex-row items-center gap-1 mt-0.5">
                 <Ionicons name="trending-up" size={12} color="#C65A3A" />
@@ -461,8 +574,13 @@ export function ProfileScreen(): React.ReactElement {
         {role === 'landlord' && (
           <View className="bg-white border-b border-border p-4 flex-row justify-between items-center gap-3">
             <View className="flex-1">
-              <Text className="font-bold text-[10px] text-muted uppercase">Căn hộ đang quản lý</Text>
-              <Text className="font-display font-bold text-xs text-fg mt-0.5" numberOfLines={1}>
+              <Text className="font-bold text-[10px] text-muted uppercase">
+                Căn hộ đang quản lý
+              </Text>
+              <Text
+                className="font-display font-bold text-xs text-fg mt-0.5"
+                numberOfLines={1}
+              >
                 {activeProperty.name}
               </Text>
             </View>
@@ -488,7 +606,11 @@ export function ProfileScreen(): React.ReactElement {
               activeTab === 'progress' ? 'border-primary' : 'border-transparent'
             }`}
           >
-            <Text className={`font-semibold text-xs ${activeTab === 'progress' ? 'text-primary font-bold' : 'text-muted'}`}>Tiến trình</Text>
+            <Text
+              className={`font-semibold text-xs ${activeTab === 'progress' ? 'text-primary font-bold' : 'text-muted'}`}
+            >
+              Tiến trình
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => setActiveTab('bills')}
@@ -496,23 +618,39 @@ export function ProfileScreen(): React.ReactElement {
               activeTab === 'bills' ? 'border-primary' : 'border-transparent'
             }`}
           >
-            <Text className={`font-semibold text-xs ${activeTab === 'bills' ? 'text-primary font-bold' : 'text-muted'}`}>Hóa đơn</Text>
+            <Text
+              className={`font-semibold text-xs ${activeTab === 'bills' ? 'text-primary font-bold' : 'text-muted'}`}
+            >
+              Hóa đơn
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => setActiveTab('maintenance')}
             className={`px-3.5 py-2 mr-3 border-b-2 ${
-              activeTab === 'maintenance' ? 'border-primary' : 'border-transparent'
+              activeTab === 'maintenance'
+                ? 'border-primary'
+                : 'border-transparent'
             }`}
           >
-            <Text className={`font-semibold text-xs ${activeTab === 'maintenance' ? 'text-primary font-bold' : 'text-muted'}`}>Bảo trì</Text>
+            <Text
+              className={`font-semibold text-xs ${activeTab === 'maintenance' ? 'text-primary font-bold' : 'text-muted'}`}
+            >
+              Bảo trì
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => setActiveTab('blockchain')}
             className={`px-3.5 py-2 mr-3 border-b-2 ${
-              activeTab === 'blockchain' ? 'border-primary' : 'border-transparent'
+              activeTab === 'blockchain'
+                ? 'border-primary'
+                : 'border-transparent'
             }`}
           >
-            <Text className={`font-semibold text-xs ${activeTab === 'blockchain' ? 'text-primary font-bold' : 'text-muted'}`}>Sổ cái</Text>
+            <Text
+              className={`font-semibold text-xs ${activeTab === 'blockchain' ? 'text-primary font-bold' : 'text-muted'}`}
+            >
+              Sổ cái
+            </Text>
           </Pressable>
           <Pressable
             onPress={() => setActiveTab('security')}
@@ -520,13 +658,16 @@ export function ProfileScreen(): React.ReactElement {
               activeTab === 'security' ? 'border-primary' : 'border-transparent'
             }`}
           >
-            <Text className={`font-semibold text-xs ${activeTab === 'security' ? 'text-primary font-bold' : 'text-muted'}`}>Bảo mật</Text>
+            <Text
+              className={`font-semibold text-xs ${activeTab === 'security' ? 'text-primary font-bold' : 'text-muted'}`}
+            >
+              Bảo mật
+            </Text>
           </Pressable>
         </ScrollView>
 
         {/* Render Tab Contents */}
         <View className="p-4 gap-4">
-          
           {/* TAB 1: JOURNEY PROGRESS */}
           {activeTab === 'progress' && (
             <View className="gap-4">
@@ -534,18 +675,25 @@ export function ProfileScreen(): React.ReactElement {
               <View className="bg-white border border-border rounded-2xl p-4 gap-4">
                 <View className="flex-row justify-between items-center">
                   <Text className="font-display font-bold text-xs text-fg">
-                    {role === 'tenant' ? 'Vinhomes Central Park #102' : activeProperty.name}
+                    {role === 'tenant'
+                      ? 'Vinhomes Central Park #102'
+                      : activeProperty.name}
                   </Text>
                   <Badge variant="primary">
-                    Hợp đồng: {role === 'tenant' ? 'CTR-2026-0048' : activeProperty.code}
+                    Hợp đồng:{' '}
+                    {role === 'tenant' ? 'CTR-2026-0048' : activeProperty.code}
                   </Badge>
                 </View>
 
                 {/* Progress bar */}
                 <View className="gap-1.5">
                   <View className="flex-row justify-between text-[10px] text-muted">
-                    <Text className="font-bold uppercase">Tiến độ tiến trình</Text>
-                    <Text className="font-mono font-bold text-primary">{progressPercent()}%</Text>
+                    <Text className="font-bold uppercase">
+                      Tiến độ tiến trình
+                    </Text>
+                    <Text className="font-mono font-bold text-primary">
+                      {progressPercent()}%
+                    </Text>
                   </View>
                   <View className="h-2 w-full bg-surface-muted rounded-full overflow-hidden border border-border/20">
                     <View
@@ -559,7 +707,9 @@ export function ProfileScreen(): React.ReactElement {
                 {!depositPaid && (
                   <View className="bg-warning-soft border border-warning/20 rounded-xl p-3 flex-row justify-between items-center">
                     <View className="flex-1 pr-3">
-                      <Text className="font-semibold text-xs text-warning">Đặt cọc giữ chỗ căn hộ</Text>
+                      <Text className="font-semibold text-xs text-warning">
+                        Đặt cọc giữ chỗ căn hộ
+                      </Text>
                       <Text className="text-[10px] text-muted mt-0.5">
                         {role === 'tenant'
                           ? 'Vui lòng thanh toán cọc ký quỹ để tiếp tục bước ký kết hợp đồng.'
@@ -567,11 +717,18 @@ export function ProfileScreen(): React.ReactElement {
                       </Text>
                     </View>
                     {role === 'tenant' ? (
-                      <Pressable onPress={handlePayDeposit} className="bg-warning px-3 py-2 rounded-lg">
-                        <Text className="font-bold text-[10px] text-white">Nộp cọc 18M</Text>
+                      <Pressable
+                        onPress={handlePayDeposit}
+                        className="bg-warning px-3 py-2 rounded-lg"
+                      >
+                        <Text className="font-bold text-[10px] text-white">
+                          Nộp cọc 18M
+                        </Text>
                       </Pressable>
                     ) : (
-                      <Text className="font-bold text-[10px] text-muted">Chờ khách...</Text>
+                      <Text className="font-bold text-[10px] text-muted">
+                        Chờ khách...
+                      </Text>
                     )}
                   </View>
                 )}
@@ -579,15 +736,22 @@ export function ProfileScreen(): React.ReactElement {
                 {depositPaid && !contractSigned && (
                   <View className="bg-accent-soft border border-accent/20 rounded-xl p-3 flex-row justify-between items-center">
                     <View className="flex-1 pr-3">
-                      <Text className="font-semibold text-xs text-fg">Ký kết hợp đồng thông minh</Text>
+                      <Text className="font-semibold text-xs text-fg">
+                        Ký kết hợp đồng thông minh
+                      </Text>
                       <Text className="text-[10px] text-muted mt-0.5">
                         {role === 'tenant'
                           ? 'Vui lòng kiểm tra điều khoản và ký hợp đồng số bằng chữ ký mật mã.'
                           : 'Khách đã nộp cọc. Vui lòng ký số duyệt hợp đồng cho thuê.'}
                       </Text>
                     </View>
-                    <Pressable onPress={handleOpenContractModal} className="bg-primary px-3 py-2 rounded-lg">
-                      <Text className="font-bold text-[10px] text-white">Đọc & Ký</Text>
+                    <Pressable
+                      onPress={handleOpenContractModal}
+                      className="bg-primary px-3 py-2 rounded-lg"
+                    >
+                      <Text className="font-bold text-[10px] text-white">
+                        Đọc & Ký
+                      </Text>
                     </Pressable>
                   </View>
                 )}
@@ -595,7 +759,9 @@ export function ProfileScreen(): React.ReactElement {
                 {contractSigned && !firstMonthPaid && (
                   <View className="bg-success-soft border border-success/20 rounded-xl p-3 flex-row justify-between items-center">
                     <View className="flex-1 pr-3">
-                      <Text className="font-semibold text-xs text-success">Thanh toán tháng tiền đầu tiên</Text>
+                      <Text className="font-semibold text-xs text-success">
+                        Thanh toán tháng tiền đầu tiên
+                      </Text>
                       <Text className="text-[10px] text-muted mt-0.5">
                         {role === 'tenant'
                           ? 'Hợp đồng đã ký xong. Vui lòng đóng tiền thuê tháng đầu để bàn giao phòng.'
@@ -603,11 +769,18 @@ export function ProfileScreen(): React.ReactElement {
                       </Text>
                     </View>
                     {role === 'tenant' ? (
-                      <Pressable onPress={handlePayRent} className="bg-success px-3 py-2 rounded-lg">
-                        <Text className="font-bold text-[10px] text-white">Đóng tiền nhà</Text>
+                      <Pressable
+                        onPress={handlePayRent}
+                        className="bg-success px-3 py-2 rounded-lg"
+                      >
+                        <Text className="font-bold text-[10px] text-white">
+                          Đóng tiền nhà
+                        </Text>
                       </Pressable>
                     ) : (
-                      <Text className="font-bold text-[10px] text-muted">Chờ đóng...</Text>
+                      <Text className="font-bold text-[10px] text-muted">
+                        Chờ đóng...
+                      </Text>
                     )}
                   </View>
                 )}
@@ -615,13 +788,21 @@ export function ProfileScreen(): React.ReactElement {
                 {firstMonthPaid && !handoverSigned && (
                   <View className="bg-primary-soft border border-primary/20 rounded-xl p-3 flex-row justify-between items-center">
                     <View className="flex-1 pr-3">
-                      <Text className="font-semibold text-xs text-primary">Biên bản nghiệm thu bàn giao</Text>
+                      <Text className="font-semibold text-xs text-primary">
+                        Biên bản nghiệm thu bàn giao
+                      </Text>
                       <Text className="text-[10px] text-muted mt-0.5">
-                        Cùng kiểm tra trang thiết bị và ký biên bản giao nhận phòng.
+                        Cùng kiểm tra trang thiết bị và ký biên bản giao nhận
+                        phòng.
                       </Text>
                     </View>
-                    <Pressable onPress={() => setShowHandoverModal(true)} className="bg-primary px-3 py-2 rounded-lg">
-                      <Text className="font-bold text-[10px] text-white">Nghiệm thu</Text>
+                    <Pressable
+                      onPress={() => setShowHandoverModal(true)}
+                      className="bg-primary px-3 py-2 rounded-lg"
+                    >
+                      <Text className="font-bold text-[10px] text-white">
+                        Nghiệm thu
+                      </Text>
                     </Pressable>
                   </View>
                 )}
@@ -629,24 +810,31 @@ export function ProfileScreen(): React.ReactElement {
                 {handoverSigned && !leaseTerminated && (
                   <View className="bg-success-soft border border-success/20 rounded-xl p-3 gap-2.5">
                     <View className="flex-row justify-between items-center">
-                      <Text className="font-semibold text-xs text-success">Hợp đồng đang hoạt động</Text>
+                      <Text className="font-semibold text-xs text-success">
+                        Hợp đồng đang hoạt động
+                      </Text>
                       <Badge variant="success">Active</Badge>
                     </View>
                     <Text className="text-[10px] text-muted leading-4">
-                      Bạn đang sở hữu quyền truy cập căn hộ. Mọi giao dịch được ghi lại vĩnh viễn trên blockchain.
+                      Bạn đang sở hữu quyền truy cập căn hộ. Mọi giao dịch được
+                      ghi lại vĩnh viễn trên blockchain.
                     </Text>
                     <View className="flex-row gap-2">
                       <Pressable
                         onPress={() => setShowHandoverArchiveModal(true)}
                         className="bg-surface border border-border px-3 py-2 rounded-lg flex-1 items-center"
                       >
-                        <Text className="font-bold text-[10px] text-fg">Biên bản đã ký</Text>
+                        <Text className="font-bold text-[10px] text-fg">
+                          Biên bản đã ký
+                        </Text>
                       </Pressable>
                       <Pressable
                         onPress={handleTerminateLease}
                         className="bg-danger px-3 py-2 rounded-lg flex-1 items-center"
                       >
-                        <Text className="font-bold text-[10px] text-white">Yêu cầu thanh lý</Text>
+                        <Text className="font-bold text-[10px] text-white">
+                          Yêu cầu thanh lý
+                        </Text>
                       </Pressable>
                     </View>
                   </View>
@@ -654,11 +842,18 @@ export function ProfileScreen(): React.ReactElement {
 
                 {leaseTerminated && (
                   <View className="bg-success-soft border border-success/20 rounded-xl p-3 flex-row items-start gap-2.5">
-                    <Ionicons name="checkmark-circle" size={16} color="#6B8E4E" />
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={16}
+                      color="#6B8E4E"
+                    />
                     <View className="flex-1">
-                      <Text className="font-semibold text-xs text-success">Hợp đồng đã thanh lý</Text>
+                      <Text className="font-semibold text-xs text-success">
+                        Hợp đồng đã thanh lý
+                      </Text>
                       <Text className="text-[10px] text-muted mt-0.5 leading-4">
-                        Tiền đặt cọc bảo chứng đã giải tỏa tự động từ Smart Contract hoàn trả an toàn về ví.
+                        Tiền đặt cọc bảo chứng đã giải tỏa tự động từ Smart
+                        Contract hoàn trả an toàn về ví.
                       </Text>
                     </View>
                   </View>
@@ -667,67 +862,108 @@ export function ProfileScreen(): React.ReactElement {
 
               {/* Progress Steps Timeline */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-4">
-                <Text className="font-display font-bold text-xs text-fg">Hành trình hợp đồng</Text>
-                
+                <Text className="font-display font-bold text-xs text-fg">
+                  Hành trình hợp đồng
+                </Text>
+
                 <View className="pl-4 border-l-2 border-border/60 gap-6">
-                  
                   {/* Step 1 */}
                   <View className="relative pl-6">
                     <View className="absolute -left-[30px] top-0 h-6 w-6 rounded-full bg-success items-center justify-center">
                       <Ionicons name="checkmark" size={12} color="#FFFDF9" />
                     </View>
-                    <Text className="font-semibold text-xs text-fg">Đặt lịch xem nhà</Text>
-                    <Text className="text-[10px] text-muted mt-0.5">Xác nhận ngày 09/06/2026 14:00</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Đặt lịch xem nhà
+                    </Text>
+                    <Text className="text-[10px] text-muted mt-0.5">
+                      Xác nhận ngày 09/06/2026 14:00
+                    </Text>
                   </View>
 
                   {/* Step 2 */}
                   <View className="relative pl-6">
-                    <View className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
-                      depositPaid ? 'bg-success' : 'bg-primary'
-                    }`}>
+                    <View
+                      className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
+                        depositPaid ? 'bg-success' : 'bg-primary'
+                      }`}
+                    >
                       {depositPaid ? (
                         <Ionicons name="checkmark" size={12} color="#FFFDF9" />
                       ) : (
-                        <Text className="font-bold text-[10px] text-white">2</Text>
+                        <Text className="font-bold text-[10px] text-white">
+                          2
+                        </Text>
                       )}
                     </View>
-                    <Text className="font-semibold text-xs text-fg">Thanh toán cọc ký quỹ</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Thanh toán cọc ký quỹ
+                    </Text>
                     <Text className="text-[10px] text-muted mt-0.5">
-                      {depositPaid ? 'Đã khóa tiền bảo chứng Smart Contract' : 'Đang chờ nộp cọc bảo chứng'}
+                      {depositPaid
+                        ? 'Đã khóa tiền bảo chứng Smart Contract'
+                        : 'Đang chờ nộp cọc bảo chứng'}
                     </Text>
                   </View>
 
                   {/* Step 3 */}
                   <View className="relative pl-6">
-                    <View className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
-                      contractSigned ? 'bg-success' : depositPaid ? 'bg-primary' : 'bg-surface-muted border border-border'
-                    }`}>
+                    <View
+                      className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
+                        contractSigned
+                          ? 'bg-success'
+                          : depositPaid
+                            ? 'bg-primary'
+                            : 'bg-surface-muted border border-border'
+                      }`}
+                    >
                       {contractSigned ? (
                         <Ionicons name="checkmark" size={12} color="#FFFDF9" />
                       ) : (
-                        <Text className={`font-bold text-[10px] ${depositPaid ? 'text-white' : 'text-muted'}`}>3</Text>
+                        <Text
+                          className={`font-bold text-[10px] ${depositPaid ? 'text-white' : 'text-muted'}`}
+                        >
+                          3
+                        </Text>
                       )}
                     </View>
-                    <Text className="font-semibold text-xs text-fg">Chữ ký số hợp đồng</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Chữ ký số hợp đồng
+                    </Text>
                     <Text className="text-[10px] text-muted mt-0.5">
-                      {contractSigned ? 'Smart contract đã ký số băm chuỗi' : 'Chờ xác thực ký số điện tử'}
+                      {contractSigned
+                        ? 'Smart contract đã ký số băm chuỗi'
+                        : 'Chờ xác thực ký số điện tử'}
                     </Text>
                   </View>
 
                   {/* Step 4 */}
                   <View className="relative pl-6">
-                    <View className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
-                      handoverSigned ? 'bg-success' : firstMonthPaid ? 'bg-primary' : 'bg-surface-muted border border-border'
-                    }`}>
+                    <View
+                      className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
+                        handoverSigned
+                          ? 'bg-success'
+                          : firstMonthPaid
+                            ? 'bg-primary'
+                            : 'bg-surface-muted border border-border'
+                      }`}
+                    >
                       {handoverSigned ? (
                         <Ionicons name="checkmark" size={12} color="#FFFDF9" />
                       ) : (
-                        <Text className={`font-bold text-[10px] ${firstMonthPaid ? 'text-white' : 'text-muted'}`}>4</Text>
+                        <Text
+                          className={`font-bold text-[10px] ${firstMonthPaid ? 'text-white' : 'text-muted'}`}
+                        >
+                          4
+                        </Text>
                       )}
                     </View>
-                    <Text className="font-semibold text-xs text-fg">Bàn giao & Nghiệm thu phòng</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Bàn giao & Nghiệm thu phòng
+                    </Text>
                     <Text className="text-[10px] text-muted mt-0.5">
-                      {handoverSigned ? 'Đã giao chìa khóa phòng và ký số biên bản' : 'Nghiệm thu thiết bị và ký số biên bản bàn giao'}
+                      {handoverSigned
+                        ? 'Đã giao chìa khóa phòng và ký số biên bản'
+                        : 'Nghiệm thu thiết bị và ký số biên bản bàn giao'}
                     </Text>
                   </View>
                 </View>
@@ -738,21 +974,31 @@ export function ProfileScreen(): React.ReactElement {
           {/* TAB 2: BILLS & REVENUE */}
           {activeTab === 'bills' && (
             <View className="gap-4">
-              
               {/* Financial analysis SVG Chart */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-3">
                 <View className="flex-row justify-between items-center">
                   <View className="flex-1 pr-2">
                     <Text className="font-display font-bold text-xs text-fg">
-                      {role === 'tenant' ? 'Phân bổ chi phí hàng tháng' : 'Báo cáo doanh thu ròng'}
+                      {role === 'tenant'
+                        ? 'Phân bổ chi phí hàng tháng'
+                        : 'Báo cáo doanh thu ròng'}
                     </Text>
-                    <Text className="text-[9px] text-muted mt-0.5">Đơn vị: Việt Nam Đồng (VND)</Text>
+                    <Text className="text-[9px] text-muted mt-0.5">
+                      Đơn vị: Việt Nam Đồng (VND)
+                    </Text>
                   </View>
                   <Pressable
-                    onPress={() => Alert.alert('Tải xuống', 'Đã tải thành công file hóa đơn PDF tháng này.')}
+                    onPress={() =>
+                      Alert.alert(
+                        'Tải xuống',
+                        'Đã tải thành công file hóa đơn PDF tháng này.'
+                      )
+                    }
                     className="bg-surface border border-border rounded-xl px-2.5 py-1.5 active:bg-surface-muted"
                   >
-                    <Text className="font-bold text-[9px] text-fg">Xuất PDF</Text>
+                    <Text className="font-bold text-[9px] text-fg">
+                      Xuất PDF
+                    </Text>
                   </Pressable>
                 </View>
 
@@ -761,54 +1007,272 @@ export function ProfileScreen(): React.ReactElement {
                   {role === 'tenant' ? (
                     /* Bar Chart */
                     <Svg width="280" height="150" viewBox="0 0 280 150">
-                      <Line x1="30" y1="10" x2="30" y2="120" stroke="#E3D8D0" strokeWidth="1" />
-                      <Line x1="30" y1="120" x2="270" y2="120" stroke="#E3D8D0" strokeWidth="1" />
-                      
-                      <Line x1="30" y1="40" x2="270" y2="40" stroke="#E3D8D0" strokeWidth="1" strokeDasharray="3" />
-                      <Line x1="30" y1="80" x2="270" y2="80" stroke="#E3D8D0" strokeWidth="1" strokeDasharray="3" />
+                      <Line
+                        x1="30"
+                        y1="10"
+                        x2="30"
+                        y2="120"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                      />
+                      <Line
+                        x1="30"
+                        y1="120"
+                        x2="270"
+                        y2="120"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                      />
+
+                      <Line
+                        x1="30"
+                        y1="40"
+                        x2="270"
+                        y2="40"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                        strokeDasharray="3"
+                      />
+                      <Line
+                        x1="30"
+                        y1="80"
+                        x2="270"
+                        y2="80"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                        strokeDasharray="3"
+                      />
 
                       {/* Y Label */}
-                      <SvgText x="25" y="43" textAnchor="end" fill="#A49389" fontSize="8" fontWeight="bold">18M</SvgText>
-                      <SvgText x="25" y="83" textAnchor="end" fill="#A49389" fontSize="8" fontWeight="bold">5M</SvgText>
-                      <SvgText x="25" y="123" textAnchor="end" fill="#A49389" fontSize="8" fontWeight="bold">0</SvgText>
+                      <SvgText
+                        x="25"
+                        y="43"
+                        textAnchor="end"
+                        fill="#A49389"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        18M
+                      </SvgText>
+                      <SvgText
+                        x="25"
+                        y="83"
+                        textAnchor="end"
+                        fill="#A49389"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        5M
+                      </SvgText>
+                      <SvgText
+                        x="25"
+                        y="123"
+                        textAnchor="end"
+                        fill="#A49389"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        0
+                      </SvgText>
 
                       {/* Bar 1 - Rent (18M) */}
-                      <Rect x="50" y="40" width="25" height="80" rx="3" fill="#C65A3A" />
-                      <SvgText x="62.5" y="32" textAnchor="middle" fill="#C65A3A" fontSize="8" fontWeight="bold">18M</SvgText>
-                      <SvgText x="62.5" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Thuê</SvgText>
+                      <Rect
+                        x="50"
+                        y="40"
+                        width="25"
+                        height="80"
+                        rx="3"
+                        fill="#C65A3A"
+                      />
+                      <SvgText
+                        x="62.5"
+                        y="32"
+                        textAnchor="middle"
+                        fill="#C65A3A"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        18M
+                      </SvgText>
+                      <SvgText
+                        x="62.5"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Thuê
+                      </SvgText>
 
                       {/* Bar 2 - Elec (850k) */}
-                      <Rect x="105" y="110" width="25" height="10" rx="3" fill="#F2B66D" />
-                      <SvgText x="117.5" y="102" textAnchor="middle" fill="#7A6A61" fontSize="8" fontWeight="bold">850k</SvgText>
-                      <SvgText x="117.5" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Điện</SvgText>
+                      <Rect
+                        x="105"
+                        y="110"
+                        width="25"
+                        height="10"
+                        rx="3"
+                        fill="#F2B66D"
+                      />
+                      <SvgText
+                        x="117.5"
+                        y="102"
+                        textAnchor="middle"
+                        fill="#7A6A61"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        850k
+                      </SvgText>
+                      <SvgText
+                        x="117.5"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Điện
+                      </SvgText>
 
                       {/* Bar 3 - Water (250k) */}
-                      <Rect x="160" y="116" width="25" height="4" rx="2" fill="#6B8E4E" />
-                      <SvgText x="172.5" y="108" textAnchor="middle" fill="#7A6A61" fontSize="8" fontWeight="bold">250k</SvgText>
-                      <SvgText x="172.5" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Nước</SvgText>
+                      <Rect
+                        x="160"
+                        y="116"
+                        width="25"
+                        height="4"
+                        rx="2"
+                        fill="#6B8E4E"
+                      />
+                      <SvgText
+                        x="172.5"
+                        y="108"
+                        textAnchor="middle"
+                        fill="#7A6A61"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        250k
+                      </SvgText>
+                      <SvgText
+                        x="172.5"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Nước
+                      </SvgText>
 
                       {/* Bar 4 - Service (450k) */}
-                      <Rect x="215" y="114" width="25" height="6" rx="2" fill="#A49389" />
-                      <SvgText x="227.5" y="106" textAnchor="middle" fill="#7A6A61" fontSize="8" fontWeight="bold">450k</SvgText>
-                      <SvgText x="227.5" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">QLý</SvgText>
+                      <Rect
+                        x="215"
+                        y="114"
+                        width="25"
+                        height="6"
+                        rx="2"
+                        fill="#A49389"
+                      />
+                      <SvgText
+                        x="227.5"
+                        y="106"
+                        textAnchor="middle"
+                        fill="#7A6A61"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        450k
+                      </SvgText>
+                      <SvgText
+                        x="227.5"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        QLý
+                      </SvgText>
                     </Svg>
                   ) : (
                     /* Line Chart */
                     <Svg width="280" height="150" viewBox="0 0 280 150">
-                      <Line x1="35" y1="10" x2="35" y2="120" stroke="#E3D8D0" strokeWidth="1" />
-                      <Line x1="35" y1="120" x2="270" y2="120" stroke="#E3D8D0" strokeWidth="1" />
-                      
-                      <Line x1="35" y1="35" x2="270" y2="35" stroke="#E3D8D0" strokeWidth="1" strokeDasharray="3" />
-                      <Line x1="35" y1="75" x2="270" y2="75" stroke="#E3D8D0" strokeWidth="1" strokeDasharray="3" />
+                      <Line
+                        x1="35"
+                        y1="10"
+                        x2="35"
+                        y2="120"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                      />
+                      <Line
+                        x1="35"
+                        y1="120"
+                        x2="270"
+                        y2="120"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                      />
+
+                      <Line
+                        x1="35"
+                        y1="35"
+                        x2="270"
+                        y2="35"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                        strokeDasharray="3"
+                      />
+                      <Line
+                        x1="35"
+                        y1="75"
+                        x2="270"
+                        y2="75"
+                        stroke="#E3D8D0"
+                        strokeWidth="1"
+                        strokeDasharray="3"
+                      />
 
                       {/* Y Label */}
-                      <SvgText x="30" y="38" textAnchor="end" fill="#A49389" fontSize="8" fontWeight="bold">20M</SvgText>
-                      <SvgText x="30" y="78" textAnchor="end" fill="#A49389" fontSize="8" fontWeight="bold">10M</SvgText>
-                      <SvgText x="30" y="123" textAnchor="end" fill="#A49389" fontSize="8" fontWeight="bold">0</SvgText>
+                      <SvgText
+                        x="30"
+                        y="38"
+                        textAnchor="end"
+                        fill="#A49389"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        20M
+                      </SvgText>
+                      <SvgText
+                        x="30"
+                        y="78"
+                        textAnchor="end"
+                        fill="#A49389"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        10M
+                      </SvgText>
+                      <SvgText
+                        x="30"
+                        y="123"
+                        textAnchor="end"
+                        fill="#A49389"
+                        fontSize="8"
+                        fontWeight="bold"
+                      >
+                        0
+                      </SvgText>
 
                       {/* Area Under Line */}
-                      <Path d="M 50 120 L 50 40 L 90 40 L 130 42 L 170 40 L 210 40 L 250 50 L 250 120 Z" fill="rgba(198, 90, 58, 0.08)" />
-                      <Path d="M 50 40 L 90 40 L 130 42 L 170 40 L 210 40 L 250 50" fill="none" stroke="#C65A3A" strokeWidth="2" />
+                      <Path
+                        d="M 50 120 L 50 40 L 90 40 L 130 42 L 170 40 L 210 40 L 250 50 L 250 120 Z"
+                        fill="rgba(198, 90, 58, 0.08)"
+                      />
+                      <Path
+                        d="M 50 40 L 90 40 L 130 42 L 170 40 L 210 40 L 250 50"
+                        fill="none"
+                        stroke="#C65A3A"
+                        strokeWidth="2"
+                      />
 
                       <Circle cx="50" cy="40" r="3" fill="#C65A3A" />
                       <Circle cx="90" cy="40" r="3" fill="#C65A3A" />
@@ -818,12 +1282,60 @@ export function ProfileScreen(): React.ReactElement {
                       <Circle cx="250" cy="50" r="3" fill="#C65A3A" />
 
                       {/* Month Label */}
-                      <SvgText x="50" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Th1</SvgText>
-                      <SvgText x="90" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Th2</SvgText>
-                      <SvgText x="130" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Th3</SvgText>
-                      <SvgText x="170" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Th4</SvgText>
-                      <SvgText x="210" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Th5</SvgText>
-                      <SvgText x="250" y="132" textAnchor="middle" fill="#2B211E" fontSize="8">Th6</SvgText>
+                      <SvgText
+                        x="50"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Th1
+                      </SvgText>
+                      <SvgText
+                        x="90"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Th2
+                      </SvgText>
+                      <SvgText
+                        x="130"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Th3
+                      </SvgText>
+                      <SvgText
+                        x="170"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Th4
+                      </SvgText>
+                      <SvgText
+                        x="210"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Th5
+                      </SvgText>
+                      <SvgText
+                        x="250"
+                        y="132"
+                        textAnchor="middle"
+                        fill="#2B211E"
+                        fontSize="8"
+                      >
+                        Th6
+                      </SvgText>
                     </Svg>
                   )}
                 </View>
@@ -832,20 +1344,35 @@ export function ProfileScreen(): React.ReactElement {
               {/* Transactions List */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-3">
                 <Text className="font-display font-bold text-xs text-fg">
-                  {role === 'tenant' ? 'Hóa đơn cần thanh toán' : 'Khoản ký quỹ & dòng tiền'}
+                  {role === 'tenant'
+                    ? 'Hóa đơn cần thanh toán'
+                    : 'Khoản ký quỹ & dòng tiền'}
                 </Text>
-                
+
                 <View className="gap-2.5">
                   {role === 'tenant' ? (
                     bills.map(b => (
-                      <View key={b.id} className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
+                      <View
+                        key={b.id}
+                        className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50"
+                      >
                         <View className="flex-1 pr-2">
-                          <Text className="font-semibold text-xs text-fg">{b.title}</Text>
-                          <Text className="text-[10px] text-muted mt-0.5">Hạn: {b.dueDate}</Text>
+                          <Text className="font-semibold text-xs text-fg">
+                            {b.title}
+                          </Text>
+                          <Text className="text-[10px] text-muted mt-0.5">
+                            Hạn: {b.dueDate}
+                          </Text>
                         </View>
                         <View className="items-end gap-1.5">
-                          <Text className="font-bold text-xs text-fg">{b.amount.toLocaleString()} VND</Text>
-                          <Badge variant={b.status === 'paid' ? 'success' : 'warning'}>
+                          <Text className="font-bold text-xs text-fg">
+                            {b.amount.toLocaleString()} VND
+                          </Text>
+                          <Badge
+                            variant={
+                              b.status === 'paid' ? 'success' : 'warning'
+                            }
+                          >
                             {b.status === 'paid' ? 'Đã đóng' : 'Chờ thanh toán'}
                           </Badge>
                         </View>
@@ -856,23 +1383,39 @@ export function ProfileScreen(): React.ReactElement {
                       {/* Landlord Income list */}
                       <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
                         <View className="flex-1">
-                          <Text className="font-semibold text-xs text-fg">Tiền cọc giữ chỗ (Ký quỹ Smart Contract)</Text>
-                          <Text className="text-[10px] text-muted mt-0.5">Đã băm mã hóa giao dịch chuỗi Sepolia</Text>
+                          <Text className="font-semibold text-xs text-fg">
+                            Tiền cọc giữ chỗ (Ký quỹ Smart Contract)
+                          </Text>
+                          <Text className="text-[10px] text-muted mt-0.5">
+                            Đã băm mã hóa giao dịch chuỗi Sepolia
+                          </Text>
                         </View>
                         <View className="items-end gap-1">
-                          <Text className="font-bold text-xs text-fg">18.000.000 VND</Text>
+                          <Text className="font-bold text-xs text-fg">
+                            18.000.000 VND
+                          </Text>
                           <Badge variant="success">Khóa ký quỹ</Badge>
                         </View>
                       </View>
 
                       <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
                         <View className="flex-1">
-                          <Text className="font-semibold text-xs text-fg">Tiền nhà tháng đầu (Rút về ví)</Text>
-                          <Text className="text-[10px] text-muted mt-0.5">{firstMonthPaid ? 'Giao dịch hoàn tất' : 'Đang chờ đóng'}</Text>
+                          <Text className="font-semibold text-xs text-fg">
+                            Tiền nhà tháng đầu (Rút về ví)
+                          </Text>
+                          <Text className="text-[10px] text-muted mt-0.5">
+                            {firstMonthPaid
+                              ? 'Giao dịch hoàn tất'
+                              : 'Đang chờ đóng'}
+                          </Text>
                         </View>
                         <View className="items-end gap-1">
-                          <Text className="font-bold text-xs text-fg">18.000.000 VND</Text>
-                          <Badge variant={firstMonthPaid ? 'success' : 'warning'}>
+                          <Text className="font-bold text-xs text-fg">
+                            18.000.000 VND
+                          </Text>
+                          <Badge
+                            variant={firstMonthPaid ? 'success' : 'warning'}
+                          >
                             {firstMonthPaid ? 'Đã thu ví' : 'Chờ đóng'}
                           </Badge>
                         </View>
@@ -887,15 +1430,18 @@ export function ProfileScreen(): React.ReactElement {
           {/* TAB 3: MAINTENANCE & INCIDENTS */}
           {activeTab === 'maintenance' && (
             <View className="gap-4">
-              
               {/* Tenant Incident Submission Form */}
               {role === 'tenant' && (
                 <View className="bg-white border border-border rounded-2xl p-4 gap-3">
-                  <Text className="font-display font-bold text-xs text-fg">Báo cáo lỗi thiết bị căn hộ</Text>
-                  
+                  <Text className="font-display font-bold text-xs text-fg">
+                    Báo cáo lỗi thiết bị căn hộ
+                  </Text>
+
                   <View className="gap-3">
                     <View className="gap-1">
-                      <Text className="font-body text-[10px] text-muted">Tiêu đề lỗi</Text>
+                      <Text className="font-body text-[10px] text-muted">
+                        Tiêu đề lỗi
+                      </Text>
                       <TextInput
                         value={newTicketTitle}
                         onChangeText={setNewTicketTitle}
@@ -905,7 +1451,9 @@ export function ProfileScreen(): React.ReactElement {
                     </View>
 
                     <View className="gap-1">
-                      <Text className="font-body text-[10px] text-muted">Mô tả sự cố chi tiết</Text>
+                      <Text className="font-body text-[10px] text-muted">
+                        Mô tả sự cố chi tiết
+                      </Text>
                       <TextInput
                         value={newTicketDesc}
                         onChangeText={setNewTicketDesc}
@@ -920,7 +1468,9 @@ export function ProfileScreen(): React.ReactElement {
                       onPress={handleNewMaintenanceTicket}
                       className="bg-primary rounded-xl py-2.5 items-center active:opacity-90 mt-1"
                     >
-                      <Text className="font-bold text-xs text-white">Gửi yêu cầu bảo trì</Text>
+                      <Text className="font-bold text-xs text-white">
+                        Gửi yêu cầu bảo trì
+                      </Text>
                     </Pressable>
                   </View>
                 </View>
@@ -929,24 +1479,46 @@ export function ProfileScreen(): React.ReactElement {
               {/* Tickets List */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-3">
                 <Text className="font-display font-bold text-xs text-fg">
-                  {role === 'tenant' ? 'Lịch sử sự cố bảo trì' : 'Danh sách lỗi cần phê duyệt'}
+                  {role === 'tenant'
+                    ? 'Lịch sử sự cố bảo trì'
+                    : 'Danh sách lỗi cần phê duyệt'}
                 </Text>
 
                 <View className="gap-3">
                   {maintenanceTickets.map(t => (
-                    <View key={t.id} className="border border-border/60 rounded-xl p-3 gap-2 bg-surface/50">
+                    <View
+                      key={t.id}
+                      className="border border-border/60 rounded-xl p-3 gap-2 bg-surface/50"
+                    >
                       <View className="flex-row justify-between items-center">
-                        <Text className="font-bold text-xs text-fg">{t.title}</Text>
-                        <Badge variant={t.status === 'completed' ? 'success' : t.status === 'processing' ? 'primary' : 'warning'}>
-                          {t.status === 'completed' ? 'Đã xong' : t.status === 'processing' ? 'Đang sửa' : 'Chờ duyệt'}
+                        <Text className="font-bold text-xs text-fg">
+                          {t.title}
+                        </Text>
+                        <Badge
+                          variant={
+                            t.status === 'completed'
+                              ? 'success'
+                              : t.status === 'processing'
+                                ? 'primary'
+                                : 'warning'
+                          }
+                        >
+                          {t.status === 'completed'
+                            ? 'Đã xong'
+                            : t.status === 'processing'
+                              ? 'Đang sửa'
+                              : 'Chờ duyệt'}
                         </Badge>
                       </View>
-                      
-                      <Text className="text-[10px] text-muted leading-4">{t.description}</Text>
-                      
+
+                      <Text className="text-[10px] text-muted leading-4">
+                        {t.description}
+                      </Text>
+
                       {t.cost && (
                         <Text className="font-display font-bold text-[9px] text-primary">
-                          Phí bảo trì: {t.cost.toLocaleString()} VND (Khấu trừ Smart Contract)
+                          Phí bảo trì: {t.cost.toLocaleString()} VND (Khấu trừ
+                          Smart Contract)
                         </Text>
                       )}
 
@@ -956,7 +1528,9 @@ export function ProfileScreen(): React.ReactElement {
                           onPress={() => handleApproveTicket(t.id)}
                           className="bg-primary rounded-lg py-2 items-center active:opacity-85 mt-1"
                         >
-                          <Text className="font-bold text-[9px] text-white">Phê duyệt & Gọi thợ sửa</Text>
+                          <Text className="font-bold text-[9px] text-white">
+                            Phê duyệt & Gọi thợ sửa
+                          </Text>
                         </Pressable>
                       )}
                     </View>
@@ -970,9 +1544,12 @@ export function ProfileScreen(): React.ReactElement {
           {activeTab === 'blockchain' && (
             <View className="bg-white border border-border rounded-2xl p-4 gap-4">
               <View className="gap-1">
-                <Text className="font-display font-bold text-xs text-fg">Nhật ký băm mã hóa Ledger</Text>
+                <Text className="font-display font-bold text-xs text-fg">
+                  Nhật ký băm mã hóa Ledger
+                </Text>
                 <Text className="text-[10px] text-muted leading-4">
-                  Các dữ liệu giao dịch đặt cọc, ký hợp đồng số, và bàn giao được lưu trữ bất biến an toàn tuyệt đối.
+                  Các dữ liệu giao dịch đặt cọc, ký hợp đồng số, và bàn giao
+                  được lưu trữ bất biến an toàn tuyệt đối.
                 </Text>
               </View>
 
@@ -981,10 +1558,17 @@ export function ProfileScreen(): React.ReactElement {
                   <View key={log.id} className="relative gap-1 pb-1">
                     <View className="absolute -left-[23px] top-1.5 h-2 w-2 rounded-full bg-success" />
                     <View className="flex-row justify-between items-center">
-                      <Text className="font-bold text-[10px] text-fg uppercase">{log.event}</Text>
-                      <Text className="text-[8px] text-muted">{log.timestamp}</Text>
+                      <Text className="font-bold text-[10px] text-fg uppercase">
+                        {log.event}
+                      </Text>
+                      <Text className="text-[8px] text-muted">
+                        {log.timestamp}
+                      </Text>
                     </View>
-                    <Text className="font-mono text-[8px] text-primary truncate max-w-[200px]" numberOfLines={1}>
+                    <Text
+                      className="font-mono text-[8px] text-primary truncate max-w-[200px]"
+                      numberOfLines={1}
+                    >
                       HASH: {log.hash}
                     </Text>
                   </View>
@@ -996,52 +1580,83 @@ export function ProfileScreen(): React.ReactElement {
           {/* TAB 5: SECURITY & SETTINGS */}
           {activeTab === 'security' && (
             <View className="gap-4">
-              
               {/* Passkeys */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-2.5">
-                <Text className="font-display font-bold text-xs text-fg">Xác thực bằng Passkeys</Text>
+                <Text className="font-display font-bold text-xs text-fg">
+                  Xác thực bằng Passkeys
+                </Text>
                 <Text className="text-[10px] text-muted leading-4">
-                  Đăng nhập và ký giao dịch sinh trắc học (vân tay, khuôn mặt) an toàn cao.
+                  Đăng nhập và ký giao dịch sinh trắc học (vân tay, khuôn mặt)
+                  an toàn cao.
                 </Text>
                 {hasPasskey ? (
                   <View className="flex-row items-center gap-1.5 mt-1 bg-success-soft border border-success/20 p-2 rounded-lg">
-                    <Ionicons name="checkmark-circle" size={14} color="#6B8E4E" />
-                    <Text className="font-bold text-[9px] text-success">Thiết bị hiện tại đã được đăng ký.</Text>
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={14}
+                      color="#6B8E4E"
+                    />
+                    <Text className="font-bold text-[9px] text-success">
+                      Thiết bị hiện tại đã được đăng ký.
+                    </Text>
                   </View>
                 ) : (
                   <Pressable
                     onPress={() => {
                       setHasPasskey(true)
-                      Alert.alert('Thành công', 'Đăng ký Passkeys vân tay/khuôn mặt thành công!')
+                      Alert.alert(
+                        'Thành công',
+                        'Đăng ký Passkeys vân tay/khuôn mặt thành công!'
+                      )
                     }}
                     className="bg-primary rounded-xl py-2 items-center active:opacity-90 mt-1"
                   >
-                    <Text className="font-bold text-xs text-white">Đăng ký thiết bị hiện tại</Text>
+                    <Text className="font-bold text-xs text-white">
+                      Đăng ký thiết bị hiện tại
+                    </Text>
                   </Pressable>
                 )}
               </View>
 
               {/* Active Sessions */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-3">
-                <Text className="font-display font-bold text-xs text-fg">Thiết bị & Phiên hoạt động</Text>
-                
+                <Text className="font-display font-bold text-xs text-fg">
+                  Thiết bị & Phiên hoạt động
+                </Text>
+
                 <View className="gap-2.5">
                   {activeSessions.map(s => (
-                    <View key={s.id} className="flex-row justify-between items-center border border-border/60 p-2.5 rounded-xl bg-surface/50">
+                    <View
+                      key={s.id}
+                      className="flex-row justify-between items-center border border-border/60 p-2.5 rounded-xl bg-surface/50"
+                    >
                       <View className="flex-1 pr-2">
-                        <Text className="font-semibold text-xs text-fg">{s.device}</Text>
-                        <Text className="text-[9px] text-muted mt-0.5">IP: {s.ip} • {s.location}</Text>
+                        <Text className="font-semibold text-xs text-fg">
+                          {s.device}
+                        </Text>
+                        <Text className="text-[9px] text-muted mt-0.5">
+                          IP: {s.ip} • {s.location}
+                        </Text>
                       </View>
                       <View className="items-end gap-1">
-                        <Text className="text-[8px] text-muted">{s.lastActive}</Text>
+                        <Text className="text-[8px] text-muted">
+                          {s.lastActive}
+                        </Text>
                         {s.lastActive !== 'Đang hoạt động' && (
                           <Pressable
                             onPress={() => {
-                              setActiveSessions(prev => prev.filter(x => x.id !== s.id))
-                              Alert.alert('Bảo mật', 'Đã thu hồi phiên kết nối từ xa.')
+                              setActiveSessions(prev =>
+                                prev.filter(x => x.id !== s.id)
+                              )
+                              Alert.alert(
+                                'Bảo mật',
+                                'Đã thu hồi phiên kết nối từ xa.'
+                              )
                             }}
                           >
-                            <Text className="text-[9px] text-danger font-bold uppercase">Revoke</Text>
+                            <Text className="text-[9px] text-danger font-bold uppercase">
+                              Revoke
+                            </Text>
                           </Pressable>
                         )}
                       </View>
@@ -1052,13 +1667,22 @@ export function ProfileScreen(): React.ReactElement {
 
               {/* Notification Toggles */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-3">
-                <Text className="font-display font-bold text-xs text-fg">Thông báo biến động đa kênh</Text>
-                
+                <Text className="font-display font-bold text-xs text-fg">
+                  Thông báo biến động đa kênh
+                </Text>
+
                 <View className="gap-2">
                   <View className="flex-row justify-between items-center py-1">
-                    <Text className="font-semibold text-xs text-fg">Thông báo qua Email</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Thông báo qua Email
+                    </Text>
                     <Pressable
-                      onPress={() => setNotifChannels({ ...notifChannels, email: !notifChannels.email })}
+                      onPress={() =>
+                        setNotifChannels({
+                          ...notifChannels,
+                          email: !notifChannels.email,
+                        })
+                      }
                       className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.email ? 'bg-primary items-end' : 'bg-border items-start'}`}
                     >
                       <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
@@ -1066,9 +1690,16 @@ export function ProfileScreen(): React.ReactElement {
                   </View>
 
                   <View className="flex-row justify-between items-center py-1">
-                    <Text className="font-semibold text-xs text-fg">Thông báo qua SMS</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Thông báo qua SMS
+                    </Text>
                     <Pressable
-                      onPress={() => setNotifChannels({ ...notifChannels, sms: !notifChannels.sms })}
+                      onPress={() =>
+                        setNotifChannels({
+                          ...notifChannels,
+                          sms: !notifChannels.sms,
+                        })
+                      }
                       className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.sms ? 'bg-primary items-end' : 'bg-border items-start'}`}
                     >
                       <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
@@ -1076,9 +1707,16 @@ export function ProfileScreen(): React.ReactElement {
                   </View>
 
                   <View className="flex-row justify-between items-center py-1">
-                    <Text className="font-semibold text-xs text-fg">Kênh Telegram Bot</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Kênh Telegram Bot
+                    </Text>
                     <Pressable
-                      onPress={() => setNotifChannels({ ...notifChannels, telegram: !notifChannels.telegram })}
+                      onPress={() =>
+                        setNotifChannels({
+                          ...notifChannels,
+                          telegram: !notifChannels.telegram,
+                        })
+                      }
                       className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.telegram ? 'bg-primary items-end' : 'bg-border items-start'}`}
                     >
                       <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
@@ -1086,9 +1724,16 @@ export function ProfileScreen(): React.ReactElement {
                   </View>
 
                   <View className="flex-row justify-between items-center py-1">
-                    <Text className="font-semibold text-xs text-fg">Kênh Zalo OA</Text>
+                    <Text className="font-semibold text-xs text-fg">
+                      Kênh Zalo OA
+                    </Text>
                     <Pressable
-                      onPress={() => setNotifChannels({ ...notifChannels, zalo: !notifChannels.zalo })}
+                      onPress={() =>
+                        setNotifChannels({
+                          ...notifChannels,
+                          zalo: !notifChannels.zalo,
+                        })
+                      }
                       className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.zalo ? 'bg-primary items-end' : 'bg-border items-start'}`}
                     >
                       <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
@@ -1096,7 +1741,6 @@ export function ProfileScreen(): React.ReactElement {
                   </View>
                 </View>
               </View>
-
             </View>
           )}
 
@@ -1112,7 +1756,9 @@ export function ProfileScreen(): React.ReactElement {
         <View className="flex-1 bg-black/50 justify-end">
           <View className="bg-surface rounded-t-3xl p-5 gap-4 h-[40%]">
             <View className="flex-row justify-between items-center border-b border-border pb-3">
-              <Text className="font-display font-bold text-sm text-fg">Danh sách căn hộ cho thuê</Text>
+              <Text className="font-display font-bold text-sm text-fg">
+                Danh sách căn hộ cho thuê
+              </Text>
               <Pressable onPress={() => setShowPropertyModal(false)}>
                 <Ionicons name="close" size={20} color="#2B211E" />
               </Pressable>
@@ -1125,14 +1771,28 @@ export function ProfileScreen(): React.ReactElement {
                     key={p.id}
                     onPress={() => handlePropertyChange(p.id)}
                     className={`p-3.5 rounded-xl border flex-row justify-between items-center ${
-                      activePropertyId === p.id ? 'border-primary bg-primary-soft/40' : 'border-border bg-surface'
+                      activePropertyId === p.id
+                        ? 'border-primary bg-primary-soft/40'
+                        : 'border-border bg-surface'
                     }`}
                   >
                     <View className="flex-1 pr-2">
-                      <Text className="font-semibold text-xs text-fg">{p.name}</Text>
-                      <Text className="text-[10px] text-muted mt-0.5">Mã hợp đồng: {p.code}</Text>
+                      <Text className="font-semibold text-xs text-fg">
+                        {p.name}
+                      </Text>
+                      <Text className="text-[10px] text-muted mt-0.5">
+                        Mã hợp đồng: {p.code}
+                      </Text>
                     </View>
-                    <Badge variant={p.status === 'Đang thuê' ? 'success' : p.status === 'Đang chờ cọc' ? 'warning' : 'muted'}>
+                    <Badge
+                      variant={
+                        p.status === 'Đang thuê'
+                          ? 'success'
+                          : p.status === 'Đang chờ cọc'
+                            ? 'warning'
+                            : 'muted'
+                      }
+                    >
                       {p.status}
                     </Badge>
                   </Pressable>
@@ -1149,48 +1809,92 @@ export function ProfileScreen(): React.ReactElement {
           <View className="bg-surface rounded-t-3xl p-5 gap-4 h-[80%]">
             <View className="flex-row justify-between items-center border-b border-border pb-3">
               <View className="flex-1 pr-2">
-                <Text className="font-display font-bold text-sm text-fg">Hợp đồng điện tử</Text>
-                <Text className="text-[9px] text-muted">Mã số: {role === 'tenant' ? 'CTR-2026-0048' : activeProperty.code}</Text>
+                <Text className="font-display font-bold text-sm text-fg">
+                  Hợp đồng điện tử
+                </Text>
+                <Text className="text-[9px] text-muted">
+                  Mã số:{' '}
+                  {role === 'tenant' ? 'CTR-2026-0048' : activeProperty.code}
+                </Text>
               </View>
               <Pressable onPress={() => setShowContractModal(false)}>
                 <Ionicons name="close" size={20} color="#2B211E" />
               </Pressable>
             </View>
 
-            <ScrollView className="flex-1 bg-surface-muted/30 border border-border rounded-xl p-3.5 gap-3" showsVerticalScrollIndicator>
-              <Text className="font-bold text-center text-xs">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</Text>
-              <Text className="font-bold text-center text-[10px] -mt-2.5">Độc lập - Tự do - Hạnh phúc</Text>
+            <ScrollView
+              className="flex-1 bg-surface-muted/30 border border-border rounded-xl p-3.5 gap-3"
+              showsVerticalScrollIndicator
+            >
+              <Text className="font-bold text-center text-xs">
+                CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM
+              </Text>
+              <Text className="font-bold text-center text-[10px] -mt-2.5">
+                Độc lập - Tự do - Hạnh phúc
+              </Text>
               <View className="h-px bg-border/60 my-1" />
-              
-              <Text className="font-bold text-center text-xs">HỢP ĐỒNG THUÊ CĂN HỘ CHUNG CƯ</Text>
-              
-              <Text className="font-bold text-[10px] mt-2">Bên Cho Thuê (Bên A): LÊ HOÀNG MINH</Text>
-              <Text className="text-[10px] text-muted">CCCD: 012093005678 • 100 Nguyễn Hữu Cảnh, TP.HCM</Text>
 
-              <Text className="font-bold text-[10px]">Bên Thuê (Bên B): NGUYỄN VĂN A</Text>
-              <Text className="text-[10px] text-muted">CCCD: 038096001234 • 720A Điện Biên Phủ, TP.HCM</Text>
-
-              <Text className="font-bold text-[10px] mt-2">ĐIỀU 1: ĐỐI TƯỢNG HỢP ĐỒNG</Text>
-              <Text className="text-[10px] text-muted leading-4">
-                Đối tượng thuê là căn hộ: {role === 'tenant' ? 'Vinhomes Central Park #102' : activeProperty.name}. Diện tích: 75m² nội thất cơ bản đầy đủ.
+              <Text className="font-bold text-center text-xs">
+                HỢP ĐỒNG THUÊ CĂN HỘ CHUNG CƯ
               </Text>
 
-              <Text className="font-bold text-[10px] mt-2">ĐIỀU 2: GIÁ THUÊ VÀ ĐẶT CỌC</Text>
-              <Text className="text-[10px] text-muted leading-4">
-                Giá thuê cố định: {role === 'tenant' ? '18.000.000' : activeProperty.price.toLocaleString()}đ/tháng.
-                Tiền đặt cọc bảo lãnh: {role === 'tenant' ? '18.000.000' : activeProperty.price.toLocaleString()}đ. Số tiền này sẽ tự động khóa trên Smart Contract.
+              <Text className="font-bold text-[10px] mt-2">
+                Bên Cho Thuê (Bên A): LÊ HOÀNG MINH
+              </Text>
+              <Text className="text-[10px] text-muted">
+                CCCD: 012093005678 • 100 Nguyễn Hữu Cảnh, TP.HCM
               </Text>
 
-              <Text className="font-bold text-[10px] mt-2">ĐIỀU 3: ĐIỀU KHOẢN TRANH CHẤP</Text>
+              <Text className="font-bold text-[10px]">
+                Bên Thuê (Bên B): NGUYỄN VĂN A
+              </Text>
+              <Text className="text-[10px] text-muted">
+                CCCD: 038096001234 • 720A Điện Biên Phủ, TP.HCM
+              </Text>
+
+              <Text className="font-bold text-[10px] mt-2">
+                ĐIỀU 1: ĐỐI TƯỢNG HỢP ĐỒNG
+              </Text>
+              <Text className="text-[10px] text-muted leading-4">
+                Đối tượng thuê là căn hộ:{' '}
+                {role === 'tenant'
+                  ? 'Vinhomes Central Park #102'
+                  : activeProperty.name}
+                . Diện tích: 75m² nội thất cơ bản đầy đủ.
+              </Text>
+
+              <Text className="font-bold text-[10px] mt-2">
+                ĐIỀU 2: GIÁ THUÊ VÀ ĐẶT CỌC
+              </Text>
+              <Text className="text-[10px] text-muted leading-4">
+                Giá thuê cố định:{' '}
+                {role === 'tenant'
+                  ? '18.000.000'
+                  : activeProperty.price.toLocaleString()}
+                đ/tháng. Tiền đặt cọc bảo lãnh:{' '}
+                {role === 'tenant'
+                  ? '18.000.000'
+                  : activeProperty.price.toLocaleString()}
+                đ. Số tiền này sẽ tự động khóa trên Smart Contract.
+              </Text>
+
+              <Text className="font-bold text-[10px] mt-2">
+                ĐIỀU 3: ĐIỀU KHOẢN TRANH CHẤP
+              </Text>
               <Text className="text-[10px] text-muted leading-4 pb-8">
-                Mọi tranh chấp sẽ được căn cứ trên dữ liệu băm giao dịch (hash) Ledger bất biến của hệ thống TH-PropTech làm bằng chứng pháp lý cuối cùng trước tòa án.
+                Mọi tranh chấp sẽ được căn cứ trên dữ liệu băm giao dịch (hash)
+                Ledger bất biến của hệ thống TH-PropTech làm bằng chứng pháp lý
+                cuối cùng trước tòa án.
               </Text>
             </ScrollView>
 
             <View className="bg-primary-soft/40 border border-primary/20 p-2.5 rounded-xl gap-1">
-              <Text className="font-bold text-[9px] text-primary uppercase">Xác thực mật mã Blockchain</Text>
+              <Text className="font-bold text-[9px] text-primary uppercase">
+                Xác thực mật mã Blockchain
+              </Text>
               <Text className="text-[9px] text-muted leading-3">
-                Ký số bằng Ví Web3 sẽ tiến hành mã hóa thông tin hợp đồng neo lên chuỗi khối Sepolia mạng thử nghiệm.
+                Ký số bằng Ví Web3 sẽ tiến hành mã hóa thông tin hợp đồng neo
+                lên chuỗi khối Sepolia mạng thử nghiệm.
               </Text>
             </View>
 
@@ -1208,7 +1912,9 @@ export function ProfileScreen(): React.ReactElement {
                 }}
                 className="bg-primary rounded-xl py-2.5 flex-1 items-center"
               >
-                <Text className="font-bold text-xs text-white">Xác nhận ký số</Text>
+                <Text className="font-bold text-xs text-white">
+                  Xác nhận ký số
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -1220,82 +1926,135 @@ export function ProfileScreen(): React.ReactElement {
         <View className="flex-1 bg-black/60 justify-end">
           <View className="bg-surface rounded-t-3xl p-5 gap-4 h-[75%]">
             <View className="flex-row justify-between items-center border-b border-border pb-3">
-              <Text className="font-display font-bold text-sm text-fg">Nghiệm thu bàn giao căn hộ</Text>
+              <Text className="font-display font-bold text-sm text-fg">
+                Nghiệm thu bàn giao căn hộ
+              </Text>
               <Pressable onPress={() => setShowHandoverModal(false)}>
                 <Ionicons name="close" size={20} color="#2B211E" />
               </Pressable>
             </View>
 
-            <ScrollView className="flex-1 gap-3" showsVerticalScrollIndicator={false}>
-              
+            <ScrollView
+              className="flex-1 gap-3"
+              showsVerticalScrollIndicator={false}
+            >
               {/* Check 1 */}
               <View className="flex-row justify-between items-center py-2.5 border-b border-border/50">
                 <View className="flex-1">
-                  <Text className="font-semibold text-xs text-fg">1. Phòng khách (Sofa, điều hòa)</Text>
-                  <Text className="text-[9px] text-muted mt-0.5">Tình trạng trang thiết bị chung</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    1. Phòng khách (Sofa, điều hòa)
+                  </Text>
+                  <Text className="text-[9px] text-muted mt-0.5">
+                    Tình trạng trang thiết bị chung
+                  </Text>
                 </View>
                 <Pressable
-                  onPress={() => setHandoverChecks({ ...handoverChecks, livingRoom: 'good' })}
+                  onPress={() =>
+                    setHandoverChecks({ ...handoverChecks, livingRoom: 'good' })
+                  }
                   className={`px-3 py-1.5 rounded-lg border ${
-                    handoverChecks.livingRoom === 'good' ? 'bg-success border-success' : 'border-border bg-surface'
+                    handoverChecks.livingRoom === 'good'
+                      ? 'bg-success border-success'
+                      : 'border-border bg-surface'
                   }`}
                 >
-                  <Text className={`font-bold text-[9px] ${handoverChecks.livingRoom === 'good' ? 'text-white' : 'text-fg'}`}>Tốt</Text>
+                  <Text
+                    className={`font-bold text-[9px] ${handoverChecks.livingRoom === 'good' ? 'text-white' : 'text-fg'}`}
+                  >
+                    Tốt
+                  </Text>
                 </Pressable>
               </View>
 
               {/* Check 2 */}
               <View className="flex-row justify-between items-center py-2.5 border-b border-border/50">
                 <View className="flex-1">
-                  <Text className="font-semibold text-xs text-fg">2. Phòng ngủ (Giường, rèm)</Text>
-                  <Text className="text-[9px] text-muted mt-0.5">Tình trạng nệm và giường tủ</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    2. Phòng ngủ (Giường, rèm)
+                  </Text>
+                  <Text className="text-[9px] text-muted mt-0.5">
+                    Tình trạng nệm và giường tủ
+                  </Text>
                 </View>
                 <Pressable
-                  onPress={() => setHandoverChecks({ ...handoverChecks, bedroom: 'good' })}
+                  onPress={() =>
+                    setHandoverChecks({ ...handoverChecks, bedroom: 'good' })
+                  }
                   className={`px-3 py-1.5 rounded-lg border ${
-                    handoverChecks.bedroom === 'good' ? 'bg-success border-success' : 'border-border bg-surface'
+                    handoverChecks.bedroom === 'good'
+                      ? 'bg-success border-success'
+                      : 'border-border bg-surface'
                   }`}
                 >
-                  <Text className={`font-bold text-[9px] ${handoverChecks.bedroom === 'good' ? 'text-white' : 'text-fg'}`}>Tốt</Text>
+                  <Text
+                    className={`font-bold text-[9px] ${handoverChecks.bedroom === 'good' ? 'text-white' : 'text-fg'}`}
+                  >
+                    Tốt
+                  </Text>
                 </Pressable>
               </View>
 
               {/* Check 3 */}
               <View className="flex-row justify-between items-center py-2.5 border-b border-border/50">
                 <View className="flex-1">
-                  <Text className="font-semibold text-xs text-fg">3. Phòng bếp (Tủ lạnh, bếp từ)</Text>
-                  <Text className="text-[9px] text-muted mt-0.5">Nội thất bếp ga, nước chậu rửa</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    3. Phòng bếp (Tủ lạnh, bếp từ)
+                  </Text>
+                  <Text className="text-[9px] text-muted mt-0.5">
+                    Nội thất bếp ga, nước chậu rửa
+                  </Text>
                 </View>
                 <Pressable
-                  onPress={() => setHandoverChecks({ ...handoverChecks, kitchen: 'good' })}
+                  onPress={() =>
+                    setHandoverChecks({ ...handoverChecks, kitchen: 'good' })
+                  }
                   className={`px-3 py-1.5 rounded-lg border ${
-                    handoverChecks.kitchen === 'good' ? 'bg-success border-success' : 'border-border bg-surface'
+                    handoverChecks.kitchen === 'good'
+                      ? 'bg-success border-success'
+                      : 'border-border bg-surface'
                   }`}
                 >
-                  <Text className={`font-bold text-[9px] ${handoverChecks.kitchen === 'good' ? 'text-white' : 'text-fg'}`}>Tốt</Text>
+                  <Text
+                    className={`font-bold text-[9px] ${handoverChecks.kitchen === 'good' ? 'text-white' : 'text-fg'}`}
+                  >
+                    Tốt
+                  </Text>
                 </Pressable>
               </View>
 
               {/* Check 4 */}
               <View className="flex-row justify-between items-center py-2.5 border-b border-border/50">
                 <View className="flex-1">
-                  <Text className="font-semibold text-xs text-fg">4. Nhà vệ sinh (Bình nước nóng)</Text>
-                  <Text className="text-[9px] text-muted mt-0.5">Vòi hoa sen, chậu rửa vệ sinh</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    4. Nhà vệ sinh (Bình nước nóng)
+                  </Text>
+                  <Text className="text-[9px] text-muted mt-0.5">
+                    Vòi hoa sen, chậu rửa vệ sinh
+                  </Text>
                 </View>
                 <Pressable
-                  onPress={() => setHandoverChecks({ ...handoverChecks, bathroom: 'good' })}
+                  onPress={() =>
+                    setHandoverChecks({ ...handoverChecks, bathroom: 'good' })
+                  }
                   className={`px-3 py-1.5 rounded-lg border ${
-                    handoverChecks.bathroom === 'good' ? 'bg-success border-success' : 'border-border bg-surface'
+                    handoverChecks.bathroom === 'good'
+                      ? 'bg-success border-success'
+                      : 'border-border bg-surface'
                   }`}
                 >
-                  <Text className={`font-bold text-[9px] ${handoverChecks.bathroom === 'good' ? 'text-white' : 'text-fg'}`}>Tốt</Text>
+                  <Text
+                    className={`font-bold text-[9px] ${handoverChecks.bathroom === 'good' ? 'text-white' : 'text-fg'}`}
+                  >
+                    Tốt
+                  </Text>
                 </Pressable>
               </View>
             </ScrollView>
 
             <View className="bg-success-soft border border-success/20 p-2.5 rounded-xl">
               <Text className="font-bold text-[9px] text-success leading-4">
-                Bằng việc ký số, bạn xác nhận phòng trống đúng trạng thái cam kết. Biên bản được băm ghi blockchain.
+                Bằng việc ký số, bạn xác nhận phòng trống đúng trạng thái cam
+                kết. Biên bản được băm ghi blockchain.
               </Text>
             </View>
 
@@ -1310,7 +2069,9 @@ export function ProfileScreen(): React.ReactElement {
                 onPress={handleConfirmHandover}
                 className="bg-primary rounded-xl py-2.5 flex-1 items-center"
               >
-                <Text className="font-bold text-xs text-white">Ký & Nhận phòng</Text>
+                <Text className="font-bold text-xs text-white">
+                  Ký & Nhận phòng
+                </Text>
               </Pressable>
             </View>
           </View>
@@ -1318,44 +2079,68 @@ export function ProfileScreen(): React.ReactElement {
       </Modal>
 
       {/* MODAL 4: HANDOVER ARCHIVE RETROSPECTIVE PREVIEW */}
-      <Modal visible={showHandoverArchiveModal} animationType="slide" transparent>
+      <Modal
+        visible={showHandoverArchiveModal}
+        animationType="slide"
+        transparent
+      >
         <View className="flex-1 bg-black/60 justify-end">
           <View className="bg-surface rounded-t-3xl p-5 gap-4 h-[65%]">
             <View className="flex-row justify-between items-center border-b border-border pb-3">
               <View className="flex-1 pr-2">
-                <Text className="font-display font-bold text-sm text-fg">Biên bản bàn giao đã ký số</Text>
-                <Text className="text-[9px] text-muted">Hợp đồng: {role === 'tenant' ? 'CTR-2026-0048' : activeProperty.code}</Text>
+                <Text className="font-display font-bold text-sm text-fg">
+                  Biên bản bàn giao đã ký số
+                </Text>
+                <Text className="text-[9px] text-muted">
+                  Hợp đồng:{' '}
+                  {role === 'tenant' ? 'CTR-2026-0048' : activeProperty.code}
+                </Text>
               </View>
               <Pressable onPress={() => setShowHandoverArchiveModal(false)}>
                 <Ionicons name="close" size={20} color="#2B211E" />
               </Pressable>
             </View>
 
-            <ScrollView className="flex-1 gap-2.5" showsVerticalScrollIndicator={false}>
+            <ScrollView
+              className="flex-1 gap-2.5"
+              showsVerticalScrollIndicator={false}
+            >
               <View className="border border-border rounded-xl p-3 bg-surface-muted/30 gap-1.5">
-                <Text className="font-mono text-[8px] text-primary truncate" numberOfLines={1}>
+                <Text
+                  className="font-mono text-[8px] text-primary truncate"
+                  numberOfLines={1}
+                >
                   TX HASH: 0x5c9f9a9213cd990112d430a0be1c99f1a2098bcfd
                 </Text>
                 <Text className="text-[9px] text-muted leading-3.5">
-                  Đã băm mã hóa đồng xác nhận chữ ký số an toàn vào lúc 10/06/2026 17:30 của cả 2 bên.
+                  Đã băm mã hóa đồng xác nhận chữ ký số an toàn vào lúc
+                  10/06/2026 17:30 của cả 2 bên.
                 </Text>
               </View>
 
               <View className="divide-y divide-border/60 border border-border rounded-xl overflow-hidden bg-surface">
                 <View className="flex-row justify-between p-3">
-                  <Text className="font-semibold text-xs text-fg">1. Phòng khách (Sofa, điều hòa)</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    1. Phòng khách (Sofa, điều hòa)
+                  </Text>
                   <Badge variant="success">Tốt</Badge>
                 </View>
                 <View className="flex-row justify-between p-3">
-                  <Text className="font-semibold text-xs text-fg">2. Phòng ngủ (Giường, rèm)</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    2. Phòng ngủ (Giường, rèm)
+                  </Text>
                   <Badge variant="success">Tốt</Badge>
                 </View>
                 <View className="flex-row justify-between p-3">
-                  <Text className="font-semibold text-xs text-fg">3. Phòng bếp (Bếp, tủ lạnh)</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    3. Phòng bếp (Bếp, tủ lạnh)
+                  </Text>
                   <Badge variant="success">Tốt</Badge>
                 </View>
                 <View className="flex-row justify-between p-3">
-                  <Text className="font-semibold text-xs text-fg">4. Nhà vệ sinh (Bình nước nóng)</Text>
+                  <Text className="font-semibold text-xs text-fg">
+                    4. Nhà vệ sinh (Bình nước nóng)
+                  </Text>
                   <Badge variant="success">Tốt</Badge>
                 </View>
               </View>
@@ -1365,12 +2150,13 @@ export function ProfileScreen(): React.ReactElement {
               onPress={() => setShowHandoverArchiveModal(false)}
               className="bg-primary rounded-xl py-3 items-center active:opacity-90"
             >
-              <Text className="font-bold text-xs text-white">Đóng biên bản</Text>
+              <Text className="font-bold text-xs text-white">
+                Đóng biên bản
+              </Text>
             </Pressable>
           </View>
         </View>
       </Modal>
-
     </Screen>
   )
 }

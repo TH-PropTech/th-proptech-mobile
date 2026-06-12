@@ -12,7 +12,7 @@ export function Card({ children, className }: CardProps): React.ReactElement {
     <View
       className={cn(
         'rounded-2xl border border-border bg-surface p-4',
-        className,
+        className
       )}
     >
       {children}

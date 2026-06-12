@@ -12,18 +12,18 @@ function normalize(value: string): string {
 
 export function filterProperties(
   properties: PropertySummary[],
-  filters: PropertyFilters,
+  filters: PropertyFilters
 ): PropertySummary[] {
   const query = normalize(filters.query ?? '')
 
-  return properties.filter((property) => {
+  return properties.filter(property => {
     const searchable = normalize(
       [
         property.title,
         property.projectName,
         property.location,
         property.city,
-      ].join(' '),
+      ].join(' ')
     )
 
     if (query && !searchable.includes(query)) return false

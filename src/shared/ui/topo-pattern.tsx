@@ -4,7 +4,11 @@ import Svg, { Path } from 'react-native-svg'
 
 export function TopoPattern(): React.ReactElement {
   return (
-    <View style={StyleSheet.absoluteFillObject} pointerEvents="none" className="opacity-10">
+    <View
+      style={StyleSheet.absoluteFillObject}
+      pointerEvents="none"
+      className="opacity-10"
+    >
       <Svg
         width="100%"
         height="100%"

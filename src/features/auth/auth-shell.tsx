@@ -1,6 +1,5 @@
 import { Image, Text, View } from 'react-native'
 import type { ReactNode } from 'react'
-import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 
 interface AuthShellProps {

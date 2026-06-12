@@ -46,7 +46,7 @@ export function PropertyCard({
         />
         {showCompareCheckbox && (
           <Pressable
-            onPress={(event) => {
+            onPress={event => {
               event.stopPropagation()
               onToggleCompare?.()
             }}
@@ -59,13 +59,17 @@ export function PropertyCard({
             />
           </Pressable>
         )}
-        <View className={`absolute top-3 ${showCompareCheckbox ? 'left-16' : 'left-3'}`}>
+        <View
+          className={`absolute top-3 ${showCompareCheckbox ? 'left-16' : 'left-3'}`}
+        >
           <Badge variant={status.variant}>{status.text}</Badge>
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={favorite ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'}
-          onPress={(event) => {
+          accessibilityLabel={
+            favorite ? 'Bỏ khỏi yêu thích' : 'Thêm vào yêu thích'
+          }
+          onPress={event => {
             event.stopPropagation()
             toggleFavorite(property.id)
           }}
@@ -84,11 +88,17 @@ export function PropertyCard({
             {property.verified ? (
               <Ionicons name="checkmark-circle" size={15} color="#6B8E4E" />
             ) : null}
-            <Text numberOfLines={1} className="font-medium text-xs text-muted flex-1">
+            <Text
+              numberOfLines={1}
+              className="font-medium text-xs text-muted flex-1"
+            >
               {property.projectName || property.location}
             </Text>
           </View>
-          <Text numberOfLines={2} className="font-display text-base leading-6 text-fg">
+          <Text
+            numberOfLines={2}
+            className="font-display text-base leading-6 text-fg"
+          >
             {property.title}
           </Text>
         </View>
@@ -97,7 +107,10 @@ export function PropertyCard({
             <Text className="font-bold text-base text-primary">
               {formatMonthlyRent(property.priceMonthly)}
             </Text>
-            <Text numberOfLines={1} className="mt-1 font-body text-xs text-muted">
+            <Text
+              numberOfLines={1}
+              className="mt-1 font-body text-xs text-muted"
+            >
               {property.location}
             </Text>
           </View>

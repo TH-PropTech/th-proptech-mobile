@@ -105,21 +105,19 @@ export function LoginScreen(): React.ReactElement {
         <Button
           variant="secondary"
           onPress={() => {
-            setMode((current) => (current === 'password' ? 'otp' : 'password'))
+            setMode(current => (current === 'password' ? 'otp' : 'password'))
             setErrors({})
             setMessage(
-              mode === 'password'
-                ? 'Đã gửi yêu cầu OTP thử nghiệm.'
-                : '',
+              mode === 'password' ? 'Đã gửi yêu cầu OTP thử nghiệm.' : ''
             )
           }}
         >
-          {mode === 'password'
-            ? 'Đăng nhập không mật khẩu'
-            : 'Dùng mật khẩu'}
+          {mode === 'password' ? 'Đăng nhập không mật khẩu' : 'Dùng mật khẩu'}
         </Button>
         <View className="flex-row items-center justify-center gap-1">
-          <Text className="font-body text-sm text-muted">Chưa có tài khoản?</Text>
+          <Text className="font-body text-sm text-muted">
+            Chưa có tài khoản?
+          </Text>
           <Pressable
             onPress={() => router.push('/(auth)/register')}
             className="min-h-11 justify-center"

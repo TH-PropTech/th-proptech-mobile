@@ -56,7 +56,7 @@ export function Button({
         size === 'lg' && 'min-h-14 rounded-2xl px-5',
         containerClasses[variant],
         inactive && 'opacity-50',
-        className,
+        className
       )}
     >
       {loading ? (
@@ -70,7 +70,7 @@ export function Button({
             className={cn(
               'font-semibold text-sm',
               size === 'lg' && 'text-base',
-              textClasses[variant],
+              textClasses[variant]
             )}
           >
             {children}
