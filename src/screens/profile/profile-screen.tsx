@@ -22,6 +22,15 @@ import { Button } from '@/shared/ui/button'
 import { useApp } from '@/hooks/use-app'
 import { Badge } from '@/shared/ui/badge'
 
+import { LandlordKpis } from './landlord-kpis'
+import { LandlordAlerts } from './landlord-alerts'
+import { LandlordTenantInfo } from './landlord-tenant-info'
+import { LandlordContractSummary } from './landlord-contract-summary'
+import { LandlordAppointments } from './landlord-appointments'
+import { LandlordEscrow } from './landlord-escrow'
+import { LandlordProfit } from './landlord-profit'
+import { LandlordReviews } from './landlord-reviews'
+
 interface Property {
   id: string
   name: string
@@ -62,11 +71,12 @@ export function ProfileScreen(): React.ReactElement {
   const [activeTab, setActiveTab] = useState<
     'progress' | 'bills' | 'maintenance' | 'blockchain' | 'security'
   >('progress')
+  const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
 
   // Wallet Connection states
   const [walletConnected, setWalletConnected] = useState(false)
   const [walletAddress, setWalletAddress] = useState('')
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+
   const [usdtBalance, setUsdtBalance] = useState(1000)
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [escrowBalance, setEscrowBalance] = useState(0)
@@ -104,26 +114,20 @@ export function ProfileScreen(): React.ReactElement {
 
   // Modals visibility states
   const [showContractModal, setShowContractModal] = useState(false)
+  const [contractViewOnly, setContractViewOnly] = useState(false)
   const [showHandoverArchiveModal, setShowHandoverArchiveModal] =
     useState(false)
   const [showHandoverModal, setShowHandoverModal] = useState(false)
 
   // KYC States (Sync with global KYC page or local demo)
-  const [isKycVerified] = useState(true) // Default true for demo compatibility
+  const [isKycVerified, setIsKycVerified] = useState(false)
+  const [cccdUploaded, setCccdUploaded] = useState(false)
 
   // Journey States
-  const [depositPaid, setDepositPaid] = useState(
-    role === 'tenant' ? false : true
-  )
-  const [contractSigned, setContractSigned] = useState(
-    role === 'tenant' ? false : true
-  )
-  const [firstMonthPaid, setFirstMonthPaid] = useState(
-    role === 'tenant' ? false : true
-  )
-  const [handoverSigned, setHandoverSigned] = useState(
-    role === 'tenant' ? false : true
-  )
+  const [depositPaid, setDepositPaid] = useState(false)
+  const [contractSigned, setContractSigned] = useState(false)
+  const [firstMonthPaid, setFirstMonthPaid] = useState(false)
+  const [handoverSigned, setHandoverSigned] = useState(false)
   const [leaseTerminated, setLeaseTerminated] = useState(false)
 
   const [handoverChecks, setHandoverChecks] = useState({
@@ -155,7 +159,7 @@ export function ProfileScreen(): React.ReactElement {
       id: 'LOG-001',
       event: 'LEASE_DEPLOYED',
       timestamp: '10/06/2026 16:15',
-      hash: '0x498abf10927e3d09a25b18920138d89f2c1e8aa2206b7d',
+      hash: '498abf10927e3d09a25b18920138d89f2c1e8aa2206b7d19c009d12d4109b8aef',
       status: 'verified',
     },
   ])
@@ -212,22 +216,42 @@ export function ProfileScreen(): React.ReactElement {
   })
 
   // Handlers
+  const handleKycUpload = (): void => {
+    setCccdUploaded(true)
+    Alert.alert('Thành công', 'Đã tải lên ảnh chụp CCCD thành công.')
+  }
+
+  const handleVerifyKyc = (): void => {
+    if (!cccdUploaded) {
+      Alert.alert('Lỗi', 'Vui lòng tải lên ảnh CCCD trước.')
+      return
+    }
+    setIsKycVerified(true)
+    Alert.alert(
+      'Thành công',
+      'Danh tính (KYC) của bạn đã được xác minh thành công!'
+    )
+  }
+
   const handleConnectWallet = (): void => {
     if (walletConnected) {
       setWalletConnected(false)
       setWalletAddress('')
       setEscrowBalance(0)
-      Alert.alert('Ví Web3', 'Đã ngắt kết nối ví Web3.')
+      Alert.alert('Ngân hàng', 'Đã hủy liên kết tài khoản ngân hàng.')
     } else {
       setWalletConnected(true)
       setWalletAddress(
-        role === 'tenant' ? '0x1A2b3c4D5e6F7g8H9i0J' : '0x9E8d7C6B5a4F3e2D1c0B'
+        role === 'tenant' ? 'MB Bank - 0901234567' : 'VietinBank - 0120930056'
       )
-      setUsdtBalance(role === 'tenant' ? 50000 : 150000)
+      setUsdtBalance(role === 'tenant' ? 50000000 : 150000000)
       if (depositPaid && !leaseTerminated) {
         setEscrowBalance(18000000)
       }
-      Alert.alert('Ví Web3', 'Kết nối ví Web3 thành công!')
+      Alert.alert(
+        'Ngân hàng',
+        'Liên kết tài khoản ngân hàng thành công qua PayOS!'
+      )
     }
   }
 
@@ -239,7 +263,8 @@ export function ProfileScreen(): React.ReactElement {
           ? {
               ...b,
               status: 'paid',
-              txHash: '0x2d9a3b8e4f1a4e1272c41e8aa2206b7d',
+              txHash:
+                '2d9a3b8e4f1a4e1272c41e8aa2206b7d27e3d09a25b18920138d89f2c1e8aa22',
             }
           : b
       )
@@ -251,24 +276,37 @@ export function ProfileScreen(): React.ReactElement {
       id: `LOG-${Date.now()}`,
       event: 'DEPOSIT_CONFIRMED',
       timestamp: 'Vừa xong',
-      hash: '0x2d9a3b8e4f1a4e1272c41e8aa2206b7d',
+      hash: '2d9a3b8e4f1a4e1272c41e8aa2206b7d27e3d09a25b18920138d89f2c1e8aa22',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
       'Thành công',
-      'Thanh toán tiền đặt cọc thành công! Số tiền ký quỹ đã khóa an toàn trên Smart Contract.'
+      'Thanh toán tiền đặt cọc thành công! Tiền bảo chứng ký quỹ được chuyển và giữ an toàn tại ngân hàng Techcombank (giám sát bởi Fabric Ledger).'
     )
   }
 
   const handleOpenContractModal = (): void => {
-    if (!walletConnected) {
+    if (!isKycVerified) {
       Alert.alert(
         'Cảnh báo',
-        'Vui lòng kết nối ví Web3 để thực hiện chữ ký số!'
+        'Vui lòng hoàn tất xác minh KYC để kích hoạt chứng chỉ Fabric CA trước khi ký!'
       )
       return
     }
+    if (!walletConnected) {
+      Alert.alert(
+        'Cảnh báo',
+        'Vui lòng liên kết tài khoản ngân hàng để thực hiện thanh toán & ký hợp đồng!'
+      )
+      return
+    }
+    setContractViewOnly(false)
+    setShowContractModal(true)
+  }
+
+  const handleViewSignedContract = (): void => {
+    setContractViewOnly(true)
     setShowContractModal(true)
   }
 
@@ -278,15 +316,15 @@ export function ProfileScreen(): React.ReactElement {
       id: `LOG-${Date.now()}`,
       event: role === 'tenant' ? 'TENANT_SIGNED' : 'LANDLORD_SIGNED',
       timestamp: 'Vừa xong',
-      hash: '0x8f319a9213cd990112d430a0be1c99f1',
+      hash: '8f319a9213cd990112d430a0be1c99f109b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
       'Thành công',
       role === 'tenant'
-        ? 'Ký hợp đồng số thành công!'
-        : 'Ký duyệt hợp đồng thành công!'
+        ? 'Ký hợp đồng số thành công bằng chứng chỉ Fabric!'
+        : 'Ký duyệt hợp đồng thành công bằng chứng chỉ Fabric!'
     )
   }
 
@@ -298,7 +336,8 @@ export function ProfileScreen(): React.ReactElement {
           ? {
               ...b,
               status: 'paid',
-              txHash: '0x3a2c91ba40fe93b8219c009d12d4109b',
+              txHash:
+                '3a2c91ba40fe93b8219c009d12d4109b7d8e9f0a1b2c3d4e5f6g7h8i9j0k1l2m',
             }
           : b
       )
@@ -307,7 +346,7 @@ export function ProfileScreen(): React.ReactElement {
       id: `LOG-${Date.now()}`,
       event: 'RENT_PAID_CONFIRMED',
       timestamp: 'Vừa xong',
-      hash: '0x3a2c91ba40fe93b8219c009d12d4109b',
+      hash: '3a2c91ba40fe93b8219c009d12d4109b7d8e9f0a1b2c3d4e5f6g7h8i9j0k1l2m',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
@@ -324,15 +363,15 @@ export function ProfileScreen(): React.ReactElement {
       id: `LOG-${Date.now()}`,
       event: 'HANDOVER_SIGNED',
       timestamp: 'Vừa xong',
-      hash: '0x5c9f9a9213cd990112d430a0be1c99f1a2098bcfd',
+      hash: '5c9f9a9213cd990112d430a0be1c99f1a2098bcfd8e9f0a1b2c3d4e5f6g7h8i',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
       'Thành công',
       role === 'tenant'
-        ? 'Ký biên bản nhận bàn giao thành công!'
-        : 'Xác nhận bàn giao căn hộ thành công!'
+        ? 'Ký biên bản nhận bàn giao thành công với chứng chỉ Fabric!'
+        : 'Xác nhận bàn giao căn hộ thành công với chứng chỉ Fabric!'
     )
   }
 
@@ -368,9 +407,8 @@ export function ProfileScreen(): React.ReactElement {
       event: 'MAINTENANCE_APPROVED_BY_LANDLORD',
       timestamp: 'Vừa xong',
       hash:
-        '0x' +
         Math.random().toString(16).substring(2, 10) +
-        '27e3d09a25b18920138d89f2c1e8aa2206b7d',
+        '27e3d09a25b18920138d89f2c1e8aa2206b7d8e9f0a1b2c3d4e5f6g7h8i9',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
@@ -387,13 +425,13 @@ export function ProfileScreen(): React.ReactElement {
       id: `LOG-${Date.now()}`,
       event: 'LEASE_TERMINATED',
       timestamp: 'Vừa xong',
-      hash: '0x9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b',
+      hash: '9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b7c8d9e0f1a2b3c4d5e6f7a8',
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
       'Thành công',
-      'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất.'
+      'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất qua mạng Fabric.'
     )
   }
 
@@ -429,19 +467,13 @@ export function ProfileScreen(): React.ReactElement {
     setActivePropertyId('prop-1')
     setActiveTab('progress')
 
-    if (newRole === 'landlord') {
-      setDepositPaid(true)
-      setContractSigned(true)
-      setFirstMonthPaid(true)
-      setHandoverSigned(true)
-      setLeaseTerminated(false)
-    } else {
-      setDepositPaid(false)
-      setContractSigned(false)
-      setFirstMonthPaid(false)
-      setHandoverSigned(false)
-      setLeaseTerminated(false)
-    }
+    setIsKycVerified(false)
+    setCccdUploaded(false)
+    setDepositPaid(false)
+    setContractSigned(false)
+    setFirstMonthPaid(false)
+    setHandoverSigned(false)
+    setLeaseTerminated(false)
 
     Alert.alert(
       'Chuyển vai trò',
@@ -529,8 +561,24 @@ export function ProfileScreen(): React.ReactElement {
                 <Text className="font-display font-bold text-base text-fg">
                   {role === 'tenant' ? 'Nguyễn Văn A' : 'Lê Hoàng Minh'}
                 </Text>
-                {isKycVerified && (
-                  <Ionicons name="shield-checkmark" size={14} color="#6B8E4E" />
+                {isKycVerified ? (
+                  <View className="bg-success-soft px-1.5 py-0.5 rounded border border-success/15 flex-row items-center gap-0.5">
+                    <Ionicons
+                      name="shield-checkmark"
+                      size={10}
+                      color="#6B8E4E"
+                    />
+                    <Text className="text-[8px] font-bold text-success">
+                      KYC ĐÃ XÁC MINH
+                    </Text>
+                  </View>
+                ) : (
+                  <View className="bg-warning-soft px-1.5 py-0.5 rounded border border-warning/15 flex-row items-center gap-0.5">
+                    <Ionicons name="alert-circle" size={10} color="#D08770" />
+                    <Text className="text-[8px] font-bold text-warning">
+                      CHƯA XÁC MINH KYC
+                    </Text>
+                  </View>
                 )}
               </View>
               <Text className="font-body text-xs text-muted">
@@ -538,6 +586,11 @@ export function ProfileScreen(): React.ReactElement {
                   ? 'tenant@th-proptech.vn'
                   : 'landlord@th-proptech.vn'}
               </Text>
+              {!isKycVerified && (
+                <Text className="text-[9px] text-danger font-medium mt-0.5">
+                  * Yêu cầu xác minh danh tính CCCD ngay ở phần Tiến trình.
+                </Text>
+              )}
 
               {/* Credit Score Indicator */}
               <View className="flex-row items-center gap-1 mt-0.5">
@@ -549,25 +602,47 @@ export function ProfileScreen(): React.ReactElement {
             </View>
           </View>
 
-          {/* Web3 Wallet status */}
+          {/* Bank Link status */}
           <View className="flex-row items-center justify-between border-t border-border/60 pt-3">
-            <Text className="font-body text-xs text-muted">Ví Web3:</Text>
+            <Text className="font-body text-xs text-muted">
+              Liên kết ngân hàng:
+            </Text>
             {walletConnected ? (
-              <Text className="font-mono text-xs text-primary font-bold">
-                {walletAddress.substring(0, 6)}...{walletAddress.substring(16)}
-              </Text>
+              <View className="items-end max-w-[160px]">
+                <Text className="font-semibold text-xs text-fg truncate">
+                  {walletAddress}
+                </Text>
+                <Text className="text-[9px] text-muted mt-0.5">
+                  Số dư: {usdtBalance.toLocaleString()} VND
+                </Text>
+              </View>
             ) : (
-              <Text className="font-body text-xs text-muted">Chưa kết nối</Text>
+              <Text className="font-body text-xs text-muted">
+                Chưa liên kết
+              </Text>
             )}
             <Pressable
               onPress={handleConnectWallet}
               className="bg-primary-soft border border-primary/20 px-3 py-1.5 rounded-lg active:opacity-80"
             >
               <Text className="font-display font-bold text-[10px] text-primary">
-                {walletConnected ? 'Ngắt kết nối' : 'Kết nối ví'}
+                {walletConnected ? 'Hủy liên kết' : 'Liên kết PayOS'}
               </Text>
             </Pressable>
           </View>
+          {isKycVerified && (
+            <View className="flex-row items-center justify-between border-t border-border/30 pt-2 mt-1">
+              <Text className="font-body text-[9px] text-success font-medium">
+                Danh tính Fabric CA:
+              </Text>
+              <Text className="font-mono text-[9px] text-success font-bold">
+                {role === 'tenant'
+                  ? 'org1.tenant.nguyen_van_a'
+                  : 'org1.landlord.le_hoang_minh'}{' '}
+                (X.509)
+              </Text>
+            </View>
+          )}
         </View>
 
         {/* Property Selector for Landlord */}
@@ -649,7 +724,7 @@ export function ProfileScreen(): React.ReactElement {
             <Text
               className={`font-semibold text-xs ${activeTab === 'blockchain' ? 'text-primary font-bold' : 'text-muted'}`}
             >
-              Sổ cái
+              Nhật ký giao dịch
             </Text>
           </Pressable>
           <Pressable
@@ -671,10 +746,77 @@ export function ProfileScreen(): React.ReactElement {
           {/* TAB 1: JOURNEY PROGRESS */}
           {activeTab === 'progress' && (
             <View className="gap-4">
+              {/* KYC Upload Action Box (Must complete KYC first) */}
+              {!isKycVerified && (
+                <View className="bg-white border border-border rounded-2xl p-4 gap-3 text-left">
+                  <View className="flex-row items-center gap-2 border-b border-border/50 pb-2">
+                    <Ionicons
+                      name="shield-checkmark"
+                      size={16}
+                      color="#C65A3A"
+                    />
+                    <Text className="font-display text-xs font-bold text-fg">
+                      Yêu cầu xác minh danh tính (KYC)
+                    </Text>
+                  </View>
+                  <Text className="text-[10px] text-muted leading-4">
+                    Bạn cần chụp ảnh hai mặt Căn cước công dân (CCCD) để kích
+                    hoạt ví thông minh và ký kết hợp đồng số.
+                  </Text>
+                  <View className="flex-row gap-3">
+                    <Pressable
+                      onPress={handleKycUpload}
+                      className={`flex-1 border border-dashed rounded-xl p-3 items-center justify-center gap-1.5 ${
+                        cccdUploaded
+                          ? 'bg-success-soft/20 border-success/30'
+                          : 'bg-surface-muted/20 border-border'
+                      }`}
+                    >
+                      <Ionicons name="cloud-upload" size={18} color="#7A6A61" />
+                      <Text className="text-[9px] font-bold text-fg">
+                        {cccdUploaded
+                          ? 'Đã tải lên mặt trước'
+                          : 'Tải lên mặt trước'}
+                      </Text>
+                    </Pressable>
+                    <Pressable
+                      onPress={handleKycUpload}
+                      className={`flex-1 border border-dashed rounded-xl p-3 items-center justify-center gap-1.5 ${
+                        cccdUploaded
+                          ? 'bg-success-soft/20 border-success/30'
+                          : 'bg-surface-muted/20 border-border'
+                      }`}
+                    >
+                      <Ionicons name="cloud-upload" size={18} color="#7A6A61" />
+                      <Text className="text-[9px] font-bold text-fg">
+                        {cccdUploaded
+                          ? 'Đã tải lên mặt sau'
+                          : 'Tải lên mặt sau'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                  <Pressable
+                    onPress={handleVerifyKyc}
+                    disabled={!cccdUploaded}
+                    className={`rounded-xl py-2 items-center active:opacity-90 mt-1 ${
+                      cccdUploaded
+                        ? 'bg-primary'
+                        : 'bg-surface-muted border border-border'
+                    }`}
+                  >
+                    <Text
+                      className={`font-bold text-xs ${cccdUploaded ? 'text-white' : 'text-muted'}`}
+                    >
+                      Gửi yêu cầu xác minh
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
+
               {/* Stepper Card */}
               <View className="bg-white border border-border rounded-2xl p-4 gap-4">
                 <View className="flex-row justify-between items-center">
-                  <Text className="font-display font-bold text-xs text-fg">
+                  <Text className="font-display text-xs font-bold text-fg">
                     {role === 'tenant'
                       ? 'Vinhomes Central Park #102'
                       : activeProperty.name}
@@ -704,33 +846,48 @@ export function ProfileScreen(): React.ReactElement {
                 </View>
 
                 {/* Stepper Actions Alert Box */}
-                {!depositPaid && (
-                  <View className="bg-warning-soft border border-warning/20 rounded-xl p-3 flex-row justify-between items-center">
-                    <View className="flex-1 pr-3">
-                      <Text className="font-semibold text-xs text-warning">
-                        Đặt cọc giữ chỗ căn hộ
-                      </Text>
-                      <Text className="text-[10px] text-muted mt-0.5">
-                        {role === 'tenant'
-                          ? 'Vui lòng thanh toán cọc ký quỹ để tiếp tục bước ký kết hợp đồng.'
-                          : 'Khách thuê đang nộp tiền cọc ký quỹ lên Smart Contract.'}
-                      </Text>
-                    </View>
-                    {role === 'tenant' ? (
-                      <Pressable
-                        onPress={handlePayDeposit}
-                        className="bg-warning px-3 py-2 rounded-lg"
-                      >
-                        <Text className="font-bold text-[10px] text-white">
-                          Nộp cọc 18M
-                        </Text>
-                      </Pressable>
-                    ) : (
-                      <Text className="font-bold text-[10px] text-muted">
-                        Chờ khách...
-                      </Text>
-                    )}
+                {!isKycVerified ? (
+                  <View className="bg-warning-soft border border-warning/20 rounded-xl p-3 flex-row items-center gap-2 text-left">
+                    <Ionicons
+                      name="alert-circle"
+                      size={16}
+                      color="#D08770"
+                      className="shrink-0"
+                    />
+                    <Text className="text-[10px] text-muted leading-4 flex-1">
+                      Vui lòng hoàn thành xác minh danh tính KYC ở thẻ phía trên
+                      để tiếp tục bước nộp cọc hoặc ký hợp đồng.
+                    </Text>
                   </View>
+                ) : (
+                  !depositPaid && (
+                    <View className="bg-warning-soft border border-warning/20 rounded-xl p-3 flex-row justify-between items-center">
+                      <View className="flex-1 pr-3">
+                        <Text className="font-semibold text-xs text-warning">
+                          Đặt cọc giữ chỗ căn hộ
+                        </Text>
+                        <Text className="text-[10px] text-muted mt-0.5">
+                          {role === 'tenant'
+                            ? 'Vui lòng thanh toán cọc ký quỹ để tiếp tục bước ký kết hợp đồng.'
+                            : 'Khách thuê đang nộp tiền cọc ký quỹ lên Smart Contract.'}
+                        </Text>
+                      </View>
+                      {role === 'tenant' ? (
+                        <Pressable
+                          onPress={handlePayDeposit}
+                          className="bg-warning px-3 py-2 rounded-lg"
+                        >
+                          <Text className="font-bold text-[10px] text-white">
+                            Nộp cọc 18M
+                          </Text>
+                        </Pressable>
+                      ) : (
+                        <Text className="font-bold text-[10px] text-muted">
+                          Chờ khách...
+                        </Text>
+                      )}
+                    </View>
+                  )
                 )}
 
                 {depositPaid && !contractSigned && (
@@ -819,23 +976,38 @@ export function ProfileScreen(): React.ReactElement {
                       Bạn đang sở hữu quyền truy cập căn hộ. Mọi giao dịch được
                       ghi lại vĩnh viễn trên blockchain.
                     </Text>
-                    <View className="flex-row gap-2">
+                    <View className="gap-2">
                       <Pressable
-                        onPress={() => setShowHandoverArchiveModal(true)}
-                        className="bg-surface border border-border px-3 py-2 rounded-lg flex-1 items-center"
+                        onPress={handleViewSignedContract}
+                        className="bg-primary-soft border border-primary/20 px-3 py-2 rounded-lg items-center flex-row justify-center gap-1"
                       >
-                        <Text className="font-bold text-[10px] text-fg">
-                          Biên bản đã ký
+                        <Ionicons
+                          name="document-text"
+                          size={11}
+                          color="#C65A3A"
+                        />
+                        <Text className="font-bold text-[10px] text-primary">
+                          Xem hợp đồng đã ký
                         </Text>
                       </Pressable>
-                      <Pressable
-                        onPress={handleTerminateLease}
-                        className="bg-danger px-3 py-2 rounded-lg flex-1 items-center"
-                      >
-                        <Text className="font-bold text-[10px] text-white">
-                          Yêu cầu thanh lý
-                        </Text>
-                      </Pressable>
+                      <View className="flex-row gap-2">
+                        <Pressable
+                          onPress={() => setShowHandoverArchiveModal(true)}
+                          className="bg-surface border border-border px-3 py-2 rounded-lg flex-1 items-center justify-center"
+                        >
+                          <Text className="font-bold text-[10px] text-fg">
+                            Biên bản đã ký
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          onPress={handleTerminateLease}
+                          className="bg-danger px-3 py-2 rounded-lg flex-1 items-center justify-center"
+                        >
+                          <Text className="font-bold text-[10px] text-white">
+                            Yêu cầu thanh lý
+                          </Text>
+                        </Pressable>
+                      </View>
                     </View>
                   </View>
                 )}
@@ -852,8 +1024,9 @@ export function ProfileScreen(): React.ReactElement {
                         Hợp đồng đã thanh lý
                       </Text>
                       <Text className="text-[10px] text-muted mt-0.5 leading-4">
-                        Tiền đặt cọc bảo chứng đã giải tỏa tự động từ Smart
-                        Contract hoàn trả an toàn về ví.
+                        Tiền đặt cọc bảo chứng giữ tại TPBank/Techcombank đã
+                        được giải tỏa hoàn trả tự động an toàn về tài khoản của
+                        bạn.
                       </Text>
                     </View>
                   </View>
@@ -900,8 +1073,8 @@ export function ProfileScreen(): React.ReactElement {
                     </Text>
                     <Text className="text-[10px] text-muted mt-0.5">
                       {depositPaid
-                        ? 'Đã khóa tiền bảo chứng Smart Contract'
-                        : 'Đang chờ nộp cọc bảo chứng'}
+                        ? 'Đã chuyển tiền bảo chứng vào Techcombank/TPBank'
+                        : 'Đang chờ chuyển khoản cọc bảo chứng'}
                     </Text>
                   </View>
 
@@ -931,8 +1104,8 @@ export function ProfileScreen(): React.ReactElement {
                     </Text>
                     <Text className="text-[10px] text-muted mt-0.5">
                       {contractSigned
-                        ? 'Smart contract đã ký số băm chuỗi'
-                        : 'Chờ xác thực ký số điện tử'}
+                        ? 'Hợp đồng đã ký bằng chứng chỉ Fabric CA'
+                        : 'Chờ xác thực ký số điện tử X.509'}
                     </Text>
                   </View>
 
@@ -968,6 +1141,16 @@ export function ProfileScreen(): React.ReactElement {
                   </View>
                 </View>
               </View>
+
+              {role === 'landlord' && (
+                <>
+                  <LandlordKpis />
+                  <LandlordAlerts />
+                  <LandlordTenantInfo propertyId={activePropertyId} />
+                  <LandlordContractSummary />
+                  <LandlordAppointments />
+                </>
+              )}
             </View>
           )}
 
@@ -1387,7 +1570,7 @@ export function ProfileScreen(): React.ReactElement {
                             Tiền cọc giữ chỗ (Ký quỹ Smart Contract)
                           </Text>
                           <Text className="text-[10px] text-muted mt-0.5">
-                            Đã băm mã hóa giao dịch chuỗi Sepolia
+                            Đã băm mã hóa giao dịch Fabric Ledger
                           </Text>
                         </View>
                         <View className="items-end gap-1">
@@ -1424,6 +1607,13 @@ export function ProfileScreen(): React.ReactElement {
                   )}
                 </View>
               </View>
+
+              {role === 'landlord' && (
+                <>
+                  <LandlordEscrow />
+                  <LandlordProfit />
+                </>
+              )}
             </View>
           )}
 
@@ -1537,42 +1727,296 @@ export function ProfileScreen(): React.ReactElement {
                   ))}
                 </View>
               </View>
+
+              {role === 'landlord' && <LandlordReviews />}
             </View>
           )}
 
-          {/* TAB 4: BLOCKCHAIN LEDGER */}
+          {/* TAB 4: NHẬT KÝ GIAO DỊCH */}
           {activeTab === 'blockchain' && (
             <View className="bg-white border border-border rounded-2xl p-4 gap-4">
               <View className="gap-1">
                 <Text className="font-display font-bold text-xs text-fg">
-                  Nhật ký băm mã hóa Ledger
+                  Nhật ký giao dịch
                 </Text>
                 <Text className="text-[10px] text-muted leading-4">
-                  Các dữ liệu giao dịch đặt cọc, ký hợp đồng số, và bàn giao
-                  được lưu trữ bất biến an toàn tuyệt đối.
+                  Tất cả hoạt động quan trọng trong hợp đồng thuê nhà đều được
+                  ghi nhận và bảo vệ an toàn, không thể sửa đổi hay giả mạo.
                 </Text>
               </View>
 
               <View className="pl-4 border-l-2 border-border/60 gap-4">
-                {blockchainLogs.map(log => (
-                  <View key={log.id} className="relative gap-1 pb-1">
-                    <View className="absolute -left-[23px] top-1.5 h-2 w-2 rounded-full bg-success" />
-                    <View className="flex-row justify-between items-center">
-                      <Text className="font-bold text-[10px] text-fg uppercase">
-                        {log.event}
-                      </Text>
-                      <Text className="text-[8px] text-muted">
-                        {log.timestamp}
-                      </Text>
+                {blockchainLogs.map(log => {
+                  const eventConfig: Record<
+                    string,
+                    {
+                      label: string
+                      icon: keyof typeof Ionicons.glyphMap
+                      details: { field: string; value: string }[]
+                    }
+                  > = {
+                    LEASE_DEPLOYED: {
+                      label: 'Khởi tạo hợp đồng thuê nhà',
+                      icon: 'document-text',
+                      details: [
+                        { field: 'Mã hợp đồng', value: 'CTR-2026-0048' },
+                        {
+                          field: 'Bất động sản',
+                          value: 'Vinhomes Central Park - Căn hộ #102, 75m²',
+                        },
+                        {
+                          field: 'Bên cho thuê',
+                          value: 'Lê Hoàng Minh (CCCD: 012093005678)',
+                        },
+                        {
+                          field: 'Bên thuê',
+                          value: 'Nguyễn Văn A (CCCD: 038096001234)',
+                        },
+                        {
+                          field: 'Thời hạn',
+                          value: '12 tháng (10/06/2026 → 10/06/2027)',
+                        },
+                        { field: 'Giá thuê', value: '18.000.000 VNĐ/tháng' },
+                        { field: 'Tiền cọc', value: '18.000.000 VNĐ' },
+                      ],
+                    },
+                    TENANT_KYC_VERIFIED: {
+                      label: 'Xác minh danh tính khách thuê',
+                      icon: 'person-circle',
+                      details: [
+                        { field: 'Họ và tên', value: 'NGUYỄN VĂN A' },
+                        { field: 'Số CCCD', value: '038096001234' },
+                        { field: 'Ngày sinh', value: '15/08/1996' },
+                        {
+                          field: 'Xác minh',
+                          value: 'OCR CCCD + eKYC khuôn mặt',
+                        },
+                        {
+                          field: 'Chứng chỉ',
+                          value: 'org1.tenant.nguyen_van_a (X.509)',
+                        },
+                      ],
+                    },
+                    LANDLORD_KYC_VERIFIED: {
+                      label: 'Xác minh danh tính chủ nhà',
+                      icon: 'person-circle',
+                      details: [
+                        { field: 'Họ và tên', value: 'LÊ HOÀNG MINH' },
+                        { field: 'Số CCCD', value: '012093005678' },
+                        { field: 'Ngày sinh', value: '20/12/1985' },
+                        {
+                          field: 'Xác minh',
+                          value: 'OCR CCCD + eKYC khuôn mặt',
+                        },
+                        {
+                          field: 'Chứng chỉ',
+                          value: 'org1.landlord.le_hoang_minh (X.509)',
+                        },
+                      ],
+                    },
+                    DEPOSIT_CONFIRMED: {
+                      label: 'Thanh toán tiền đặt cọc thành công',
+                      icon: 'cash',
+                      details: [
+                        { field: 'Số tiền', value: '18.000.000 VNĐ' },
+                        {
+                          field: 'Người chuyển',
+                          value: 'Nguyễn Văn A (Techcombank)',
+                        },
+                        {
+                          field: 'Ngân hàng giữ',
+                          value: 'Techcombank - TK ký quỹ trung gian',
+                        },
+                        {
+                          field: 'Trạng thái',
+                          value: 'Đã khóa bảo chứng an toàn',
+                        },
+                      ],
+                    },
+                    TENANT_SIGNED: {
+                      label: 'Khách thuê ký hợp đồng',
+                      icon: 'create',
+                      details: [
+                        { field: 'Người ký', value: 'Nguyễn Văn A' },
+                        { field: 'Mã hợp đồng', value: 'CTR-2026-0048' },
+                        {
+                          field: 'Ký số bằng',
+                          value: 'Fabric CA X.509 (ECDSA P-256)',
+                        },
+                      ],
+                    },
+                    LANDLORD_SIGNED: {
+                      label: 'Chủ nhà ký duyệt hợp đồng',
+                      icon: 'create',
+                      details: [
+                        { field: 'Người ký', value: 'Lê Hoàng Minh' },
+                        { field: 'Mã hợp đồng', value: 'CTR-2026-0048' },
+                        {
+                          field: 'Ký số bằng',
+                          value: 'Fabric CA X.509 (ECDSA P-256)',
+                        },
+                      ],
+                    },
+                    RENT_PAID_CONFIRMED: {
+                      label: 'Thanh toán tiền thuê hàng tháng',
+                      icon: 'card',
+                      details: [
+                        { field: 'Kỳ', value: 'Tháng 06/2026' },
+                        { field: 'Số tiền', value: '18.000.000 VNĐ' },
+                        {
+                          field: 'Chuyển từ',
+                          value: 'Nguyễn Văn A (Techcombank)',
+                        },
+                        { field: 'Nhận vào', value: 'Lê Hoàng Minh (TPBank)' },
+                      ],
+                    },
+                    HANDOVER_SIGNED: {
+                      label: 'Ký biên bản bàn giao căn hộ',
+                      icon: 'key',
+                      details: [
+                        {
+                          field: 'Phòng khách',
+                          value: '✓ Sofa, điều hòa — Tốt',
+                        },
+                        { field: 'Phòng ngủ', value: '✓ Giường, tủ — Tốt' },
+                        { field: 'Nhà bếp', value: '✓ Bếp từ, tủ lạnh — Tốt' },
+                        {
+                          field: 'Nhà tắm',
+                          value: '✓ Vòi sen, bình nóng lạnh — Tốt',
+                        },
+                      ],
+                    },
+                    LEASE_TERMINATED: {
+                      label: 'Thanh lý hợp đồng & hoàn cọc',
+                      icon: 'checkmark-done-circle',
+                      details: [
+                        { field: 'Lý do', value: 'Hết hạn hợp đồng 12 tháng' },
+                        { field: 'Tiền cọc', value: '18.000.000 VNĐ' },
+                        { field: 'Khấu trừ', value: '0 VNĐ' },
+                        {
+                          field: 'Hoàn trả về',
+                          value: 'Techcombank - 19023456789012',
+                        },
+                      ],
+                    },
+                    MAINTENANCE_APPROVED_BY_LANDLORD: {
+                      label: 'Phê duyệt yêu cầu bảo trì',
+                      icon: 'build',
+                      details: [
+                        { field: 'Sự cố', value: 'Hỏng vòi nước nhà tắm' },
+                        { field: 'Chi phí', value: '250.000 VNĐ' },
+                        {
+                          field: 'Phê duyệt',
+                          value: 'Lê Hoàng Minh (Chủ nhà)',
+                        },
+                      ],
+                    },
+                  }
+                  const cfg = eventConfig[log.event] ?? {
+                    label: log.event,
+                    icon: 'document' as keyof typeof Ionicons.glyphMap,
+                    details: [],
+                  }
+                  const shortHash = `${log.hash.substring(0, 10)}…${log.hash.substring(log.hash.length - 6)}`
+                  const isExpanded = expandedLogId === log.id
+
+                  return (
+                    <View key={log.id} className="relative gap-1.5 pb-1">
+                      <View className="absolute -left-[23px] top-1.5 h-2 w-2 rounded-full bg-success" />
+                      <View className="flex-row justify-between items-center">
+                        <View className="flex-row items-center gap-1.5 flex-1 mr-2">
+                          <View className="h-5 w-5 rounded bg-primary-soft items-center justify-center">
+                            <Ionicons
+                              name={cfg.icon}
+                              size={11}
+                              color="#C65A3A"
+                            />
+                          </View>
+                          <Text
+                            className="font-bold text-[10px] text-fg flex-1"
+                            numberOfLines={1}
+                          >
+                            {cfg.label}
+                          </Text>
+                        </View>
+                        <Text className="text-[8px] text-muted">
+                          {log.timestamp}
+                        </Text>
+                      </View>
+                      <View className="flex-row justify-between items-center">
+                        <Text
+                          className="font-mono text-[8px] text-primary"
+                          numberOfLines={1}
+                        >
+                          Mã xác nhận: {shortHash}
+                        </Text>
+                        <View className="bg-success-soft border border-success/20 px-1.5 py-0.5 rounded flex-row items-center gap-0.5">
+                          <Ionicons
+                            name="checkmark-circle"
+                            size={8}
+                            color="#6B8E4E"
+                          />
+                          <Text className="text-[7px] font-bold text-success">
+                            Đã xác nhận
+                          </Text>
+                        </View>
+                      </View>
+
+                      {/* Nút xem chi tiết */}
+                      {cfg.details.length > 0 && (
+                        <>
+                          <Pressable
+                            onPress={() =>
+                              setExpandedLogId(prev =>
+                                prev === log.id ? null : log.id
+                              )
+                            }
+                            className="flex-row items-center gap-1 pt-0.5"
+                          >
+                            <Ionicons
+                              name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                              size={12}
+                              color="#C65A3A"
+                            />
+                            <Text className="text-[10px] font-semibold text-primary">
+                              {isExpanded
+                                ? 'Ẩn chi tiết'
+                                : 'Xem chi tiết biên bản'}
+                            </Text>
+                          </Pressable>
+
+                          {isExpanded && (
+                            <View className="bg-surface-muted/30 border border-border/50 rounded-xl p-3 gap-1.5 mt-0.5">
+                              <View className="flex-row items-center gap-1 pb-1.5 border-b border-border/40">
+                                <Ionicons
+                                  name="document-text"
+                                  size={10}
+                                  color="#C65A3A"
+                                />
+                                <Text className="text-[9px] font-bold text-fg uppercase tracking-wide">
+                                  Nội dung biên bản đã ghi nhận
+                                </Text>
+                              </View>
+                              {cfg.details.map((d, i) => (
+                                <View
+                                  key={i}
+                                  className="flex-row gap-2 py-0.5 border-b border-border/20 last:border-0"
+                                >
+                                  <Text className="text-[9px] text-muted font-medium w-[90px]">
+                                    {d.field}:
+                                  </Text>
+                                  <Text className="text-[9px] text-fg font-semibold flex-1">
+                                    {d.value}
+                                  </Text>
+                                </View>
+                              ))}
+                            </View>
+                          )}
+                        </>
+                      )}
                     </View>
-                    <Text
-                      className="font-mono text-[8px] text-primary truncate max-w-[200px]"
-                      numberOfLines={1}
-                    >
-                      HASH: {log.hash}
-                    </Text>
-                  </View>
-                ))}
+                  )
+                })}
               </View>
             </View>
           )}
@@ -1810,7 +2254,7 @@ export function ProfileScreen(): React.ReactElement {
             <View className="flex-row justify-between items-center border-b border-border pb-3">
               <View className="flex-1 pr-2">
                 <Text className="font-display font-bold text-sm text-fg">
-                  Hợp đồng điện tử
+                  {contractViewOnly ? 'Hợp đồng đã ký' : 'Hợp đồng điện tử'}
                 </Text>
                 <Text className="text-[9px] text-muted">
                   Mã số:{' '}
@@ -1821,6 +2265,21 @@ export function ProfileScreen(): React.ReactElement {
                 <Ionicons name="close" size={20} color="#2B211E" />
               </Pressable>
             </View>
+
+            {contractViewOnly && (
+              <View className="bg-success-soft border border-success/20 rounded-xl p-2.5 flex-row items-center gap-2">
+                <Ionicons name="checkmark-circle" size={16} color="#6B8E4E" />
+                <View className="flex-1">
+                  <Text className="font-bold text-[9px] text-success">
+                    Hợp đồng đã được ký số bởi cả hai bên
+                  </Text>
+                  <Text className="text-[8px] text-muted leading-3">
+                    Chứng chỉ Fabric CA X.509 • Đã đồng thuận & ghi vào sổ cái
+                    bất biến
+                  </Text>
+                </View>
+              </View>
+            )}
 
             <ScrollView
               className="flex-1 bg-surface-muted/30 border border-border rounded-xl p-3.5 gap-3"
@@ -1838,85 +2297,199 @@ export function ProfileScreen(): React.ReactElement {
                 HỢP ĐỒNG THUÊ CĂN HỘ CHUNG CƯ
               </Text>
 
-              <Text className="font-bold text-[10px] mt-2">
-                Bên Cho Thuê (Bên A): LÊ HOÀNG MINH
+              <Text className="font-bold text-[10px] mt-2 uppercase">
+                BÊN CHO THUÊ (BÊN A): LÊ HOÀNG MINH
               </Text>
               <Text className="text-[10px] text-muted">
-                CCCD: 012093005678 • 100 Nguyễn Hữu Cảnh, TP.HCM
+                Số CCCD: 012093005678 - Nơi cấp: Cục Cảnh sát Quản lý Hành chính
+                về Trật tự Xã hội
+              </Text>
+              <Text className="text-[10px] text-muted">
+                Địa chỉ thường trú: 100 Nguyễn Hữu Cảnh, Phường 22, Bình Thạnh,
+                TP.HCM
               </Text>
 
-              <Text className="font-bold text-[10px]">
-                Bên Thuê (Bên B): NGUYỄN VĂN A
+              <Text className="font-bold text-[10px] mt-2 uppercase">
+                BÊN THUÊ (BÊN B): NGUYỄN VĂN A
               </Text>
               <Text className="text-[10px] text-muted">
-                CCCD: 038096001234 • 720A Điện Biên Phủ, TP.HCM
+                Số CCCD: 038096001234 - Nơi cấp: Cục Cảnh sát Quản lý Hành chính
+                về Trật tự Xã hội
+              </Text>
+              <Text className="text-[10px] text-muted">
+                Địa chỉ thường trú: 720A Điện Biên Phủ, Phường 22, Bình Thạnh,
+                TP.HCM
               </Text>
 
               <Text className="font-bold text-[10px] mt-2">
                 ĐIỀU 1: ĐỐI TƯỢNG HỢP ĐỒNG
               </Text>
               <Text className="text-[10px] text-muted leading-4">
-                Đối tượng thuê là căn hộ:{' '}
+                Bên A đồng ý cho Bên B thuê căn hộ chung cư tọa lạc tại:{' '}
                 {role === 'tenant'
-                  ? 'Vinhomes Central Park #102'
+                  ? 'Vinhomes Central Park - Căn hộ #102'
                   : activeProperty.name}
-                . Diện tích: 75m² nội thất cơ bản đầy đủ.
+                . Diện tích sử dụng: 75 m² bao gồm 2 phòng ngủ đầy đủ nội thất
+                cơ bản.
               </Text>
 
               <Text className="font-bold text-[10px] mt-2">
-                ĐIỀU 2: GIÁ THUÊ VÀ ĐẶT CỌC
+                ĐIỀU 2: THỜI HẠN VÀ GIÁ THUÊ
               </Text>
               <Text className="text-[10px] text-muted leading-4">
-                Giá thuê cố định:{' '}
+                2.1 Thời hạn thuê là 12 tháng, bắt đầu từ ngày 15/06/2026 đến
+                ngày 15/06/2027.
+              </Text>
+              <Text className="text-[10px] text-muted leading-4">
+                2.2 Giá thuê căn hộ cố định trong suốt thời gian hợp đồng là:{' '}
                 {role === 'tenant'
-                  ? '18.000.000'
-                  : activeProperty.price.toLocaleString()}
-                đ/tháng. Tiền đặt cọc bảo lãnh:{' '}
+                  ? '18.000.000đ'
+                  : activeProperty.price.toLocaleString() + 'đ'}
+                /tháng.
+              </Text>
+              <Text className="text-[10px] text-muted leading-4">
+                2.3 Tiền đặt cọc bảo đảm là:{' '}
                 {role === 'tenant'
-                  ? '18.000.000'
-                  : activeProperty.price.toLocaleString()}
-                đ. Số tiền này sẽ tự động khóa trên Smart Contract.
+                  ? '18.000.000đ'
+                  : activeProperty.price.toLocaleString() + 'đ'}
+                , khoản tiền này được khóa ký quỹ bảo chứng tại ngân hàng đối
+                tác (Techcombank/TPBank) dưới sự giám sát của sổ cái Hyperledger
+                Fabric.
               </Text>
 
               <Text className="font-bold text-[10px] mt-2">
-                ĐIỀU 3: ĐIỀU KHOẢN TRANH CHẤP
+                ĐIỀU 3: QUYỀN VÀ NGHĨA VỤ CỦA CÁC BÊN
               </Text>
-              <Text className="text-[10px] text-muted leading-4 pb-8">
-                Mọi tranh chấp sẽ được căn cứ trên dữ liệu băm giao dịch (hash)
-                Ledger bất biến của hệ thống TH-PropTech làm bằng chứng pháp lý
-                cuối cùng trước tòa án.
+              <Text className="text-[10px] text-muted leading-4">
+                3.1 Bên A có trách nhiệm bàn giao căn hộ và trang thiết bị đúng
+                hiện trạng thỏa thuận, hỗ trợ khai báo tạm trú và sửa chữa các
+                sự cố lỗi khách quan lớn.
               </Text>
+              <Text className="text-[10px] text-muted leading-4">
+                3.2 Bên B phải thanh toán tiền nhà đúng hạn (trước ngày 5 hàng
+                tháng), giữ gìn tài sản chung, không được tự ý sửa đổi kiến trúc
+                khi chưa có sự đồng ý bằng văn bản của Bên A.
+              </Text>
+
+              <Text className="font-bold text-[10px] mt-2">
+                ĐIỀU 4: PHƯƠNG THỨC GIẢI QUYẾT TRANH CHẤP
+              </Text>
+              <Text className="text-[10px] text-muted leading-4">
+                Mọi tranh chấp phát sinh sẽ được ưu tiên giải quyết thông qua
+                thương lượng. Trong trường hợp không thể thỏa thuận, dữ liệu
+                hành trình băm mã hóa trên Sổ cái Ledger của hệ thống
+                TH-PropTech sẽ được sử dụng làm bằng chứng số đối chiếu pháp lý.
+              </Text>
+
+              {contractViewOnly && (
+                <View className="border-t border-border/60 pt-3 mt-3 gap-2">
+                  <Text className="font-bold text-center text-[10px]">
+                    CHỮ KÝ SỐ CÁC BÊN
+                  </Text>
+                  <View className="flex-row gap-2">
+                    <View className="flex-1 border border-success/20 bg-success-soft/20 rounded-lg p-2 gap-1">
+                      <Text className="font-bold text-[9px] text-center">
+                        BÊN CHO THUÊ (A)
+                      </Text>
+                      <Text className="text-[10px] font-bold text-primary text-center italic">
+                        Lê Hoàng Minh
+                      </Text>
+                      <Text className="text-[7px] text-muted text-center font-mono">
+                        org1.landlord.le_hoang_minh
+                      </Text>
+                      <View className="flex-row items-center justify-center gap-0.5">
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={9}
+                          color="#6B8E4E"
+                        />
+                        <Text className="text-[8px] text-success font-bold">
+                          Đã ký X.509
+                        </Text>
+                      </View>
+                    </View>
+                    <View className="flex-1 border border-success/20 bg-success-soft/20 rounded-lg p-2 gap-1">
+                      <Text className="font-bold text-[9px] text-center">
+                        BÊN THUÊ (B)
+                      </Text>
+                      <Text className="text-[10px] font-bold text-primary text-center italic">
+                        Nguyễn Văn A
+                      </Text>
+                      <Text className="text-[7px] text-muted text-center font-mono">
+                        org1.tenant.nguyen_van_a
+                      </Text>
+                      <View className="flex-row items-center justify-center gap-0.5">
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={9}
+                          color="#6B8E4E"
+                        />
+                        <Text className="text-[8px] text-success font-bold">
+                          Đã ký X.509
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                </View>
+              )}
             </ScrollView>
 
-            <View className="bg-primary-soft/40 border border-primary/20 p-2.5 rounded-xl gap-1">
-              <Text className="font-bold text-[9px] text-primary uppercase">
-                Xác thực mật mã Blockchain
-              </Text>
-              <Text className="text-[9px] text-muted leading-3">
-                Ký số bằng Ví Web3 sẽ tiến hành mã hóa thông tin hợp đồng neo
-                lên chuỗi khối Sepolia mạng thử nghiệm.
-              </Text>
-            </View>
+            {contractViewOnly ? (
+              <View className="flex-row gap-3">
+                <Pressable
+                  onPress={() => {
+                    Alert.alert(
+                      'Thành công',
+                      'Đã tải file hợp đồng PDF về máy điện thoại.'
+                    )
+                  }}
+                  className="bg-surface border border-border rounded-xl py-2.5 flex-1 items-center flex-row justify-center gap-1"
+                >
+                  <Ionicons name="download-outline" size={14} color="#2B211E" />
+                  <Text className="font-bold text-xs text-fg">
+                    Tải xuống PDF
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setShowContractModal(false)}
+                  className="bg-primary rounded-xl py-2.5 flex-1 items-center"
+                >
+                  <Text className="font-bold text-xs text-white">Đóng lại</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <>
+                <View className="bg-primary-soft/40 border border-primary/20 p-2.5 rounded-xl gap-1">
+                  <Text className="font-bold text-[9px] text-primary uppercase">
+                    Xác thực mật mã Fabric CA
+                  </Text>
+                  <Text className="text-[9px] text-muted leading-3">
+                    Ký số bằng chứng chỉ X.509 sẽ tiến hành mã hóa thông tin hợp
+                    đồng neo lên sổ cái Hyperledger Fabric (proptech-channel).
+                  </Text>
+                </View>
 
-            <View className="flex-row gap-3">
-              <Pressable
-                onPress={() => setShowContractModal(false)}
-                className="bg-surface-muted border border-border rounded-xl py-2.5 flex-1 items-center"
-              >
-                <Text className="font-bold text-xs text-fg">Đóng lại</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => {
-                  setShowContractModal(false)
-                  handleSignContract()
-                }}
-                className="bg-primary rounded-xl py-2.5 flex-1 items-center"
-              >
-                <Text className="font-bold text-xs text-white">
-                  Xác nhận ký số
-                </Text>
-              </Pressable>
-            </View>
+                <View className="flex-row gap-3">
+                  <Pressable
+                    onPress={() => setShowContractModal(false)}
+                    className="bg-surface-muted border border-border rounded-xl py-2.5 flex-1 items-center"
+                  >
+                    <Text className="font-bold text-xs text-fg">Đóng lại</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setShowContractModal(false)
+                      handleSignContract()
+                    }}
+                    className="bg-primary rounded-xl py-2.5 flex-1 items-center"
+                  >
+                    <Text className="font-bold text-xs text-white">
+                      Ký số Fabric
+                    </Text>
+                  </Pressable>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>
@@ -2110,11 +2683,12 @@ export function ProfileScreen(): React.ReactElement {
                   className="font-mono text-[8px] text-primary truncate"
                   numberOfLines={1}
                 >
-                  TX HASH: 0x5c9f9a9213cd990112d430a0be1c99f1a2098bcfd
+                  TXID:
+                  5c9f9a9213cd990112d430a0be1c99f1a2098bcfd8e9f0a1b2c3d4e5f6g7h8i
                 </Text>
                 <Text className="text-[9px] text-muted leading-3.5">
-                  Đã băm mã hóa đồng xác nhận chữ ký số an toàn vào lúc
-                  10/06/2026 17:30 của cả 2 bên.
+                  Đã băm mã hóa đồng xác nhận chữ ký số Fabric X.509 an toàn vào
+                  lúc 10/06/2026 17:30 của cả 2 bên.
                 </Text>
               </View>
 
