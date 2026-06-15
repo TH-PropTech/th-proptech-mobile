@@ -309,7 +309,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 Đánh giá khách thuê
               </Text>
               <Text className="font-bold text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-full">
-                98% Trust Verified
+                98% Tín nhiệm
               </Text>
             </View>
             <View className="bg-surface border border-border rounded-2xl p-4 gap-4">
