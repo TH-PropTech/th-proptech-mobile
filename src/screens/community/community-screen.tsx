@@ -29,6 +29,23 @@ const TOPIC_LABEL = {
 
 export function CommunityScreen(): React.ReactElement {
   const state = useCommunityState()
+  const [activeTab, setActiveTab] = React.useState<
+    'public' | 'my-posts' | 'moderation'
+  >('public')
+
+  React.useEffect(() => {
+    if (state.showMyPosts) {
+      setActiveTab('my-posts')
+    } else if (activeTab === 'my-posts') {
+      setActiveTab('public')
+    }
+  }, [state.showMyPosts])
+
+  React.useEffect(() => {
+    if (!state.isStaffDemo && activeTab === 'moderation') {
+      setActiveTab('public')
+    }
+  }, [state.isStaffDemo, activeTab])
 
   return (
     <Screen scroll={false} padded={false}>
@@ -36,127 +53,163 @@ export function CommunityScreen(): React.ReactElement {
         <AppHeader title="Cộng đồng" />
       </View>
 
-      {/* Topic Filter Tabs */}
-      <View className="border-b border-border bg-surface px-5 py-2.5">
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          className="flex-row gap-2"
+      {/* Community / My Posts / Moderation Tabs */}
+      <View className="flex-row border-b border-border bg-white px-5">
+        <Pressable
+          onPress={() => {
+            setActiveTab('public')
+            state.setShowMyPosts(false)
+          }}
+          className="flex-1 py-3 items-center"
+          style={{
+            borderBottomWidth: 2,
+            borderBottomColor:
+              activeTab === 'public' ? '#C65A3A' : 'transparent',
+          }}
         >
-          {[
-            { id: 'all' as const, label: 'Tất cả' },
-            { id: 'qa' as const, label: 'Hỏi đáp' },
-            { id: 'review' as const, label: 'Đánh giá' },
-            { id: 'roommate' as const, label: 'Ở ghép' },
-          ].map(item => (
-            <Pressable
-              key={item.id}
-              onPress={() => state.setTopicFilter(item.id)}
-              className={`px-4 py-2 rounded-full border ${
-                state.topicFilter === item.id
-                  ? 'bg-primary border-primary'
-                  : 'bg-surface-muted/30 border-border/80'
-              }`}
+          <Text
+            className={`font-bold text-xs ${activeTab === 'public' ? 'text-primary' : 'text-muted'}`}
+          >
+            Cộng đồng
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            setActiveTab('my-posts')
+            state.setShowMyPosts(true)
+          }}
+          className="flex-1 py-3 items-center"
+          style={{
+            borderBottomWidth: 2,
+            borderBottomColor:
+              activeTab === 'my-posts' ? '#C65A3A' : 'transparent',
+          }}
+        >
+          <Text
+            className={`font-bold text-xs ${activeTab === 'my-posts' ? 'text-primary' : 'text-muted'}`}
+          >
+            Của tôi ({state.myTotalCount})
+          </Text>
+        </Pressable>
+
+        {state.isStaffDemo && (
+          <Pressable
+            onPress={() => {
+              setActiveTab('moderation')
+            }}
+            className="flex-1 py-3 items-center flex-row justify-center gap-1.5"
+            style={{
+              borderBottomWidth: 2,
+              borderBottomColor:
+                activeTab === 'moderation' ? '#D9534F' : 'transparent',
+            }}
+          >
+            <Text
+              className={`font-bold text-xs ${activeTab === 'moderation' ? 'text-danger' : 'text-muted'}`}
             >
-              <Text
-                className={`font-semibold text-xs ${
-                  state.topicFilter === item.id ? 'text-white' : 'text-muted'
+              Duyệt bài
+            </Text>
+            {state.pendingPosts.length > 0 && (
+              <View className="bg-danger/10 px-1.5 py-0.5 rounded-full">
+                <Text className="text-danger text-[8px] font-extrabold">
+                  {state.pendingPosts.length}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        )}
+      </View>
+
+      {/* Topic Filter Tabs & Create Post Button */}
+      {activeTab !== 'moderation' && (
+        <View className="flex-row items-center border-b border-border bg-surface px-5 py-2.5 justify-between">
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            className="flex-row gap-2 flex-1 mr-3"
+          >
+            {[
+              { id: 'all' as const, label: 'Tất cả' },
+              { id: 'qa' as const, label: 'Hỏi đáp' },
+              { id: 'review' as const, label: 'Đánh giá' },
+              { id: 'roommate' as const, label: 'Ở ghép' },
+            ].map(item => (
+              <Pressable
+                key={item.id}
+                onPress={() => state.setTopicFilter(item.id)}
+                className={`px-4 py-2 rounded-full border mr-2 ${
+                  state.topicFilter === item.id
+                    ? 'bg-primary border-primary'
+                    : 'bg-surface-muted/30 border-border/80'
                 }`}
               >
-                {item.label}
-              </Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
+                <Text
+                  className={`font-semibold text-xs ${
+                    state.topicFilter === item.id ? 'text-white' : 'text-muted'
+                  }`}
+                >
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <TouchableOpacity
+            onPress={() => state.setShowCreateModal(true)}
+            className="bg-primary h-8 w-8 rounded-full items-center justify-center shadow-sm"
+          >
+            <Ionicons name="add" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        </View>
+      )}
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         className="flex-1 bg-transparent"
       >
         <View className="px-4 py-5 gap-4">
-          {/* Action Row - Create Post & My Posts (SVG-only, premium look) */}
-          <View className="flex-row gap-3">
-            <Pressable
-              onPress={() => state.setShowMyPosts(!state.showMyPosts)}
-              className={`flex-1 flex-row items-center justify-center gap-2 border rounded-xl py-3 px-4 shadow-sm ${
-                state.showMyPosts
-                  ? 'bg-primary border-primary'
-                  : 'bg-white border-border'
-              }`}
-            >
-              <Ionicons
-                name="document-text-outline"
-                size={16}
-                color={state.showMyPosts ? '#FFFFFF' : '#A49389'}
-              />
-              <Text
-                className={`font-bold text-xs ${
-                  state.showMyPosts ? 'text-white' : 'text-muted'
-                }`}
-              >
-                {state.showMyPosts
-                  ? 'Tất cả bài viết'
-                  : `Bài của tôi (${state.myTotalCount})`}
-              </Text>
-              {state.myPendingCount > 0 && !state.showMyPosts && (
-                <View className="bg-warning h-4 w-4 rounded-full items-center justify-center">
-                  <Text className="text-white text-[8px] font-bold">
-                    {state.myPendingCount}
+          {/* Banner Alert for Pending posts when staff mode is enabled but we're on public/my-posts tab */}
+          {state.isStaffDemo &&
+            state.pendingPosts.length > 0 &&
+            activeTab !== 'moderation' && (
+              <View className="border border-dashed border-danger/30 bg-danger-soft/20 rounded-2xl p-4 flex-row items-center justify-between gap-3">
+                <View className="flex-1 gap-1">
+                  <Text className="font-display font-bold text-xs text-danger">
+                    Có bài viết chờ phê duyệt
+                  </Text>
+                  <Text className="font-body text-[11px] text-muted">
+                    Có {state.pendingPosts.length} bài viết đang chờ bạn kiểm
+                    duyệt.
                   </Text>
                 </View>
-              )}
-            </Pressable>
-
-            <Pressable
-              onPress={() => state.setShowCreateModal(true)}
-              className="flex-1 flex-row items-center justify-center gap-2 bg-primary rounded-xl py-3 px-4 shadow-sm"
-            >
-              <Ionicons name="add" size={16} color="#FFFFFF" />
-              <Text className="font-bold text-xs text-white">Đăng bài mới</Text>
-            </Pressable>
-          </View>
-
-          {/* Staff Demo Toggle */}
-          <View className="flex-row items-center justify-between bg-surface-muted/30 border border-dashed border-border rounded-xl px-4 py-3">
-            <View className="flex-row items-center gap-2">
-              <Text className="font-semibold text-[10px] text-muted uppercase tracking-wider">
-                Demo Nhân viên
-              </Text>
-              {state.pendingPosts.length > 0 && (
-                <View className="bg-danger h-4 w-4 rounded-full items-center justify-center">
-                  <Text className="text-white text-[8px] font-bold">
-                    {state.pendingPosts.length}
+                <TouchableOpacity
+                  onPress={() => setActiveTab('moderation')}
+                  className="bg-danger px-3 py-2 rounded-xl"
+                >
+                  <Text className="text-white text-xs font-bold">
+                    Duyệt ngay
                   </Text>
-                </View>
-              )}
-            </View>
-            <Switch
-              value={state.isStaffDemo}
-              onValueChange={state.setIsStaffDemo}
-              trackColor={{ false: '#E5DDD5', true: '#C65A3A' }}
-              thumbColor="#fff"
-            />
-          </View>
+                </TouchableOpacity>
+              </View>
+            )}
 
-          {/* Staff Moderation Queue */}
-          {state.isStaffDemo && state.pendingPosts.length > 0 && (
-            <View className="border-2 border-dashed border-danger/30 bg-danger-soft/30 rounded-2xl p-4 gap-4">
-              <View className="flex-row items-center gap-2">
-                <Ionicons
-                  name="shield-checkmark-outline"
-                  size={16}
-                  color="#D9534F"
-                />
-                <Text className="font-display font-bold text-xs text-danger">
-                  Kiểm duyệt ({state.pendingPosts.length})
+          {/* Feed Content */}
+          {activeTab === 'moderation' ? (
+            state.pendingPosts.length === 0 ? (
+              <View className="bg-white border border-border border-dashed rounded-2xl p-8 items-center justify-center">
+                <Ionicons name="shield-checkmark" size={32} color="#48C774" />
+                <Text className="font-display font-bold text-xs text-fg mt-2">
+                  Đã duyệt hết bài viết
+                </Text>
+                <Text className="font-body text-[11px] text-muted mt-1 text-center">
+                  Không còn bài viết nào đang chờ kiểm duyệt.
                 </Text>
               </View>
-
-              {state.pendingPosts.map(p => (
+            ) : (
+              state.pendingPosts.map(p => (
                 <View
                   key={p.id}
-                  className="bg-white border border-border rounded-xl p-4 gap-3"
+                  className="bg-white border border-border rounded-xl p-4 gap-3 shadow-sm"
                 >
                   <View className="flex-row items-center gap-2.5">
                     <Image
@@ -195,23 +248,9 @@ export function CommunityScreen(): React.ReactElement {
                     </Button>
                   </View>
                 </View>
-              ))}
-            </View>
-          )}
-
-          {/* Section Label */}
-          <View className="gap-1">
-            <Text className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">
-              {state.showMyPosts ? 'Bộ lọc bài viết' : 'Thảo luận mới nhất'}
-            </Text>
-            <Text className="font-display font-bold text-lg text-fg">
-              {state.showMyPosts ? 'Bài viết của tôi' : 'Bài viết cộng đồng'} (
-              {state.approvedPosts.length})
-            </Text>
-          </View>
-
-          {/* Post Feed */}
-          {state.approvedPosts.length === 0 ? (
+              ))
+            )
+          ) : state.approvedPosts.length === 0 ? (
             <View className="bg-white border border-border border-dashed rounded-2xl p-8 items-center">
               <Ionicons name="chatbubbles-outline" size={32} color="#A49389" />
               <Text className="font-body text-xs text-muted mt-2">
@@ -227,6 +266,28 @@ export function CommunityScreen(): React.ReactElement {
               />
             ))
           )}
+
+          {/* Staff Demo Toggle - Kept inside ScrollView for testing ease */}
+          <View className="flex-row items-center justify-between bg-surface-muted/30 border border-dashed border-border rounded-xl px-4 py-3 mt-4">
+            <View className="flex-row items-center gap-2">
+              <Text className="font-semibold text-[10px] text-muted uppercase tracking-wider">
+                Demo Nhân viên
+              </Text>
+              {state.pendingPosts.length > 0 && (
+                <View className="bg-danger h-4 w-4 rounded-full items-center justify-center">
+                  <Text className="text-white text-[8px] font-bold">
+                    {state.pendingPosts.length}
+                  </Text>
+                </View>
+              )}
+            </View>
+            <Switch
+              value={state.isStaffDemo}
+              onValueChange={state.setIsStaffDemo}
+              trackColor={{ false: '#E5DDD5', true: '#C65A3A' }}
+              thumbColor="#fff"
+            />
+          </View>
         </View>
       </ScrollView>
 

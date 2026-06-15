@@ -60,8 +60,8 @@ export function ComparisonMatrix({
         },
         {
           label: 'Blockchain',
-          v1: '98% Score',
-          v2: compareApt.verified ? '96% Score' : 'Chưa xác thực',
+          v1: '98% Điểm',
+          v2: compareApt.verified ? '96% Điểm' : 'Chưa xác thực',
           better: 1,
         },
         {

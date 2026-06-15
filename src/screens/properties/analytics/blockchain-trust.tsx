@@ -58,10 +58,10 @@ export function BlockchainTrust({
       <View className="bg-success-soft border border-success/20 rounded-2xl p-4 flex-row items-center justify-between shadow-sm">
         <View className="gap-1">
           <Text className="font-body text-[10px] text-success font-extrabold uppercase tracking-wider">
-            Blockchain Verified
+            Đã xác thực Blockchain
           </Text>
           <Text className="font-display font-black text-xl text-success">
-            98% Trust Score
+            98% Điểm Tín nhiệm
           </Text>
         </View>
         <View className="bg-white border border-success/30 rounded-xl px-3 py-1.5 shadow-sm">
