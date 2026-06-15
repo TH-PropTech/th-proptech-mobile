@@ -95,7 +95,7 @@ export function AssistantScreen(): React.ReactElement {
         aiMsg = {
           id: `msg-${Date.now() + 1}`,
           sender: 'assistant',
-          text: 'Quy trình thuê căn hộ minh bạch trên TH PropTech:\n\n1. Chọn phòng & Xác thực KYC định danh cá nhân.\n2. Đặt lịch xem phòng trực tiếp hoặc qua kính VR 360°.\n3. Đặt cọc giữ chỗ và nhận biên nhận được băm (hash) lên Blockchain.\n4. Ký số Smart Contract thỏa thuận thuê để kích hoạt hợp đồng.',
+          text: 'Quy trình thuê căn hộ minh bạch trên TH PropTech:\n\n1. Chọn phòng & Định danh xác thực KYC (OCR).\n2. Tham quan phòng qua VR Tour 360° chân thực.\n3. Đặt cọc ký quỹ qua ngân hàng liên kết Techcombank.\n4. Ký số hợp đồng điện tử bằng chứng chỉ Fabric CA X.509 để kích hoạt thỏa thuận.',
         }
       } else if (
         normalizedText.includes('blockchain') ||
@@ -104,7 +104,7 @@ export function AssistantScreen(): React.ReactElement {
         aiMsg = {
           id: `msg-${Date.now() + 1}`,
           sender: 'assistant',
-          text: 'Công nghệ Blockchain giúp mã hóa thông tin đặt cọc, hợp đồng thuê và biên lai đóng tiền hàng tháng thành mã băm (hash) bất biến. Điều này đảm bảo lịch sử giao dịch không thể bị chỉnh sửa, giúp bạn yên tâm không lo lừa đảo tiền cọc.',
+          text: 'Hệ thống Hyperledger Fabric giúp băm mã hóa thông tin đặt cọc ký quỹ tại Techcombank, các điều khoản hợp đồng điện tử và biên lai thanh toán tiền nhà hàng tháng. Điều này đảm bảo toàn bộ nhật ký giao dịch là bất biến, không thể tẩy xóa hay sửa đổi đơn phương, triệt tiêu hoàn toàn rủi ro lừa đảo.',
         }
       }
 
@@ -121,7 +121,7 @@ export function AssistantScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       <View className="px-5">
-        <AppHeader title="Trợ lý AI" />
+        <AppHeader title="Trợ lý AI" showBack={true} />
       </View>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
