@@ -24,7 +24,7 @@ export function LandlordEscrow(): React.ReactElement {
         <View className="flex-row items-center gap-2">
           <Ionicons name="shield-checkmark" size={16} color="#C65A3A" />
           <Text className="font-display text-xs font-bold text-fg">
-            Tổng hợp tiền ký quỹ (Bảo chứng qua Techcombank/TPBank)
+            Tổng hợp tiền ký quỹ (Bảo chứng qua ngân hàng Techcombank)
           </Text>
         </View>
         <Badge

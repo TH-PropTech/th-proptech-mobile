@@ -50,8 +50,7 @@ export function AuthShell({
       </View>
 
       <Text className="mt-8 text-center font-body text-[11px] leading-5 text-subtle px-4">
-        TH PropTech bảo vệ dữ liệu cá nhân theo nguyên tắc tối thiểu hóa và chỉ
-        ghi mã băm giao dịch lên blockchain.
+        TH PropTech là đối tác liên kết với ngân hàng Techcombank
       </Text>
     </Screen>
   )
