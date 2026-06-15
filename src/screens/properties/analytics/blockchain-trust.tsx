@@ -26,7 +26,7 @@ export function BlockchainTrust({
                 'Ví dụ: Căn hộ Vinhomes Central Park này đạt 98 điểm (Mức rất an toàn) nhờ: Sổ hồng đã được mã hóa chuỗi khối (30đ), Danh tính chủ hộ (KYC) trùng khớp 100% với dữ liệu quốc gia (30đ), Lịch sử thanh toán & trả cọc 10 hợp đồng trước đây hoàn toàn đúng hạn (38đ).',
               steps: [
                 'Xác thực danh tính chủ hộ (KYC) và kiểm tra tính hợp lệ của Sổ hồng căn hộ.',
-                'Đánh giá tỷ lệ thanh toán đúng hạn và lịch sử thực hiện nghĩa vụ qua ví Smart Contract.',
+                'Đánh giá tỷ lệ thanh toán đúng hạn và lịch sử thực hiện nghĩa vụ qua Smart Contract.',
                 'Khấu trừ điểm nếu có tranh chấp hoặc hủy hợp đồng không đúng cam kết.',
               ],
             })

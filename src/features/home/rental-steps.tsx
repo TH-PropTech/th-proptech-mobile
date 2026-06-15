@@ -3,26 +3,26 @@ import { Text, View } from 'react-native'
 const steps = [
   {
     step: '01',
-    title: 'Tìm kiếm & Lọc căn hộ',
-    desc: 'Bộ lọc thông minh theo khu vực, giá, diện tích. AI gợi ý căn hộ phù hợp nhất.',
+    title: 'Tìm kiếm & Gợi ý AI',
+    desc: 'Bộ lọc thông minh theo nhu cầu. Hệ thống AI đề xuất căn hộ phù hợp nhất.',
     icon: 'search' as const,
   },
   {
     step: '02',
-    title: 'Đặt lịch xem thực tế',
-    desc: 'Chọn ngày giờ thuận tiện. Xem trước không gian qua VR Tour 360°.',
+    title: 'Tham quan VR Tour 360°',
+    desc: 'Trải nghiệm xem phòng từ xa chi tiết với hình ảnh 360° chân thực.',
     icon: 'calendar' as const,
   },
   {
     step: '03',
-    title: 'Đặt cọc & Tạo hợp đồng',
-    desc: 'Thanh toán đặt cọc an toàn. Hợp đồng tự động với điều khoản rõ ràng.',
+    title: 'Ký quỹ & Hợp đồng điện tử',
+    desc: 'Đặt cọc ký quỹ qua Techcombank và ký số hợp đồng điện tử X.509.',
     icon: 'document-text' as const,
   },
   {
     step: '04',
-    title: 'Thanh toán & Blockchain',
-    desc: 'Giao dịch được ghi nhận hash lên Blockchain. Minh bạch, chống sửa đổi.',
+    title: 'Xác thực Hyperledger Fabric',
+    desc: 'Băm mã hóa giao dịch và hợp đồng lên hệ thống Fabric bảo mật, bất biến.',
     icon: 'shield-checkmark' as const,
   },
 ]
@@ -32,7 +32,7 @@ export function RentalSteps(): React.ReactElement {
     <View className="px-5 gap-4">
       <View>
         <Text className="font-mono text-[9px] font-bold uppercase tracking-widest text-primary">
-          QUY TRÌNH THUÊ CĂN HỘ
+          CẨM NANG THUÊ CĂN HỘ
         </Text>
         <Text className="font-display text-base font-bold text-fg mt-1">
           Minh bạch từng bước

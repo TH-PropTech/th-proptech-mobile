@@ -106,7 +106,7 @@ export function KYCScreen(): React.ReactElement {
               </View>
               <View className="flex-row justify-between items-center border-t border-border pt-2.5">
                 <Text className="font-body text-xs text-muted">
-                  Ledger Hash:
+                  Mã xác thực:
                 </Text>
                 <Text className="font-mono text-[10px] text-primary truncate max-w-[180px]">
                   {txHash}
@@ -216,8 +216,8 @@ export function KYCScreen(): React.ReactElement {
                 <View className="bg-primary-soft/30 border border-primary/10 rounded-xl p-3">
                   <Text className="font-body text-[10px] text-muted leading-4">
                     Thông tin sau khi xác nhận sẽ được tạo mã băm SHA-256 mã hóa
-                    lưu trữ sổ cái blockchain. Dữ liệu gốc ảnh sẽ được bảo vệ
-                    tuyệt đối.
+                    lưu trữ trên hệ thống bảo mật của TH-PropTech. Dữ liệu gốc
+                    ảnh sẽ được bảo vệ tuyệt đối.
                   </Text>
                 </View>
 

@@ -20,7 +20,7 @@ export function CostAllocation({
         'Khoản tiền ký quỹ và đặt cọc được đảm bảo an toàn bằng Smart Contract tự động.',
       steps: [
         'Cọc giữ chỗ (25%): Chuyển vào Smart Contract để khóa căn hộ.',
-        'Ký quỹ (50%): Khóa trên ví Multisig, tự động hoàn trả khi thanh lý.',
+        'Ký quỹ (50%): Khóa ký quỹ tại Techcombank, tự động hoàn trả khi thanh lý.',
         'Tiền thuê tháng đầu (25%): Giải ngân khi ký biên bản nhận bàn giao.',
       ],
     })
