@@ -7,8 +7,20 @@ import { TextField } from '@/shared/ui/text-field'
 import { Notice } from '@/shared/ui/notice'
 import { validateLogin } from '@/domain/validation'
 import { useApp } from '@/hooks/use-app'
+import { apiClient, setAuthToken } from '@/shared/api/api-client'
 
 type LoginMode = 'password' | 'otp'
+
+interface LoginResponse {
+  accessToken: string
+  user: {
+    fullName?: string
+    email: string
+    phone?: string
+    kycStatus?: 'not-started' | 'pending' | 'verified'
+    roles?: string[]
+  }
+}
 
 export function LoginScreen(): React.ReactElement {
   const { signIn } = useApp()
@@ -20,27 +32,108 @@ export function LoginScreen(): React.ReactElement {
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const handleLogin = (): void => {
-    if (mode === 'otp') {
-      if (otp !== '123456') {
-        setErrors({ otp: 'Mã thử nghiệm là 123456.' })
+  const handleLogin = async (): Promise<void> => {
+    setErrors({})
+    setMessage('')
+
+    if (mode === 'password') {
+      const nextErrors = validateLogin({ email, password })
+      setErrors(nextErrors)
+      if (Object.keys(nextErrors).length > 0) return
+
+      setLoading(true)
+      try {
+        const response = await apiClient.post<LoginResponse>('/auth/login', {
+          emailOrPhone: email,
+          password,
+        })
+
+        // Chỉ cho phép đăng nhập vai trò khách thuê hoặc chủ nhà trên thiết bị di động
+        const isUserRole =
+          response.user.roles?.includes('tenant') ||
+          response.user.roles?.includes('landlord')
+        if (response.user.roles && !isUserRole) {
+          setErrors({
+            email:
+              'Tài khoản nhân viên/admin không được phép đăng nhập trên di động.',
+          })
+          return
+        }
+
+        setAuthToken(response.accessToken)
+        signIn({
+          fullName: response.user.fullName || 'Thành viên TH',
+          email: response.user.email,
+          phone: response.user.phone || '',
+          citizenId: '',
+          kycStatus: response.user.kycStatus || 'not-started',
+        })
+        router.replace('/(tabs)')
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.'
+        setErrors({ email: msg })
+      } finally {
+        setLoading(false)
+      }
+    } else {
+      if (!email) {
+        setErrors({ email: 'Vui lòng nhập email.' })
         return
       }
-      signIn()
-      router.replace('/(tabs)')
-      return
+
+      if (!otp) {
+        // Step 1: Request OTP
+        setLoading(true)
+        try {
+          await apiClient.post('/auth/login-otp/request', { email })
+          setMessage('Mã OTP đăng nhập đã được gửi tới email của bạn.')
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : 'Gửi OTP thất bại.'
+          setErrors({ email: msg })
+        } finally {
+          setLoading(false)
+        }
+      } else {
+        // Step 2: Verify OTP
+        setLoading(true)
+        try {
+          const response = await apiClient.post<LoginResponse>(
+            '/auth/login-otp/verify',
+            {
+              email,
+              otp,
+            }
+          )
+
+          // Chỉ cho phép đăng nhập vai trò khách thuê hoặc chủ nhà trên thiết bị di động
+          const isUserRole =
+            response.user.roles?.includes('tenant') ||
+            response.user.roles?.includes('landlord')
+          if (response.user.roles && !isUserRole) {
+            setErrors({
+              otp: 'Tài khoản nhân viên/admin không được phép đăng nhập trên di động.',
+            })
+            return
+          }
+
+          setAuthToken(response.accessToken)
+          signIn({
+            fullName: response.user.fullName || 'Thành viên TH',
+            email: response.user.email,
+            phone: response.user.phone || '',
+            citizenId: '',
+            kycStatus: response.user.kycStatus || 'not-started',
+          })
+          router.replace('/(tabs)')
+        } catch (err: unknown) {
+          const msg =
+            err instanceof Error ? err.message : 'Mã OTP không chính xác.'
+          setErrors({ otp: msg })
+        } finally {
+          setLoading(false)
+        }
+      }
     }
-
-    const nextErrors = validateLogin({ email, password })
-    setErrors(nextErrors)
-    if (Object.keys(nextErrors).length > 0) return
-
-    setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      signIn()
-      router.replace('/(tabs)')
-    }, 500)
   }
 
   return (
@@ -94,22 +187,25 @@ export function LoginScreen(): React.ReactElement {
               onChangeText={setOtp}
               keyboardType="number-pad"
               maxLength={6}
-              hint="Nhập 123456 để dùng bản demo."
+              hint="Nhập mã OTP gồm 6 chữ số gửi về email."
               error={errors.otp}
             />
           </>
         )}
         <Button size="lg" loading={loading} onPress={handleLogin}>
-          {mode === 'password' ? 'Đăng nhập' : 'Xác thực OTP'}
+          {mode === 'password'
+            ? 'Đăng nhập'
+            : otp
+              ? 'Xác thực OTP'
+              : 'Gửi mã OTP'}
         </Button>
         <Button
           variant="secondary"
           onPress={() => {
             setMode(current => (current === 'password' ? 'otp' : 'password'))
             setErrors({})
-            setMessage(
-              mode === 'password' ? 'Đã gửi yêu cầu OTP thử nghiệm.' : ''
-            )
+            setMessage('')
+            setOtp('')
           }}
         >
           {mode === 'password' ? 'Đăng nhập không mật khẩu' : 'Dùng mật khẩu'}

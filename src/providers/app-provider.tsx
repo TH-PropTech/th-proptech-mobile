@@ -21,7 +21,7 @@ export interface AppContextValue {
   bookings: Booking[]
   notifications: NotificationItem[]
   unreadCount: number
-  signIn: () => void
+  signIn: (profileData?: UserProfile) => void
   signOut: () => void
   toggleFavorite: (propertyId: string) => void
   createBooking: (draft: BookingDraft) => Booking
@@ -38,6 +38,7 @@ export function AppProvider({
   children,
 }: AppProviderProps): React.ReactElement {
   const [authenticated, setAuthenticated] = useState(false)
+  const [user, setUser] = useState<UserProfile>(profile)
   const [favorites, setFavorites] = useState<string[]>(['PROP-CAR-101'])
   const [bookings, setBookings] = useState<Booking[]>(initialBookings)
   const [notifications, setNotifications] =
@@ -67,14 +68,22 @@ export function AppProvider({
     }
 
     return {
-      user: profile,
+      user,
       authenticated,
       favorites,
       bookings,
       notifications,
       unreadCount: notifications.filter(item => !item.read).length,
-      signIn: (): void => setAuthenticated(true),
-      signOut: (): void => setAuthenticated(false),
+      signIn: (profileData?: UserProfile): void => {
+        if (profileData) {
+          setUser(profileData)
+        }
+        setAuthenticated(true)
+      },
+      signOut: (): void => {
+        setUser(profile)
+        setAuthenticated(false)
+      },
       toggleFavorite,
       createBooking,
       markAllNotificationsRead: (): void => {
@@ -83,7 +92,7 @@ export function AppProvider({
         )
       },
     }
-  }, [authenticated, bookings, favorites, notifications])
+  }, [authenticated, bookings, favorites, notifications, user])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

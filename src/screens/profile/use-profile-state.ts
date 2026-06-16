@@ -13,25 +13,18 @@ import {
   INITIAL_NOTIF_CHANNELS,
 } from './mock-data'
 
+export type ProfileTab =
+  | 'progress'
+  | 'handbook'
+  | 'bills'
+  | 'maintenance'
+  | 'blockchain'
+  | 'security'
+
 export interface UseProfileStateResult {
   role: 'tenant' | 'landlord'
-  activeTab:
-    | 'progress'
-    | 'handbook'
-    | 'bills'
-    | 'maintenance'
-    | 'blockchain'
-    | 'security'
-  setActiveTab: React.Dispatch<
-    React.SetStateAction<
-      | 'progress'
-      | 'handbook'
-      | 'bills'
-      | 'maintenance'
-      | 'blockchain'
-      | 'security'
-    >
-  >
+  activeTab: ProfileTab
+  setActiveTab: React.Dispatch<React.SetStateAction<ProfileTab>>
   expandedLogId: string | null
   setExpandedLogId: React.Dispatch<React.SetStateAction<string | null>>
   walletConnected: boolean
@@ -92,14 +85,7 @@ export interface UseProfileStateResult {
 
 export function useProfileState(): UseProfileStateResult {
   const [role, setRole] = useState<'tenant' | 'landlord'>('tenant')
-  const [activeTab, setActiveTab] = useState<
-    | 'progress'
-    | 'handbook'
-    | 'bills'
-    | 'maintenance'
-    | 'blockchain'
-    | 'security'
-  >('progress')
+  const [activeTab, setActiveTab] = useState<ProfileTab>('progress')
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
 
   // Wallet & Property states
@@ -185,9 +171,7 @@ export function useProfileState(): UseProfileStateResult {
           : 'Techcombank - 04382910301'
       )
       setUsdtBalance(role === 'tenant' ? 50000000 : 150000000)
-      if (depositPaid && !leaseTerminated) {
-        setEscrowBalance(18000000)
-      }
+      if (depositPaid && !leaseTerminated) setEscrowBalance(18000000)
       Alert.alert(
         'Ngân hàng',
         'Liên kết tài khoản ngân hàng Techcombank thành công!'
@@ -209,9 +193,7 @@ export function useProfileState(): UseProfileStateResult {
           : b
       )
     )
-    if (walletConnected) {
-      setEscrowBalance(18000000)
-    }
+    if (walletConnected) setEscrowBalance(18000000)
     const newLog: BlockchainLog = {
       id: `LOG-${Date.now()}`,
       event: 'DEPOSIT_CONFIRMED',
@@ -222,7 +204,7 @@ export function useProfileState(): UseProfileStateResult {
     setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
       'Thành công',
-      'Thanh toán tiền đặt cọc thành công! Tiền ký quỹ được chuyển và giữ an toàn tại ngân hàng Techcombank dưới sự giám sát của hệ thống Fabric.'
+      'Thanh toán đặt cọc thành công! Tiền được ký quỹ an toàn.'
     )
   }, [walletConnected])
 
@@ -230,14 +212,14 @@ export function useProfileState(): UseProfileStateResult {
     if (!isKycVerified) {
       Alert.alert(
         'Cảnh báo',
-        'Vui lòng hoàn tất xác minh KYC để kích hoạt chứng chỉ Fabric CA trước khi ký!'
+        'Vui lòng hoàn tất xác minh KYC để kích hoạt Fabric CA!'
       )
       return
     }
     if (!walletConnected) {
       Alert.alert(
         'Cảnh báo',
-        'Vui lòng liên kết tài khoản ngân hàng để thực hiện thanh toán & ký hợp đồng!'
+        'Vui lòng liên kết tài khoản ngân hàng để thanh toán & ký hợp đồng!'
       )
       return
     }
@@ -263,8 +245,8 @@ export function useProfileState(): UseProfileStateResult {
     Alert.alert(
       'Thành công',
       role === 'tenant'
-        ? 'Ký hợp đồng số thành công bằng chứng chỉ Fabric!'
-        : 'Ký duyệt hợp đồng thành công bằng chứng chỉ Fabric!'
+        ? 'Ký hợp đồng số bằng chứng chỉ Fabric!'
+        : 'Ký duyệt hợp đồng bằng chứng chỉ Fabric!'
     )
   }, [role])
 
@@ -290,10 +272,7 @@ export function useProfileState(): UseProfileStateResult {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert(
-      'Thành công',
-      'Thanh toán tiền nhà tháng đầu tiên thành công! Mã số khóa phòng điện tử đã được kích hoạt.'
-    )
+    Alert.alert('Thành công', 'Thanh toán tiền nhà tháng đầu tiên thành công!')
   }, [])
 
   const handleConfirmHandover = useCallback((): void => {
@@ -310,8 +289,8 @@ export function useProfileState(): UseProfileStateResult {
     Alert.alert(
       'Thành công',
       role === 'tenant'
-        ? 'Ký biên bản nhận bàn giao thành công với chứng chỉ Fabric!'
-        : 'Xác nhận bàn giao căn hộ thành công với chứng chỉ Fabric!'
+        ? 'Ký nhận bàn giao bằng chứng chỉ Fabric!'
+        : 'Xác nhận bàn giao căn hộ bằng chứng chỉ Fabric!'
     )
   }, [role])
 
@@ -330,10 +309,7 @@ export function useProfileState(): UseProfileStateResult {
     setMaintenanceTickets(prev => [newTicket, ...prev])
     setNewTicketTitle('')
     setNewTicketDesc('')
-    Alert.alert(
-      'Thành công',
-      'Đã gửi yêu cầu bảo trì sự cố thiết bị! Chủ nhà sẽ nhận được thông báo.'
-    )
+    Alert.alert('Thành công', 'Đã gửi yêu cầu bảo trì sự cố thiết bị!')
   }, [newTicketTitle, newTicketDesc])
 
   const handleApproveTicket = useCallback((id: string): void => {
@@ -352,10 +328,7 @@ export function useProfileState(): UseProfileStateResult {
       status: 'verified',
     }
     setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert(
-      'Thành công',
-      'Đã phê duyệt yêu cầu bảo trì sửa chữa. Hệ thống đã liên hệ kỹ thuật viên.'
-    )
+    Alert.alert('Thành công', 'Đã phê duyệt yêu cầu bảo trì sửa chữa.')
   }, [])
 
   const handleTerminateLease = useCallback((): void => {
@@ -371,7 +344,7 @@ export function useProfileState(): UseProfileStateResult {
     setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
       'Thành công',
-      'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất qua mạng Fabric.'
+      'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất.'
     )
   }, [])
 
@@ -396,7 +369,6 @@ export function useProfileState(): UseProfileStateResult {
         setLeaseTerminated(false)
         setEscrowBalance(0)
       }
-
       Alert.alert('Chuyển căn hộ', `Đã chuyển sang quản lý: ${propName}`)
     },
     [properties, walletConnected]
@@ -417,7 +389,6 @@ export function useProfileState(): UseProfileStateResult {
       setFirstMonthPaid(false)
       setHandoverSigned(false)
       setLeaseTerminated(false)
-
       Alert.alert(
         'Chuyển vai trò',
         `Đã chuyển sang vai trò: ${newRole === 'tenant' ? 'Khách thuê' : 'Chủ nhà'}`
@@ -445,8 +416,7 @@ export function useProfileState(): UseProfileStateResult {
   }, [])
 
   const progressPercent = useMemo((): number => {
-    if (leaseTerminated) return 100
-    if (handoverSigned) return 100
+    if (leaseTerminated || handoverSigned) return 100
     if (firstMonthPaid) return 80
     if (contractSigned) return 60
     if (depositPaid) return 40
