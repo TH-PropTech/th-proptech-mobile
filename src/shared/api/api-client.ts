@@ -1,0 +1,98 @@
+import { Platform } from 'react-native'
+import type { ApiErrorBody, ApiResponse } from './api-response'
+
+const DEFAULT_API_URL = Platform.select({
+  android: 'http://10.0.2.2:3001/api/v1',
+  ios: 'http://localhost:3001/api/v1',
+  default: 'http://localhost:3001/api/v1',
+}) as string
+
+let authToken: string | null = null
+
+export function setAuthToken(token: string | null): void {
+  authToken = token
+}
+
+export function getAuthToken(): string | null {
+  return authToken
+}
+
+type RequestOptions = Omit<RequestInit, 'body'> & {
+  body?: unknown
+}
+
+export class ApiClientError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly body: ApiErrorBody | null
+  ) {
+    super(message)
+    this.name = 'ApiClientError'
+  }
+}
+
+export class ApiClient {
+  private readonly baseUrl: string
+
+  constructor(baseUrl: string = DEFAULT_API_URL) {
+    this.baseUrl = baseUrl
+  }
+
+  async get<TData>(path: string, options: RequestOptions = {}): Promise<TData> {
+    return this.request<TData>(path, { ...options, method: 'GET' })
+  }
+
+  async post<TData>(path: string, body: unknown): Promise<TData> {
+    return this.request<TData>(path, { method: 'POST', body })
+  }
+
+  private async request<TData>(
+    path: string,
+    options: RequestOptions
+  ): Promise<TData> {
+    const { body, ...requestInit } = options
+    const token = getAuthToken()
+    const headers = new Headers(options.headers)
+
+    headers.set('Accept', 'application/json')
+
+    if (body !== undefined) {
+      headers.set('Content-Type', 'application/json')
+    }
+
+    if (token) {
+      headers.set('Authorization', `Bearer ${token}`)
+    }
+
+    const init: RequestInit = {
+      ...requestInit,
+      headers,
+    }
+
+    if (body !== undefined) {
+      init.body = JSON.stringify(body)
+    }
+
+    const normalizedBase = this.baseUrl.endsWith('/')
+      ? this.baseUrl
+      : `${this.baseUrl}/`
+    const normalizedPath = path.startsWith('/') ? path.slice(1) : path
+    const url = `${normalizedBase}${normalizedPath}`
+
+    const response = await fetch(url, init)
+    const payload = (await response.json()) as ApiResponse<TData>
+
+    if (!response.ok || !payload.success) {
+      throw new ApiClientError(
+        payload.error?.message ?? 'API request failed',
+        response.status,
+        payload.error
+      )
+    }
+
+    return payload.data
+  }
+}
+
+export const apiClient = new ApiClient()
