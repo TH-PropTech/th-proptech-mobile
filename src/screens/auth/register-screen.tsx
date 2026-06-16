@@ -78,8 +78,8 @@ export function RegisterScreen(): React.ReactElement {
 
       setSuccess(true)
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        ;(global as any).showWelcomeModal = true
+        const globalObj = globalThis as unknown as Record<string, unknown>
+        globalObj.showWelcomeModal = true
       } catch {
         // Ignored
       }

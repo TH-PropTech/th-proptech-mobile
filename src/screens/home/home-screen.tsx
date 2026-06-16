@@ -37,7 +37,7 @@ export function HomeScreen(): React.ReactElement {
   }, [])
 
   useEffect(() => {
-    const globalObj = global as unknown as Record<string, unknown>
+    const globalObj = globalThis as unknown as Record<string, unknown>
     if (globalObj.showWelcomeModal) {
       globalObj.showWelcomeModal = false
       Alert.alert(
