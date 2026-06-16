@@ -1,0 +1,151 @@
+import React from 'react'
+import { Pressable, Text, View, Image, ScrollView } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
+import type { CommunityPost } from './use-community-state'
+
+const ROLE_LABEL = {
+  tenant: 'Khách thuê',
+  landlord: 'Chủ nhà',
+  staff: 'Admin',
+} as const
+
+const TOPIC_LABEL = {
+  qa: 'Hỏi đáp',
+  review: 'Đánh giá',
+  roommate: 'Ở ghép',
+} as const
+
+interface PostCardMobileProps {
+  post: CommunityPost
+  onUpvote: (id: string) => void
+}
+
+export function PostCardMobile({
+  post,
+  onUpvote,
+}: PostCardMobileProps): React.ReactElement {
+  return (
+    <View className="bg-white border border-border rounded-2xl p-4 gap-3 shadow-sm">
+      {/* Author */}
+      <View className="flex-row items-center justify-between">
+        <View className="flex-row items-center gap-2.5">
+          <Image
+            source={{ uri: post.authorAvatar }}
+            className="h-9 w-9 rounded-full"
+          />
+          <View>
+            <View className="flex-row items-center gap-1.5">
+              <Text className="font-bold text-xs text-fg">
+                {post.authorName}
+              </Text>
+              <View
+                className={`px-1.5 py-0.5 rounded-md ${
+                  post.authorRole === 'landlord'
+                    ? 'bg-accent-soft'
+                    : 'bg-primary-soft'
+                }`}
+              >
+                <Text
+                  className={`font-semibold text-[8px] ${
+                    post.authorRole === 'landlord'
+                      ? 'text-accent-DEFAULT'
+                      : 'text-primary'
+                  }`}
+                >
+                  {ROLE_LABEL[post.authorRole]}
+                </Text>
+              </View>
+            </View>
+            <Text className="font-body text-[9px] text-muted">
+              {post.createdAt}
+            </Text>
+          </View>
+        </View>
+        <View
+          className={`px-2 py-0.5 rounded-full border ${
+            post.topic === 'qa'
+              ? 'bg-primary-soft border-primary/15'
+              : post.topic === 'review'
+                ? 'bg-success-soft border-success/15'
+                : 'bg-accent-soft border-accent/15'
+          }`}
+        >
+          <Text
+            className={`text-[9px] font-semibold ${
+              post.topic === 'qa'
+                ? 'text-primary'
+                : post.topic === 'review'
+                  ? 'text-success'
+                  : 'text-accent-DEFAULT'
+            }`}
+          >
+            {TOPIC_LABEL[post.topic]}
+          </Text>
+        </View>
+      </View>
+
+      {/* Content */}
+      <View className="gap-1">
+        <Text className="font-display font-bold text-sm text-fg">
+          {post.title}
+        </Text>
+        <Text className="font-body text-xs text-muted leading-5">
+          {post.content}
+        </Text>
+      </View>
+
+      {/* Images */}
+      {post.images.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          className="flex-row gap-2 mt-1"
+        >
+          {post.images.map((img, idx) => (
+            <Image
+              key={idx}
+              source={{ uri: img }}
+              className="h-24 w-32 rounded-xl border border-border mr-2"
+            />
+          ))}
+        </ScrollView>
+      )}
+
+      {/* Footer */}
+      <View className="flex-row items-center justify-between border-t border-border/60 pt-3.5 mt-1">
+        <View className="bg-surface-muted/40 border border-border/70 px-2.5 py-1 rounded-lg flex-row items-center gap-1.5">
+          <Ionicons name="business-outline" size={12} color="#7A6A61" />
+          <Text className="font-semibold text-[10px] text-muted">
+            {post.projectName}
+          </Text>
+        </View>
+
+        <View className="flex-row items-center gap-4">
+          <Pressable
+            onPress={() => onUpvote(post.id)}
+            className={`flex-row items-center gap-1.5 px-2.5 py-1 rounded-lg ${
+              post.hasUpvoted ? 'bg-primary-soft' : ''
+            }`}
+          >
+            <Ionicons
+              name={post.hasUpvoted ? 'thumbs-up' : 'thumbs-up-outline'}
+              size={14}
+              color={post.hasUpvoted ? '#C65A3A' : '#A49389'}
+            />
+            <Text
+              className={`font-semibold text-xs ${post.hasUpvoted ? 'text-primary' : 'text-muted'}`}
+            >
+              {post.upvotes}
+            </Text>
+          </Pressable>
+          <View className="flex-row items-center gap-1.5">
+            <Ionicons name="chatbubble-outline" size={14} color="#A49389" />
+            <Text className="font-semibold text-xs text-muted">
+              {post.commentsCount}
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  )
+}
