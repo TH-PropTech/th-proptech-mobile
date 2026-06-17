@@ -1,5 +1,13 @@
 import React from 'react'
-import { Modal, View, Text, Pressable, ScrollView, TextInput, Image } from 'react-native'
+import {
+  Modal,
+  View,
+  Text,
+  Pressable,
+  ScrollView,
+  TextInput,
+  Image,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 
 interface LandlordChatModalProps {
@@ -9,14 +17,17 @@ interface LandlordChatModalProps {
   inputText: string
   setInputText: (text: string) => void
   onSendMessage: () => void
-  landlord?: {
-    id: string
-    fullName: string
-    email: string
-    phone: string
-    avatar: string
-    kycStatus: string
-  } | null | undefined
+  landlord?:
+    | {
+        id: string
+        fullName: string
+        email: string
+        phone: string
+        avatar: string
+        kycStatus: string
+      }
+    | null
+    | undefined
 }
 
 export function LandlordChatModal({
@@ -29,7 +40,9 @@ export function LandlordChatModal({
   landlord,
 }: LandlordChatModalProps): React.ReactElement {
   const landlordName = landlord?.fullName || 'Chủ nhà'
-  const landlordAvatar = landlord?.avatar || 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e'
+  const landlordAvatar =
+    landlord?.avatar ||
+    'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e'
 
   return (
     <Modal visible={visible} animationType="slide" transparent={true}>

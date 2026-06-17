@@ -24,7 +24,8 @@ export function GalleryLightboxModal({
       <View className="flex-1 bg-black justify-between py-12">
         <View className="px-5 flex-row justify-between items-center mt-4">
           <Text className="text-white font-semibold text-xs bg-white/10 px-3 py-1.5 rounded-full">
-            {labels[lightboxIndex] || 'Hình ảnh'} ({lightboxIndex + 1} / {gallery.length})
+            {labels[lightboxIndex] || 'Hình ảnh'} ({lightboxIndex + 1} /{' '}
+            {gallery.length})
           </Text>
           <Pressable
             onPress={onClose}
@@ -54,7 +55,9 @@ export function GalleryLightboxModal({
               <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
             </Pressable>
             <Pressable
-              onPress={() => setLightboxIndex(prev => (prev + 1) % gallery.length)}
+              onPress={() =>
+                setLightboxIndex(prev => (prev + 1) % gallery.length)
+              }
               className="h-12 w-12 items-center justify-center rounded-full bg-black/45 active:scale-90"
             >
               <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
@@ -74,10 +77,16 @@ export function GalleryLightboxModal({
                 key={idx}
                 onPress={() => setLightboxIndex(idx)}
                 className={`w-14 h-10 rounded-lg overflow-hidden border-2 ${
-                  lightboxIndex === idx ? 'border-primary' : 'border-transparent opacity-60'
+                  lightboxIndex === idx
+                    ? 'border-primary'
+                    : 'border-transparent opacity-60'
                 }`}
               >
-                <Image source={{ uri: url }} className="w-full h-full" resizeMode="cover" />
+                <Image
+                  source={{ uri: url }}
+                  className="w-full h-full"
+                  resizeMode="cover"
+                />
               </Pressable>
             ))}
           </ScrollView>

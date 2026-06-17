@@ -124,7 +124,9 @@ export function KYCFormResults({
           </View>
         </View>
         <View className="gap-1">
-          <Text className="font-body text-[10px] text-muted">Địa chỉ thường trú</Text>
+          <Text className="font-body text-[10px] text-muted">
+            Địa chỉ thường trú
+          </Text>
           <TextInput
             placeholder="Nhận dạng tự động..."
             value={form.address}
@@ -142,14 +144,18 @@ export function KYCFormResults({
             Cấu hình nhu cầu tìm nhà (AI Preferences)
           </Text>
           <View className="gap-1">
-            <Text className="font-body text-[10px] text-muted">Khu vực ưu tiên</Text>
+            <Text className="font-body text-[10px] text-muted">
+              Khu vực ưu tiên
+            </Text>
             <View className="flex-row gap-2">
               {['Bình Thạnh', 'Quận 1', 'Quận 2', 'Quận 7'].map(d => (
                 <Pressable
                   key={d}
                   onPress={() => setPreferredDistrict(d)}
                   className={`px-3 py-1.5 rounded-xl border ${
-                    preferredDistrict === d ? 'bg-primary border-primary' : 'border-border bg-white'
+                    preferredDistrict === d
+                      ? 'bg-primary border-primary'
+                      : 'border-border bg-white'
                   }`}
                 >
                   <Text
@@ -166,7 +172,9 @@ export function KYCFormResults({
           <View className="gap-1">
             <Text className="font-body text-[10px] text-muted">
               Thu nhập tháng:{' '}
-              <Text className="text-primary font-bold">{formatCurrency(income)}</Text>
+              <Text className="text-primary font-bold">
+                {formatCurrency(income)}
+              </Text>
             </Text>
             <TextInput
               value={income}
@@ -177,17 +185,23 @@ export function KYCFormResults({
             />
           </View>
           <View className="gap-1">
-            <Text className="font-body text-[10px] text-muted">Số phòng ngủ</Text>
+            <Text className="font-body text-[10px] text-muted">
+              Số phòng ngủ
+            </Text>
             <View className="flex-row gap-2">
               {[1, 2, 3].map(r => (
                 <Pressable
                   key={r}
                   onPress={() => setRooms(r)}
                   className={`flex-1 py-2 rounded-xl border items-center ${
-                    rooms === r ? 'bg-primary border-primary' : 'border-border bg-white'
+                    rooms === r
+                      ? 'bg-primary border-primary'
+                      : 'border-border bg-white'
                   }`}
                 >
-                  <Text className={`text-xs font-bold ${rooms === r ? 'text-white' : 'text-fg'}`}>
+                  <Text
+                    className={`text-xs font-bold ${rooms === r ? 'text-white' : 'text-fg'}`}
+                  >
                     {r} PN
                   </Text>
                 </Pressable>
@@ -195,9 +209,14 @@ export function KYCFormResults({
             </View>
           </View>
           <View className="gap-1">
-            <Text className="font-body text-[10px] text-muted">Tiện ích ưu tiên</Text>
+            <Text className="font-body text-[10px] text-muted">
+              Tiện ích ưu tiên
+            </Text>
             <View className="flex-row gap-4 pt-1.5">
-              <Pressable onPress={() => setHasGym(!hasGym)} className="flex-row items-center gap-1.5">
+              <Pressable
+                onPress={() => setHasGym(!hasGym)}
+                className="flex-row items-center gap-1.5"
+              >
                 <Ionicons
                   name={hasGym ? 'checkbox' : 'square-outline'}
                   size={18}
@@ -221,12 +240,16 @@ export function KYCFormResults({
 
           <View className="bg-primary-soft/30 border border-primary/10 rounded-xl p-3 mt-2">
             <Text className="font-body text-[10px] text-muted leading-4">
-              Thông tin sau khi xác nhận sẽ được tạo mã băm SHA-256 mã hóa lưu trữ trên hệ thống bảo
-              mật của TH-PropTech.
+              Thông tin sau khi xác nhận sẽ được tạo mã băm SHA-256 mã hóa lưu
+              trữ trên hệ thống bảo mật của TH-PropTech.
             </Text>
           </View>
           <View className="flex-row gap-3 mt-2">
-            <Button variant="secondary" className="flex-1" onPress={onClearCccd}>
+            <Button
+              variant="secondary"
+              className="flex-1"
+              onPress={onClearCccd}
+            >
               Chụp lại
             </Button>
             <Button className="flex-1" onPress={onSubmit}>
@@ -237,7 +260,9 @@ export function KYCFormResults({
       ) : (
         <View className="border border-dashed border-border rounded-xl p-6 items-center justify-center gap-2 bg-surface/5 mt-2">
           <Ionicons name="cloud-upload-outline" size={24} color="#A49389" />
-          <Text className="text-[10px] font-bold text-muted">Chưa có kết quả OCR</Text>
+          <Text className="text-[10px] font-bold text-muted">
+            Chưa có kết quả OCR
+          </Text>
           <Text className="text-[9px] text-muted/80 text-center">
             Hoàn tất tải ảnh CCCD ở trên và nhấn nút Trích xuất.
           </Text>

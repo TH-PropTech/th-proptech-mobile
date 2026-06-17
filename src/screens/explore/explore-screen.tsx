@@ -201,10 +201,14 @@ export function ExploreScreen(): React.ReactElement {
         <View className="px-5 py-2.5 bg-primary/10 border-b border-primary/20 flex-row items-center justify-between">
           <View className="flex-row items-center gap-2 flex-1">
             <Ionicons name="business" size={16} color="#C65A3A" />
-            <Text className="font-display text-xs font-bold text-primary flex-1" numberOfLines={1}>
-              Đang lọc theo: {
-                state.allProperties.find(p => p.buildingId === state.selectedBuildingId)?.buildingName || 'Tòa nhà'
-              }
+            <Text
+              className="font-display text-xs font-bold text-primary flex-1"
+              numberOfLines={1}
+            >
+              Đang lọc theo:{' '}
+              {state.allProperties.find(
+                p => p.buildingId === state.selectedBuildingId
+              )?.buildingName || 'Tòa nhà'}
             </Text>
           </View>
           <Pressable
@@ -212,7 +216,9 @@ export function ExploreScreen(): React.ReactElement {
             className="flex-row items-center gap-1 bg-primary px-3 py-1.5 rounded-full active:opacity-60"
           >
             <Ionicons name="close-circle" size={12} color="#FFFFFF" />
-            <Text className="font-display font-bold text-[10px] text-white">Xóa lọc</Text>
+            <Text className="font-display font-bold text-[10px] text-white">
+              Xóa lọc
+            </Text>
           </Pressable>
         </View>
       )}
