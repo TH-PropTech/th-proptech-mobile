@@ -8,6 +8,7 @@ const DEFAULT_API_URL = Platform.select({
 }) as string
 
 let authToken: string | null = null
+let refreshToken: string | null = null
 
 export function setAuthToken(token: string | null): void {
   authToken = token
@@ -16,6 +17,16 @@ export function setAuthToken(token: string | null): void {
 export function getAuthToken(): string | null {
   return authToken
 }
+
+export function setRefreshToken(token: string | null): void {
+  refreshToken = token
+}
+
+export function getRefreshToken(): string | null {
+  return refreshToken
+}
+
+let refreshTokenPromise: Promise<any | null> | null = null
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
@@ -80,8 +91,55 @@ export class ApiClient {
     const normalizedPath = path.startsWith('/') ? path.slice(1) : path
     const url = `${normalizedBase}${normalizedPath}`
 
-    const response = await fetch(url, init)
-    const payload = (await response.json()) as ApiResponse<TData>
+    let response = await fetch(url, init)
+    let payload = (await response.json()) as ApiResponse<TData>
+
+    // Auto-refresh token on 401 unauthorized
+    if (response.status === 401 && !path.includes('/auth/refresh')) {
+      const activeRefreshToken = getRefreshToken()
+      if (activeRefreshToken) {
+        try {
+          if (!refreshTokenPromise) {
+            refreshTokenPromise = (async () => {
+              const refreshRes = await fetch(`${normalizedBase}auth/refresh`, {
+                method: 'POST',
+                headers: {
+                  Accept: 'application/json',
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ refreshToken: activeRefreshToken }),
+              })
+              if (refreshRes.ok) {
+                const refreshPayload = await refreshRes.json()
+                if (refreshPayload.success && refreshPayload.data) {
+                  const data = refreshPayload.data
+                  setAuthToken(data.accessToken)
+                  setRefreshToken(data.refreshToken)
+                  return data
+                }
+              }
+              // Clear session if refresh failed
+              setAuthToken(null)
+              setRefreshToken(null)
+              return null
+            })()
+          }
+
+          const newTokens = await refreshTokenPromise
+          refreshTokenPromise = null
+
+          if (newTokens && newTokens.accessToken) {
+            const newHeaders = new Headers(init.headers)
+            newHeaders.set('Authorization', `Bearer ${newTokens.accessToken}`)
+            init.headers = newHeaders
+            response = await fetch(url, init)
+            payload = (await response.json()) as ApiResponse<TData>
+          }
+        } catch (err) {
+          refreshTokenPromise = null
+        }
+      }
+    }
 
     if (!response.ok || !payload.success) {
       throw new ApiClientError(

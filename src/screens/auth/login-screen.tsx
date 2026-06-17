@@ -7,12 +7,17 @@ import { TextField } from '@/shared/ui/text-field'
 import { Notice } from '@/shared/ui/notice'
 import { validateLogin } from '@/domain/validation'
 import { useApp } from '@/hooks/use-app'
-import { apiClient, setAuthToken } from '@/shared/api/api-client'
+import {
+  apiClient,
+  setAuthToken,
+  setRefreshToken,
+} from '@/shared/api/api-client'
 
 type LoginMode = 'password' | 'otp'
 
 interface LoginResponse {
   accessToken: string
+  refreshToken: string
   user: {
     name?: string
     email: string
@@ -61,6 +66,7 @@ export function LoginScreen(): React.ReactElement {
         }
 
         setAuthToken(response.accessToken)
+        setRefreshToken(response.refreshToken)
         signIn({
           fullName: response.user.name || 'Thành viên TH',
           email: response.user.email,
@@ -116,6 +122,7 @@ export function LoginScreen(): React.ReactElement {
           }
 
           setAuthToken(response.accessToken)
+          setRefreshToken(response.refreshToken)
           signIn({
             fullName: response.user.name || 'Thành viên TH',
             email: response.user.email,

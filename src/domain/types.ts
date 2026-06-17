@@ -39,6 +39,16 @@ export interface PropertyDetail extends PropertySummary {
   gallery: string[]
   images360?: string[]
   projectId?: string
+  buildingId?: string
+  buildingName?: string
+  landlord?: {
+    id: string
+    fullName: string
+    email: string
+    phone: string
+    avatar: string
+    kycStatus: string
+  } | null
 }
 
 export interface PropertyFilters {
@@ -140,4 +150,19 @@ export interface UserProfile {
   email: string
   phone: string
   kycStatus: 'not-started' | 'pending' | 'verified'
+}
+
+export interface BuildingDetail {
+  id: string
+  name: string
+  projectId: string | null
+  projectName: string | null
+  description?: string
+  floorsCount?: number
+  location?: string
+  city?: string
+  district?: string
+  amenities: string[]
+  images: string[]
+  images360: string[]
 }
