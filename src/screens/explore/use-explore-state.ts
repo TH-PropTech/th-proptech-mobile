@@ -6,6 +6,7 @@ import type {
   PropertyDetail,
   ProjectDetail,
   PropertyFilters,
+  BuildingDetail,
 } from '@/domain/types'
 
 export interface UseExploreStateResult {
@@ -52,11 +53,20 @@ export interface UseExploreStateResult {
   resetFilters: () => void
   handleProjectPress: (project: ProjectDetail) => void
   handleOpenMap: (address: string) => void
+  selectedProjectId: string | null
+  setSelectedProjectId: React.Dispatch<React.SetStateAction<string | null>>
+  selectedBuildingId: string | null
+  setSelectedBuildingId: React.Dispatch<React.SetStateAction<string | null>>
+  buildings: BuildingDetail[]
+  isLoadingBuildings: boolean
 }
 
 export function useExploreState(): UseExploreStateResult {
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
   const [allProjects, setAllProjects] = useState<ProjectDetail[]>([])
+  const [selectedBuildingId, setSelectedBuildingId] = useState<string | null>(
+    null
+  )
 
   const [filtered, setFiltered] = useState<PropertyDetail[]>([])
   const [filteredProjects, setFilteredProjects] = useState<ProjectDetail[]>([])
@@ -117,6 +127,39 @@ export function useExploreState(): UseExploreStateResult {
     })
   }, [])
 
+  // ── Drill-down State for Projects / Buildings ──
+  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
+    null
+  )
+  const [buildings, setBuildings] = useState<BuildingDetail[]>([])
+  const [isLoadingBuildings, setIsLoadingBuildings] = useState(false)
+
+  useEffect(() => {
+    if (!selectedProjectId) {
+      setBuildings([])
+      return
+    }
+    let active = true
+    setIsLoadingBuildings(true)
+    mobileRepository
+      .listBuildings(selectedProjectId)
+      .then(data => {
+        if (active && data) {
+          setBuildings(data)
+        }
+      })
+      .catch(err => {
+        // eslint-disable-next-line no-console
+        console.warn('Failed to fetch buildings on mobile:', err)
+      })
+      .finally(() => {
+        if (active) setIsLoadingBuildings(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [selectedProjectId])
+
   // Apply filtering
   useEffect(() => {
     // 1. Filter Properties
@@ -127,7 +170,10 @@ export function useExploreState(): UseExploreStateResult {
       bedrooms: selectedBeds,
       onlyAvailable,
     }
-    const result = filterProperties(allProperties, filters) as PropertyDetail[]
+    let result = filterProperties(allProperties, filters) as PropertyDetail[]
+    if (selectedBuildingId) {
+      result = result.filter(prop => prop.buildingId === selectedBuildingId)
+    }
     setFiltered(result)
 
     // 2. Filter Projects
@@ -167,6 +213,7 @@ export function useExploreState(): UseExploreStateResult {
     maxPrice,
     selectedBeds,
     onlyAvailable,
+    selectedBuildingId,
   ])
 
   const resetFilters = useCallback((): void => {
@@ -175,20 +222,12 @@ export function useExploreState(): UseExploreStateResult {
     setMaxPrice(undefined)
     setSelectedBeds(undefined)
     setOnlyAvailable(true)
+    setSelectedProjectId(null)
+    setSelectedBuildingId(null)
   }, [])
 
   const handleProjectPress = useCallback((project: ProjectDetail): void => {
-    Alert.alert(
-      project.title,
-      `Chủ đầu tư: ${project.developer}\n` +
-        `Vị trí: ${project.location}\n` +
-        `Quy mô: ${project.scale}\n` +
-        `Mức giá: ${project.priceRange}\n` +
-        `Trạng thái: ${project.status}\n\n` +
-        `Mô tả: ${project.description}\n\n` +
-        `Tiện ích nổi bật:\n${project.amenities.map(a => `• ${a}`).join('\n')}`,
-      [{ text: 'Đóng', style: 'cancel' }]
-    )
+    setSelectedProjectId(project.id)
   }, [])
 
   const handleOpenMap = useCallback((address: string): void => {
@@ -242,5 +281,11 @@ export function useExploreState(): UseExploreStateResult {
     resetFilters,
     handleProjectPress,
     handleOpenMap,
+    selectedProjectId,
+    setSelectedProjectId,
+    selectedBuildingId,
+    setSelectedBuildingId,
+    buildings,
+    isLoadingBuildings,
   }
 }

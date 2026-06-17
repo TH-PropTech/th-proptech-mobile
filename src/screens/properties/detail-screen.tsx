@@ -6,8 +6,6 @@ import {
   View,
   Pressable,
   FlatList,
-  Modal,
-  TextInput,
   Linking,
   Platform,
 } from 'react-native'
@@ -22,6 +20,8 @@ import type { PropertyDetail, AmenityKey } from '@/domain/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
 import { PropertyAnalytics } from './property-analytics'
+import { LandlordChatModal } from './components/landlord-chat-modal'
+import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
 
 interface DetailScreenProps {
   id: string
@@ -102,11 +102,12 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
     setChatMessages(prev => [...prev, { sender: 'user', text: trimmed }])
     setInputText('')
     setTimeout(() => {
+      const landlordName = property?.landlord?.fullName || 'Chủ nhà'
       setChatMessages(prev => [
         ...prev,
         {
           sender: 'landlord',
-          text: 'Chào bạn, cảm ơn bạn đã quan tâm đến căn hộ này. Mình sẵn sàng hỗ trợ bạn đi xem nhà trực tiếp nhé.',
+          text: `Chào bạn, mình là ${landlordName}. Cảm ơn bạn đã quan tâm đến căn hộ này. Mình sẵn sàng hỗ trợ bạn đi xem nhà trực tiếp nhé.`,
         },
       ])
     }, 1000)
@@ -371,6 +372,59 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           {/* Property Analytics & Data Visualizations */}
           <PropertyAnalytics property={property} />
 
+          {/* Landlord Info Section */}
+          {property.landlord && (
+            <View className="gap-3">
+              <Text className="font-display font-bold text-base text-fg">
+                Thông tin chủ nhà
+              </Text>
+              <View className="bg-surface border border-border rounded-2xl p-4 gap-4">
+                <View className="flex-row items-center gap-4">
+                  <Image
+                    source={{
+                      uri:
+                        property.landlord.avatar ||
+                        'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e',
+                    }}
+                    className="w-12 h-12 rounded-full border border-primary/20"
+                  />
+                  <View className="flex-1 justify-center">
+                    <View className="flex-row items-center gap-1.5 flex-wrap">
+                      <Text className="font-display font-bold text-sm text-fg">
+                        {property.landlord.fullName}
+                      </Text>
+                      {property.landlord.kycStatus === 'verified' && (
+                        <View className="flex-row items-center gap-1 bg-green-500/10 rounded-full px-2 py-0.5 border border-green-500/15">
+                          <Text className="font-semibold text-[8px] text-green-600">
+                            ĐÃ KYC
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text className="font-body text-xs text-muted">
+                      Chủ sở hữu căn hộ
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="border-t border-border/40 pt-3 gap-2">
+                  <View className="flex-row items-center gap-2">
+                    <Ionicons name="call-outline" size={14} color="#C65A3A" />
+                    <Text className="font-mono text-xs text-fg">
+                      {property.landlord.phone}
+                    </Text>
+                  </View>
+                  <View className="flex-row items-center gap-2">
+                    <Ionicons name="mail-outline" size={14} color="#C65A3A" />
+                    <Text className="font-body text-xs text-fg">
+                      {property.landlord.email}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
+
           {/* Reviews Section */}
           <View className="gap-3">
             <View className="flex-row items-center justify-between">
@@ -464,159 +518,26 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           Đặt lịch xem nhà
         </Button>
       </View>
-
       {/* Landlord Chat Modal */}
-      <Modal visible={showChat} animationType="slide" transparent={true}>
-        <View className="flex-1 bg-black/60 justify-end">
-          <View className="bg-surface rounded-t-3xl h-[60%] flex-col">
-            {/* Header */}
-            <View className="bg-primary px-5 py-4 flex-row justify-between items-center rounded-t-3xl">
-              <View>
-                <Text className="font-display font-bold text-sm text-white">
-                  Chủ nhà (Nguyễn Văn A)
-                </Text>
-                <Text className="font-body text-[10px] text-white/80">
-                  Phản hồi trong vài phút
-                </Text>
-              </View>
-              <Pressable
-                onPress={() => setShowChat(false)}
-                className="h-8 w-8 items-center justify-center rounded-full bg-white/20"
-              >
-                <Ionicons name="close" size={18} color="#FFFFFF" />
-              </Pressable>
-            </View>
-
-            {/* Messages */}
-            <ScrollView
-              className="flex-1 bg-surface-muted/30 p-4"
-              contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
-            >
-              {chatMessages.length === 0 ? (
-                <Text className="text-[10px] text-muted text-center py-12">
-                  Bắt đầu cuộc trò chuyện với chủ nhà căn hộ.
-                </Text>
-              ) : (
-                chatMessages.map((msg, idx) => (
-                  <View
-                    key={idx}
-                    className={`flex-row ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <View
-                      className={`max-w-[80%] rounded-2xl p-3 ${msg.sender === 'user' ? 'bg-primary rounded-br-none' : 'bg-surface border border-border rounded-bl-none'}`}
-                    >
-                      <Text
-                        className={`font-body text-xs ${msg.sender === 'user' ? 'text-white' : 'text-fg'}`}
-                      >
-                        {msg.text}
-                      </Text>
-                    </View>
-                  </View>
-                ))
-              )}
-            </ScrollView>
-
-            {/* Input Form */}
-            <View className="border-t border-border p-3 flex-row gap-2 items-center bg-surface">
-              <TextInput
-                placeholder="Nhập tin nhắn..."
-                value={inputText}
-                onChangeText={setInputText}
-                className="flex-1 bg-surface-muted/50 border border-border rounded-xl px-4 py-2 text-xs text-fg"
-              />
-              <Pressable
-                onPress={handleSendMessage}
-                className="bg-primary rounded-xl px-4 py-2.5 active:scale-95"
-              >
-                <Text className="font-display font-bold text-xs text-white">
-                  Gửi
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <LandlordChatModal
+        visible={showChat}
+        onClose={() => setShowChat(false)}
+        chatMessages={chatMessages}
+        inputText={inputText}
+        setInputText={setInputText}
+        onSendMessage={handleSendMessage}
+        landlord={property.landlord}
+      />
 
       {/* Lightbox Fullscreen Modal */}
-      <Modal
+      <GalleryLightboxModal
         visible={isLightboxVisible}
-        transparent={true}
-        animationType="fade"
-      >
-        <View className="flex-1 bg-black justify-between py-12">
-          <View className="px-5 flex-row justify-between items-center mt-4">
-            <Text className="text-white font-semibold text-xs bg-white/10 px-3 py-1.5 rounded-full">
-              {LABELS[lightboxIndex] || 'Hình ảnh'} ({lightboxIndex + 1} /{' '}
-              {property.gallery.length})
-            </Text>
-            <Pressable
-              onPress={() => setIsLightboxVisible(false)}
-              className="h-9 w-9 items-center justify-center rounded-full bg-white/20 active:scale-95"
-            >
-              <Ionicons name="close" size={20} color="#FFFFFF" />
-            </Pressable>
-          </View>
-
-          {/* Main Image View */}
-          <View className="flex-1 justify-center items-center relative">
-            <Image
-              source={{ uri: property.gallery[lightboxIndex] }}
-              className="w-screen h-[450px]"
-              resizeMode="contain"
-            />
-            {/* Prev/Next arrows overlay */}
-            <View className="absolute left-4 right-4 flex-row justify-between w-[92%] z-30">
-              <Pressable
-                onPress={() =>
-                  setLightboxIndex(
-                    prev =>
-                      (prev - 1 + property.gallery.length) %
-                      property.gallery.length
-                  )
-                }
-                className="h-12 w-12 items-center justify-center rounded-full bg-black/45 active:scale-90"
-              >
-                <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
-              </Pressable>
-              <Pressable
-                onPress={() =>
-                  setLightboxIndex(prev => (prev + 1) % property.gallery.length)
-                }
-                className="h-12 w-12 items-center justify-center rounded-full bg-black/45 active:scale-90"
-              >
-                <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
-              </Pressable>
-            </View>
-          </View>
-
-          {/* Thumbnails */}
-          <View className="h-16 justify-center items-center">
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
-            >
-              {property.gallery.map((url, idx) => (
-                <Pressable
-                  key={idx}
-                  onPress={() => setLightboxIndex(idx)}
-                  className={`w-14 h-10 rounded-lg overflow-hidden border-2 ${
-                    lightboxIndex === idx
-                      ? 'border-primary'
-                      : 'border-transparent opacity-60'
-                  }`}
-                >
-                  <Image
-                    source={{ uri: url }}
-                    className="w-full h-full"
-                    resizeMode="cover"
-                  />
-                </Pressable>
-              ))}
-            </ScrollView>
-          </View>
-        </View>
-      </Modal>
+        onClose={() => setIsLightboxVisible(false)}
+        gallery={property.gallery}
+        lightboxIndex={lightboxIndex}
+        setLightboxIndex={setLightboxIndex}
+        labels={LABELS}
+      />
     </Screen>
   )
 }
