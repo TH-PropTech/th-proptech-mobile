@@ -13,9 +13,9 @@ import {
   setRefreshToken,
 } from '@/shared/api/api-client'
 
-type LoginMode = 'password' | 'otp'
+type LoginMode = 'password' | 'otp' | 'two-factor'
 
-interface LoginResponse {
+interface LoginSuccessResponse {
   accessToken: string
   refreshToken: string
   user: {
@@ -27,15 +27,27 @@ interface LoginResponse {
   }
 }
 
+interface Login2faResponse {
+  is2faRequired: true
+  twoFactorTempToken: string
+  user: {
+    _id: string
+    email: string
+  }
+}
+
+type LoginResult = LoginSuccessResponse | Login2faResponse
+
 export function LoginScreen(): React.ReactElement {
   const { signIn } = useApp()
   const [mode, setMode] = useState<LoginMode>('password')
-  const [email, setEmail] = useState('minhanh@example.com')
-  const [password, setPassword] = useState('password123')
-  const [otp, setOtp] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [twoFactorTempToken, setTwoFactorTempToken] = useState('')
+  const [twoFactorCode, setTwoFactorCode] = useState('')
 
   const handleLogin = async (): Promise<void> => {
     setErrors({})
@@ -48,18 +60,101 @@ export function LoginScreen(): React.ReactElement {
 
       setLoading(true)
       try {
-        const response = await apiClient.post<LoginResponse>('/auth/login', {
+        const response = await apiClient.post<LoginResult>('/auth/login', {
           emailOrPhone: email,
           password,
         })
 
+        if ('is2faRequired' in response && response.is2faRequired) {
+          setTwoFactorTempToken(response.twoFactorTempToken)
+          setMode('two-factor')
+          setTwoFactorCode('')
+          setLoading(false)
+          return
+        }
+
+        const successResp = response as LoginSuccessResponse
+
         // Chỉ cho phép đăng nhập vai trò khách thuê hoặc chủ nhà trên thiết bị di động
+        const isUserRole =
+          successResp.user.roles?.includes('tenant') ||
+          successResp.user.roles?.includes('landlord')
+        if (successResp.user.roles && !isUserRole) {
+          setErrors({
+            email:
+              'Tài khoản nhân viên/admin không được phép đăng nhập trên di động.',
+          })
+          return
+        }
+
+        setAuthToken(successResp.accessToken)
+        setRefreshToken(successResp.refreshToken)
+        signIn({
+          fullName: successResp.user.name || 'Thành viên TH',
+          email: successResp.user.email,
+          phone: successResp.user.phone || '',
+          kycStatus: successResp.user.kycStatus || 'not-started',
+        })
+        router.replace('/(tabs)')
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.'
+        setErrors({ email: msg })
+      } finally {
+        setLoading(false)
+      }
+    } else if (mode === 'otp') {
+      if (!email) {
+        setErrors({ email: 'Vui lòng nhập email.' })
+        return
+      }
+
+      setLoading(true)
+      try {
+        const response = await apiClient.post<LoginResult>(
+          '/auth/login-otp/request',
+          {
+            email,
+          }
+        )
+
+        if ('is2faRequired' in response && response.is2faRequired) {
+          setTwoFactorTempToken(response.twoFactorTempToken)
+          setMode('two-factor')
+          setTwoFactorCode('')
+          setLoading(false)
+          return
+        }
+      } catch (err: unknown) {
+        const msg =
+          err instanceof Error ? err.message : 'Yêu cầu đăng nhập thất bại.'
+        setErrors({ email: msg })
+      } finally {
+        setLoading(false)
+      }
+    } else if (mode === 'two-factor') {
+      if (!twoFactorCode) {
+        setErrors({
+          twoFactorCode: 'Vui lòng nhập mã OTP 2FA hoặc mã dự phòng.',
+        })
+        return
+      }
+
+      setLoading(true)
+      try {
+        const response = await apiClient.post<LoginSuccessResponse>(
+          '/auth/2fa/authenticate',
+          {
+            twoFactorTempToken,
+            code: twoFactorCode,
+          }
+        )
+
         const isUserRole =
           response.user.roles?.includes('tenant') ||
           response.user.roles?.includes('landlord')
         if (response.user.roles && !isUserRole) {
           setErrors({
-            email:
+            twoFactorCode:
               'Tài khoản nhân viên/admin không được phép đăng nhập trên di động.',
           })
           return
@@ -75,68 +170,11 @@ export function LoginScreen(): React.ReactElement {
         })
         router.replace('/(tabs)')
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.'
-        setErrors({ email: msg })
+        const msg =
+          err instanceof Error ? err.message : 'Xác thực 2FA thất bại.'
+        setErrors({ twoFactorCode: msg })
       } finally {
         setLoading(false)
-      }
-    } else {
-      if (!email) {
-        setErrors({ email: 'Vui lòng nhập email.' })
-        return
-      }
-
-      if (!otp) {
-        // Step 1: Request OTP
-        setLoading(true)
-        try {
-          await apiClient.post('/auth/login-otp/request', { email })
-          setMessage('Mã OTP đăng nhập đã được gửi tới email của bạn.')
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : 'Gửi OTP thất bại.'
-          setErrors({ email: msg })
-        } finally {
-          setLoading(false)
-        }
-      } else {
-        // Step 2: Verify OTP
-        setLoading(true)
-        try {
-          const response = await apiClient.post<LoginResponse>(
-            '/auth/login-otp/verify',
-            {
-              email,
-              otp,
-            }
-          )
-
-          // Chỉ cho phép đăng nhập vai trò khách thuê hoặc chủ nhà trên thiết bị di động
-          const isUserRole =
-            response.user.roles?.includes('tenant') ||
-            response.user.roles?.includes('landlord')
-          if (response.user.roles && !isUserRole) {
-            setErrors({
-              otp: 'Tài khoản nhân viên/admin không được phép đăng nhập trên di động.',
-            })
-            return
-          }
-
-          setAuthToken(response.accessToken)
-          setRefreshToken(response.refreshToken)
-          signIn({
-            fullName: response.user.name || 'Thành viên TH',
-            email: response.user.email,
-            phone: response.user.phone || '',
-            kycStatus: response.user.kycStatus || 'not-started',
-          })
-          router.replace('/(tabs)')
-        } catch (err: unknown) {
-          const msg =
-            err instanceof Error ? err.message : 'Mã OTP không chính xác.'
-          setErrors({ otp: msg })
-        } finally {
-          setLoading(false)
-        }
       }
     }
   }
@@ -177,6 +215,23 @@ export function LoginScreen(): React.ReactElement {
               </Text>
             </Pressable>
           </>
+        ) : mode === 'two-factor' ? (
+          <>
+            <Text className="font-semibold text-xs text-muted mb-2 text-center leading-5">
+              Tài khoản của bạn đã được bật 2FA. Vui lòng nhập mã 6 số từ Google
+              Authenticator hoặc mã dự phòng để tiếp tục.
+            </Text>
+            <TextField
+              label="Mã OTP 2FA hoặc Mã dự phòng"
+              value={twoFactorCode}
+              onChangeText={setTwoFactorCode}
+              keyboardType="default"
+              autoCapitalize="none"
+              maxLength={9}
+              error={errors.twoFactorCode}
+              hint="Nhập mã OTP 6 số hoặc mã dự phòng 8 số dạng xxxx-xxxx"
+            />
+          </>
         ) : (
           <>
             <TextField
@@ -185,36 +240,42 @@ export function LoginScreen(): React.ReactElement {
               onChangeText={setEmail}
               keyboardType="email-address"
               autoCapitalize="none"
-            />
-            <TextField
-              label="Mã OTP"
-              value={otp}
-              onChangeText={setOtp}
-              keyboardType="number-pad"
-              maxLength={6}
-              hint="Nhập mã OTP gồm 6 chữ số gửi về email."
-              error={errors.otp}
+              error={errors.email}
+              hint="Nhập email của tài khoản đã bật 2FA để tiến hành đăng nhập trực tiếp"
             />
           </>
         )}
         <Button size="lg" loading={loading} onPress={handleLogin}>
           {mode === 'password'
             ? 'Đăng nhập'
-            : otp
-              ? 'Xác thực OTP'
-              : 'Gửi mã OTP'}
+            : mode === 'two-factor'
+              ? 'Xác thực 2FA'
+              : 'Tiếp tục'}
         </Button>
-        <Button
-          variant="secondary"
-          onPress={() => {
-            setMode(current => (current === 'password' ? 'otp' : 'password'))
-            setErrors({})
-            setMessage('')
-            setOtp('')
-          }}
-        >
-          {mode === 'password' ? 'Đăng nhập không mật khẩu' : 'Dùng mật khẩu'}
-        </Button>
+        {mode !== 'two-factor' ? (
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setMode(current => (current === 'password' ? 'otp' : 'password'))
+              setErrors({})
+              setMessage('')
+            }}
+          >
+            {mode === 'password' ? 'Đăng nhập không mật khẩu' : 'Dùng mật khẩu'}
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            onPress={() => {
+              setMode('password')
+              setErrors({})
+              setMessage('')
+              setTwoFactorCode('')
+            }}
+          >
+            Quay lại nhập mật khẩu
+          </Button>
+        )}
         <View className="flex-row items-center justify-center gap-1">
           <Text className="font-body text-sm text-muted">
             Chưa có tài khoản?

@@ -16,8 +16,11 @@ import { Button } from '@/shared/ui/button'
 import { KYCSuccessView } from './components/kyc-success-view'
 import { KYCFormResults } from './components/kyc-form-results'
 
+// Dùng 10.0.2.2 cho Android Emulator và localhost cho iOS Simulator.
+// Nếu chạy trên thiết bị thật, hãy đổi thành IP máy tính của bạn (Ví dụ: 'http://192.168.110.95')
 const API_HOST =
-  Platform.OS === 'android' ? 'http://10.0.2.2' : 'http://localhost'
+  process.env.EXPO_PUBLIC_API_HOST ||
+  (Platform.OS === 'android' ? 'http://10.0.2.2' : 'http://localhost')
 
 interface RecommendationItem {
   id: number
@@ -73,7 +76,7 @@ export function KYCScreen(): React.ReactElement {
     Record<number, 'like' | 'dislike'>
   >({})
 
-  const formatCurrency = (valStr: string) => {
+  const formatCurrency = (valStr: string): string => {
     const val = parseInt(valStr) || 0
     return new Intl.NumberFormat('vi-VN', {
       style: 'currency',
@@ -83,7 +86,7 @@ export function KYCScreen(): React.ReactElement {
       .replace('₫', 'đ')
   }
 
-  const simulateCapture = (card: 1 | 2) => {
+  const simulateCapture = (card: 1 | 2): void => {
     // Simulated capture base64
     const mockUri =
       'https://viscomsolution.com/wp-content/uploads/2020/07/facemon2.jpg'
@@ -130,6 +133,7 @@ export function KYCScreen(): React.ReactElement {
         })
       } else throw new Error('Invalid')
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.error('Mobile fallback to mock OCR due to error:', err)
       setForm({
         fullName: 'NGUYỄN VĂN A',
