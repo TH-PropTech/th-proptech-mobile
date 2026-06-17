@@ -20,7 +20,7 @@ import { useProfileState } from './use-profile-state'
 import { Ionicons as _Ionicons } from '@expo/vector-icons'
 
 export function ProfileScreen(): React.ReactElement {
-  const { signOut } = useApp()
+  const { signOut, user } = useApp()
   const state = useProfileState()
 
   const handleSignOut = (): void => {
@@ -69,6 +69,8 @@ export function ProfileScreen(): React.ReactElement {
           walletAddress={state.walletAddress}
           usdtBalance={state.usdtBalance}
           handleConnectWallet={state.handleConnectWallet}
+          userName={user.fullName}
+          userEmail={user.email}
         />
 
         {/* Property Selector for Landlord */}

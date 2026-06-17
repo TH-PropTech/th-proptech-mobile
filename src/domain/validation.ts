@@ -7,7 +7,6 @@ export interface RegistrationInput {
   fullName: string
   phone: string
   email: string
-  citizenId: string
   password: string
   confirmPassword: string
   acceptedTerms: boolean
@@ -24,7 +23,6 @@ type ValidationErrors<T> = Partial<Record<keyof T, string>>
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const phonePattern = /^(?:\+84|0)\d{9,10}$/
-const citizenIdPattern = /^\d{9}(\d{3})?$/
 
 export function validateLogin(input: LoginInput): ValidationErrors<LoginInput> {
   const errors: ValidationErrors<LoginInput> = {}
@@ -52,9 +50,6 @@ export function validateRegistration(
   }
   if (!emailPattern.test(input.email.trim())) {
     errors.email = 'Email chưa đúng định dạng.'
-  }
-  if (!citizenIdPattern.test(input.citizenId.trim())) {
-    errors.citizenId = 'CCCD cần có 9 hoặc 12 chữ số.'
   }
   if (input.password.length < 8) {
     errors.password = 'Mật khẩu cần ít nhất 8 ký tự.'

@@ -39,6 +39,13 @@ const amenityLabels: Record<
   pets: { label: 'Thú cưng', icon: 'paw-outline' },
   park: { label: 'Công viên', icon: 'leaf-outline' },
 }
+const LABELS = [
+  'Phòng khách',
+  'Phòng ngủ',
+  'Phòng vệ sinh',
+  'Phòng bếp',
+  'Ban công',
+]
 
 export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
@@ -47,6 +54,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
     undefined
   )
   const [loading, setLoading] = useState(true)
+
+  // Carousel & Lightbox states
+  const [activeImageIndex, setActiveImageIndex] = useState(0)
+  const [isLightboxVisible, setIsLightboxVisible] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState(0)
 
   // Direct landlord chat states
   const [showChat, setShowChat] = useState(false)
@@ -74,15 +86,14 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       android: `geo:0,0?q=${query}`,
       default: `https://www.google.com/maps/search/?api=1&query=${query}`,
     })
-
-    void Linking.canOpenURL(url).then(supported => {
-      if (supported) {
-        void Linking.openURL(url)
-      } else {
-        const webUrl = `https://www.google.com/maps/search/?api=1&query=${query}`
-        void Linking.openURL(webUrl)
-      }
-    })
+    void Linking.canOpenURL(url).then(
+      supp =>
+        void Linking.openURL(
+          supp
+            ? url
+            : `https://www.google.com/maps/search/?api=1&query=${query}`
+        )
+    )
   }
 
   const handleSendMessage = (): void => {
@@ -90,8 +101,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
     if (!trimmed) return
     setChatMessages(prev => [...prev, { sender: 'user', text: trimmed }])
     setInputText('')
-
-    // Landlord simulated auto response after 1s
     setTimeout(() => {
       setChatMessages(prev => [
         ...prev,
@@ -138,7 +147,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         >
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
-
         <Pressable
           onPress={() => toggleFavorite(property.id)}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
@@ -157,20 +165,48 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         className="flex-1 bg-transparent"
       >
         {/* Gallery Carousel */}
-        <FlatList
-          horizontal
-          pagingEnabled
-          showsHorizontalScrollIndicator={false}
-          data={property.gallery}
-          keyExtractor={(url, index) => `${url}-${index}`}
-          renderItem={({ item }) => (
-            <Image
-              source={{ uri: item }}
-              className="h-72 w-screen bg-surface-muted"
-              resizeMode="cover"
-            />
-          )}
-        />
+        <View className="relative">
+          <FlatList
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            data={property.gallery}
+            keyExtractor={(url, index) => `${url}-${index}`}
+            onMomentumScrollEnd={event => {
+              const slideWidth = event.nativeEvent.layoutMeasurement.width
+              if (slideWidth > 0)
+                setActiveImageIndex(
+                  Math.round(event.nativeEvent.contentOffset.x / slideWidth)
+                )
+            }}
+            renderItem={({ item, index }) => (
+              <Pressable
+                onPress={() => {
+                  setLightboxIndex(index)
+                  setIsLightboxVisible(true)
+                }}
+              >
+                <Image
+                  source={{ uri: item }}
+                  className="h-72 w-screen bg-surface-muted"
+                  resizeMode="cover"
+                />
+              </Pressable>
+            )}
+          />
+          {/* Room Label Overlay */}
+          <View className="absolute bottom-4 left-5 bg-black/60 px-3 py-1.5 rounded-xl border border-white/10">
+            <Text className="text-white text-[10px] font-bold uppercase tracking-wider">
+              {LABELS[activeImageIndex] || 'Hình ảnh'}
+            </Text>
+          </View>
+          {/* Index Page Indicator */}
+          <View className="absolute bottom-4 right-5 bg-black/60 px-3 py-1.5 rounded-xl border border-white/10">
+            <Text className="text-white font-mono text-[10px] font-bold">
+              {activeImageIndex + 1} / {property.gallery.length}
+            </Text>
+          </View>
+        </View>
 
         {/* Content Box */}
         <View className="px-5 py-6 gap-6">
@@ -234,6 +270,41 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             </View>
           </View>
 
+          {/* 360 Tour Banner */}
+          {property.images360 && property.images360.length > 0 && (
+            <Pressable
+              onPress={() =>
+                router.push({
+                  pathname: '/properties/vr-tour',
+                  params: {
+                    images360: JSON.stringify(property.images360 || []),
+                    title: property.title,
+                  },
+                })
+              }
+              className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex-row items-center justify-between active:bg-primary/10 transition-all"
+            >
+              <View className="flex-1 gap-1">
+                <View className="flex-row items-center gap-1.5">
+                  <View className="bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
+                    <Text className="font-bold text-[9px] text-primary uppercase tracking-wider">
+                      Mới
+                    </Text>
+                  </View>
+                  <Text className="font-display font-bold text-sm text-fg">
+                    Xem VR Tour 360°
+                  </Text>
+                </View>
+                <Text className="font-body text-xs text-muted leading-4">
+                  Tham quan thực tế ảo toàn cảnh các phòng của căn hộ
+                </Text>
+              </View>
+              <View className="h-10 w-10 rounded-full bg-primary items-center justify-center shadow-lg shadow-primary/20">
+                <Ionicons name="compass-outline" size={20} color="#FFFFFF" />
+              </View>
+            </Pressable>
+          )}
+
           {/* Description */}
           <View className="gap-2.5">
             <Text className="font-display font-bold text-base text-fg">
@@ -260,9 +331,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               ].map((spec, index) => (
                 <View
                   key={index}
-                  className={`flex-row justify-between py-1.5 ${
-                    index > 0 ? 'border-t border-border/40' : ''
-                  }`}
+                  className={`flex-row justify-between py-1.5 ${index > 0 ? 'border-t border-border/40' : ''}`}
                 >
                   <Text className="font-body text-sm text-muted">
                     {spec.label}
@@ -313,36 +382,40 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               </Text>
             </View>
             <View className="bg-surface border border-border rounded-2xl p-4 gap-4">
-              <View className="border-b border-border/40 pb-3 gap-1">
-                <View className="flex-row justify-between items-center">
-                  <Text className="font-bold text-xs text-fg">
-                    Trần Minh H.
+              {[
+                {
+                  name: 'Trần Minh H.',
+                  date: '15/05/2026',
+                  stars: '5.0 sao',
+                  content:
+                    'Căn hộ rất sạch sẽ, đúng như hình ảnh thực tế trên app. Chủ nhà nhiệt tình hỗ trợ và ký kết hợp đồng rất nhanh chóng.',
+                },
+                {
+                  name: 'Nguyễn Quốc T.',
+                  date: '28/04/2026',
+                  stars: '4.5 sao',
+                  content:
+                    'Không gian yên tĩnh, dịch vụ quản lý tòa nhà tốt. Các hóa đơn thanh toán đều rõ ràng trên lịch sử blockchain.',
+                },
+              ].map((rev, idx) => (
+                <View
+                  key={idx}
+                  className={`${idx > 0 ? 'border-t border-border/40 pt-3' : ''} gap-1`}
+                >
+                  <View className="flex-row justify-between items-center">
+                    <Text className="font-bold text-xs text-fg">
+                      {rev.name}
+                    </Text>
+                    <Text className="text-[10px] text-muted">{rev.date}</Text>
+                  </View>
+                  <Text className="text-xs text-amber-500 font-bold">
+                    {rev.stars}
                   </Text>
-                  <Text className="text-[10px] text-muted">15/05/2026</Text>
-                </View>
-                <Text className="text-xs text-amber-500 font-bold">
-                  5.0 sao
-                </Text>
-                <Text className="text-xs text-muted leading-5">
-                  Căn hộ rất sạch sẽ, đúng như hình ảnh thực tế trên app. Chủ
-                  nhà nhiệt tình hỗ trợ và ký kết hợp đồng rất nhanh chóng.
-                </Text>
-              </View>
-              <View className="gap-1">
-                <View className="flex-row justify-between items-center">
-                  <Text className="font-bold text-xs text-fg">
-                    Nguyễn Quốc T.
+                  <Text className="text-xs text-muted leading-5">
+                    {rev.content}
                   </Text>
-                  <Text className="text-[10px] text-muted">28/04/2026</Text>
                 </View>
-                <Text className="text-xs text-amber-500 font-bold">
-                  4.5 sao
-                </Text>
-                <Text className="text-xs text-muted leading-5">
-                  Không gian yên tĩnh, dịch vụ quản lý tòa nhà tốt. Các hóa đơn
-                  thanh toán đều rõ ràng trên lịch sử blockchain.
-                </Text>
-              </View>
+              ))}
             </View>
           </View>
         </View>
@@ -430,16 +503,10 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                     className={`flex-row ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
                   >
                     <View
-                      className={`max-w-[80%] rounded-2xl p-3 ${
-                        msg.sender === 'user'
-                          ? 'bg-primary rounded-br-none'
-                          : 'bg-surface border border-border rounded-bl-none'
-                      }`}
+                      className={`max-w-[80%] rounded-2xl p-3 ${msg.sender === 'user' ? 'bg-primary rounded-br-none' : 'bg-surface border border-border rounded-bl-none'}`}
                     >
                       <Text
-                        className={`font-body text-xs ${
-                          msg.sender === 'user' ? 'text-white' : 'text-fg'
-                        }`}
+                        className={`font-body text-xs ${msg.sender === 'user' ? 'text-white' : 'text-fg'}`}
                       >
                         {msg.text}
                       </Text>
@@ -466,6 +533,87 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 </Text>
               </Pressable>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Lightbox Fullscreen Modal */}
+      <Modal
+        visible={isLightboxVisible}
+        transparent={true}
+        animationType="fade"
+      >
+        <View className="flex-1 bg-black justify-between py-12">
+          <View className="px-5 flex-row justify-between items-center mt-4">
+            <Text className="text-white font-semibold text-xs bg-white/10 px-3 py-1.5 rounded-full">
+              {LABELS[lightboxIndex] || 'Hình ảnh'} ({lightboxIndex + 1} /{' '}
+              {property.gallery.length})
+            </Text>
+            <Pressable
+              onPress={() => setIsLightboxVisible(false)}
+              className="h-9 w-9 items-center justify-center rounded-full bg-white/20 active:scale-95"
+            >
+              <Ionicons name="close" size={20} color="#FFFFFF" />
+            </Pressable>
+          </View>
+
+          {/* Main Image View */}
+          <View className="flex-1 justify-center items-center relative">
+            <Image
+              source={{ uri: property.gallery[lightboxIndex] }}
+              className="w-screen h-[450px]"
+              resizeMode="contain"
+            />
+            {/* Prev/Next arrows overlay */}
+            <View className="absolute left-4 right-4 flex-row justify-between w-[92%] z-30">
+              <Pressable
+                onPress={() =>
+                  setLightboxIndex(
+                    prev =>
+                      (prev - 1 + property.gallery.length) %
+                      property.gallery.length
+                  )
+                }
+                className="h-12 w-12 items-center justify-center rounded-full bg-black/45 active:scale-90"
+              >
+                <Ionicons name="chevron-back" size={24} color="#FFFFFF" />
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  setLightboxIndex(prev => (prev + 1) % property.gallery.length)
+                }
+                className="h-12 w-12 items-center justify-center rounded-full bg-black/45 active:scale-90"
+              >
+                <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
+              </Pressable>
+            </View>
+          </View>
+
+          {/* Thumbnails */}
+          <View className="h-16 justify-center items-center">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8, paddingHorizontal: 20 }}
+            >
+              {property.gallery.map((url, idx) => (
+                <Pressable
+                  key={idx}
+                  onPress={() => setLightboxIndex(idx)}
+                  className={`w-14 h-10 rounded-lg overflow-hidden border-2 ${
+                    lightboxIndex === idx
+                      ? 'border-primary'
+                      : 'border-transparent opacity-60'
+                  }`}
+                >
+                  <Image
+                    source={{ uri: url }}
+                    className="w-full h-full"
+                    resizeMode="cover"
+                  />
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         </View>
       </Modal>

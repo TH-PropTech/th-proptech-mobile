@@ -60,6 +60,32 @@ export function HomeScreen(): React.ReactElement {
         contentContainerStyle={{ paddingBottom: 40 }}
         className="flex-1 bg-transparent"
       >
+        {/* KYC Verification Alert Banner */}
+        {user && user.kycStatus !== 'verified' && (
+          <View className="mx-5 mt-3 bg-red-50 border border-red-200/50 rounded-2xl p-4 flex-row items-center justify-between shadow-sm">
+            <View className="flex-1 flex-row items-center gap-3">
+              <View className="h-8 w-8 bg-red-100/50 rounded-full items-center justify-center">
+                <Ionicons name="warning-outline" size={16} color="#C65A3A" />
+              </View>
+              <View className="flex-1">
+                <Text className="font-bold text-xs text-fg">
+                  Chưa xác thực danh tính CCCD
+                </Text>
+                <Text className="font-body text-[10px] text-muted mt-0.5">
+                  Vui lòng hoàn tất xác thực danh tính để mở khóa đầy đủ quyền
+                  lợi thuê nhà.
+                </Text>
+              </View>
+            </View>
+            <Pressable
+              onPress={() => router.push('/(tabs)/profile')}
+              className="bg-[#C65A3A] px-3 py-1.5 rounded-full active:opacity-80 shrink-0"
+            >
+              <Text className="font-bold text-[10px] text-white">Xác thực</Text>
+            </Pressable>
+          </View>
+        )}
+
         {/* Welcome Section - Premium Cream Banner */}
         <View className="mx-5 my-3 bg-surface rounded-3xl overflow-hidden shadow-sm border border-border">
           <View className="px-6 py-6 gap-4">
@@ -72,15 +98,27 @@ export function HomeScreen(): React.ReactElement {
                   {user.fullName}
                 </Text>
               </View>
-              <Pressable
-                onPress={() => router.push('/(tabs)/profile')}
-                className="flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
-              >
-                <Ionicons name="shield-checkmark" size={12} color="#4CAF50" />
-                <Text className="font-semibold text-[10px] uppercase text-success">
-                  Đã định danh KYC
-                </Text>
-              </Pressable>
+              {user.kycStatus === 'verified' ? (
+                <Pressable
+                  onPress={() => router.push('/(tabs)/profile')}
+                  className="flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
+                >
+                  <Ionicons name="shield-checkmark" size={12} color="#4CAF50" />
+                  <Text className="font-semibold text-[10px] uppercase text-success">
+                    Đã định danh KYC
+                  </Text>
+                </Pressable>
+              ) : (
+                <Pressable
+                  onPress={() => router.push('/(tabs)/profile')}
+                  className="flex-row items-center gap-1 bg-red-100/80 border border-red-200 rounded-full px-2.5 py-1"
+                >
+                  <Ionicons name="warning-outline" size={12} color="#C65A3A" />
+                  <Text className="font-semibold text-[10px] uppercase text-[#C65A3A]">
+                    Chưa KYC
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             <View className="gap-1 mt-2">

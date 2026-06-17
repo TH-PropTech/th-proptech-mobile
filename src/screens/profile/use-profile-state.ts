@@ -1,7 +1,14 @@
 import { useState, useMemo, useCallback } from 'react'
 import { Alert } from 'react-native'
 import { router } from 'expo-router'
-import { Property, BlockchainLog, RentalBill, MaintenanceTicket } from './types'
+import {
+  Property,
+  BlockchainLog,
+  RentalBill,
+  MaintenanceTicket,
+  ProfileTab,
+  UseProfileStateResult,
+} from './types'
 import { ActiveSession, NotificationChannels } from './tab-security'
 import { HandoverChecks } from './modal-handover'
 import {
@@ -12,78 +19,10 @@ import {
   INITIAL_ACTIVE_SESSIONS,
   INITIAL_NOTIF_CHANNELS,
 } from './mock-data'
-
-export type ProfileTab =
-  | 'progress'
-  | 'handbook'
-  | 'bills'
-  | 'maintenance'
-  | 'blockchain'
-  | 'security'
-
-export interface UseProfileStateResult {
-  role: 'tenant' | 'landlord'
-  activeTab: ProfileTab
-  setActiveTab: React.Dispatch<React.SetStateAction<ProfileTab>>
-  expandedLogId: string | null
-  setExpandedLogId: React.Dispatch<React.SetStateAction<string | null>>
-  walletConnected: boolean
-  walletAddress: string
-  usdtBalance: number
-  activePropertyId: string
-  showPropertyModal: boolean
-  setShowPropertyModal: React.Dispatch<React.SetStateAction<boolean>>
-  showContractModal: boolean
-  setShowContractModal: React.Dispatch<React.SetStateAction<boolean>>
-  contractViewOnly: boolean
-  showHandoverArchiveModal: boolean
-  setShowHandoverArchiveModal: React.Dispatch<React.SetStateAction<boolean>>
-  showHandoverModal: boolean
-  setShowHandoverModal: React.Dispatch<React.SetStateAction<boolean>>
-  isKycVerified: boolean
-  cccdUploaded: boolean
-  depositPaid: boolean
-  contractSigned: boolean
-  firstMonthPaid: boolean
-  handoverSigned: boolean
-  leaseTerminated: boolean
-  handoverChecks: HandoverChecks
-  setHandoverChecks: React.Dispatch<React.SetStateAction<HandoverChecks>>
-  maintenanceTickets: MaintenanceTicket[]
-  newTicketTitle: string
-  setNewTicketTitle: React.Dispatch<React.SetStateAction<string>>
-  newTicketDesc: string
-  setNewTicketDesc: React.Dispatch<React.SetStateAction<string>>
-  blockchainLogs: BlockchainLog[]
-  bills: RentalBill[]
-  hasPasskey: boolean
-  setHasPasskey: React.Dispatch<React.SetStateAction<boolean>>
-  activeSessions: ActiveSession[]
-  setActiveSessions: React.Dispatch<React.SetStateAction<ActiveSession[]>>
-  notifChannels: NotificationChannels
-  setNotifChannels: React.Dispatch<React.SetStateAction<NotificationChannels>>
-  properties: Property[]
-  activeProperty: Property
-  progressPercent: number
-  handleKycUpload: () => void
-  handleVerifyKyc: () => void
-  handleConnectWallet: () => void
-  handlePayDeposit: () => void
-  handleOpenContractModal: () => void
-  handleViewSignedContract: () => void
-  handleSignContract: () => void
-  handlePayRent: () => void
-  handleConfirmHandover: () => void
-  handleNewMaintenanceTicket: () => void
-  handleApproveTicket: (id: string) => void
-  handleTerminateLease: () => void
-  handlePropertyChange: (propertyId: string) => void
-  handleRoleChange: (newRole: 'tenant' | 'landlord') => void
-  handleSignOut: (signOutFn: () => void) => void
-  handleToggleLogExpand: (id: string) => void
-}
+import { useApp } from '@/hooks/use-app'
 
 export function useProfileState(): UseProfileStateResult {
+  const { user } = useApp()
   const [role, setRole] = useState<'tenant' | 'landlord'>('tenant')
   const [activeTab, setActiveTab] = useState<ProfileTab>('progress')
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
@@ -104,8 +43,10 @@ export function useProfileState(): UseProfileStateResult {
     useState(false)
   const [showHandoverModal, setShowHandoverModal] = useState(false)
 
-  // KYC & Journey States
-  const [isKycVerified, setIsKycVerified] = useState(false)
+  // KYC & Journey States — Khởi tạo isKycVerified dựa trên data thật từ login
+  const [isKycVerified, setIsKycVerified] = useState(
+    user.kycStatus === 'verified'
+  )
   const [cccdUploaded, setCccdUploaded] = useState(false)
   const [depositPaid, setDepositPaid] = useState(false)
   const [contractSigned, setContractSigned] = useState(false)

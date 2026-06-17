@@ -37,6 +37,7 @@ export interface PropertyDetail extends PropertySummary {
   water: string
   internet: string
   gallery: string[]
+  images360?: string[]
   projectId?: string
 }
 
@@ -138,6 +139,5 @@ export interface UserProfile {
   fullName: string
   email: string
   phone: string
-  citizenId: string
   kycStatus: 'not-started' | 'pending' | 'verified'
 }
