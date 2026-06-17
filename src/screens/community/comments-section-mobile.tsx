@@ -82,13 +82,13 @@ export function CommentsSectionMobile({
     return r.toLowerCase() === 'staff' || r.toLowerCase() === 'admin'
   }, [currentUser])
 
-  const handleDeleteComment = async (commentId: string) => {
+  const handleDeleteComment = async (commentId: string): Promise<void> => {
     Alert.alert('Xác nhận', 'Bạn có chắc chắn muốn gỡ bình luận này?', [
       { text: 'Hủy', style: 'cancel' },
       {
         text: 'Gỡ',
         style: 'destructive',
-        onPress: async () => {
+        onPress: async (): Promise<void> => {
           try {
             await apiClient.delete(`/community/comments/${commentId}`)
             setComments(prev =>
@@ -131,14 +131,14 @@ export function CommentsSectionMobile({
 
   useEffect(() => {
     let active = true
-    const fetchComments = async () => {
+    const fetchComments = async (): Promise<void> => {
       await Promise.resolve()
       if (active) {
         loadComments()
       }
     }
     fetchComments()
-    return () => {
+    return (): void => {
       active = false
     }
   }, [loadComments])

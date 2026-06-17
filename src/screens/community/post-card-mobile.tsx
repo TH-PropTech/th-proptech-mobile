@@ -93,7 +93,9 @@ export function PostCardMobile({
                     {
                       text: 'Gỡ',
                       style: 'destructive',
-                      onPress: () => onDeletePost?.(post.id),
+                      onPress: (): void => {
+                        onDeletePost?.(post.id)
+                      },
                     },
                   ]
                 )
