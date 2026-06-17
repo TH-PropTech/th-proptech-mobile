@@ -69,6 +69,7 @@ export const mobileRepository = {
   },
   listProjects: async (): Promise<ProjectDetail[]> => {
     try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = await apiClient.get<any[]>('/projects')
       if (data && Array.isArray(data) && data.length > 0) {
         return data.map(item => ({
@@ -100,6 +101,7 @@ export const mobileRepository = {
       const path = projectId
         ? `/buildings?projectId=${projectId}`
         : '/buildings'
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = await apiClient.get<any[]>(path)
       if (data && Array.isArray(data)) {
         return data.map(item => ({

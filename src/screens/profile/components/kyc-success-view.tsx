@@ -1,5 +1,4 @@
-import React from 'react'
-import { View, Text, Pressable, ScrollView } from 'react-native'
+import { View, Text, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 
@@ -61,11 +60,15 @@ export function KYCSuccessView({
         <View className="w-full border-t border-border pt-4 gap-2">
           <View className="flex-row justify-between">
             <Text className="font-body text-xs text-muted">Họ và tên:</Text>
-            <Text className="font-semibold text-xs text-fg">{form.fullName}</Text>
+            <Text className="font-semibold text-xs text-fg">
+              {form.fullName}
+            </Text>
           </View>
           <View className="flex-row justify-between">
             <Text className="font-body text-xs text-muted">Số CCCD:</Text>
-            <Text className="font-semibold text-xs text-fg">{form.cccdNumber}</Text>
+            <Text className="font-semibold text-xs text-fg">
+              {form.cccdNumber}
+            </Text>
           </View>
           <View className="flex-row justify-between">
             <Text className="font-body text-xs text-muted">Giới tính:</Text>
@@ -97,33 +100,49 @@ export function KYCSuccessView({
               }`}
             >
               {isTop1 && (
-                <Text className="text-[10px] font-bold text-primary mb-2">🏆 TOP 1 GỢI Ý</Text>
+                <Text className="text-[10px] font-bold text-primary mb-2">
+                  🏆 TOP 1 GỢI Ý
+                </Text>
               )}
 
               <View className="flex-row justify-between items-start">
                 <View className="flex-1">
-                  <Text className="font-display font-bold text-sm text-fg">{b.name}</Text>
-                  <Text className="font-body text-xs text-muted">{b.district}, TP.HCM</Text>
+                  <Text className="font-display font-bold text-sm text-fg">
+                    {b.name}
+                  </Text>
+                  <Text className="font-body text-xs text-muted">
+                    {b.district}, TP.HCM
+                  </Text>
                 </View>
                 <View className="items-end gap-1.5">
                   <View className="bg-primary-soft px-2 py-0.5 rounded-full border border-primary/20">
-                    <Text className="text-[10px] font-bold text-primary">{b.match_score}% Hợp</Text>
+                    <Text className="text-[10px] font-bold text-primary">
+                      {b.match_score}% Hợp
+                    </Text>
                   </View>
                   <View className="flex-row gap-1">
                     <Pressable
                       disabled={isLiked || isDisliked}
                       onPress={() => handleFeedback(b.id, 'like')}
                       className={`p-1 border rounded-lg ${
-                        isLiked ? 'bg-success-soft border-success' : 'border-border bg-white'
+                        isLiked
+                          ? 'bg-success-soft border-success'
+                          : 'border-border bg-white'
                       }`}
                     >
-                      <Ionicons name="thumbs-up" size={12} color={isLiked ? '#6B8E4E' : '#A49389'} />
+                      <Ionicons
+                        name="thumbs-up"
+                        size={12}
+                        color={isLiked ? '#6B8E4E' : '#A49389'}
+                      />
                     </Pressable>
                     <Pressable
                       disabled={isLiked || isDisliked}
                       onPress={() => handleFeedback(b.id, 'dislike')}
                       className={`p-1 border rounded-lg ${
-                        isDisliked ? 'bg-danger-soft border-danger' : 'border-border bg-white'
+                        isDisliked
+                          ? 'bg-danger-soft border-danger'
+                          : 'border-border bg-white'
                       }`}
                     >
                       <Ionicons
@@ -145,7 +164,9 @@ export function KYCSuccessView({
                 </View>
                 <View>
                   <Text className="text-[9px] text-muted">Thiết kế</Text>
-                  <Text className="text-xs font-semibold text-fg">{b.rooms} PN</Text>
+                  <Text className="text-xs font-semibold text-fg">
+                    {b.rooms} PN
+                  </Text>
                 </View>
                 <View>
                   <Text className="text-[9px] text-muted">Tiện ích</Text>
@@ -177,7 +198,9 @@ export function KYCSuccessView({
                   },
                 ].map(bar => (
                   <View key={bar.label} className="flex-row items-center gap-2">
-                    <Text className="text-[9px] text-muted w-14">{bar.label}</Text>
+                    <Text className="text-[9px] text-muted w-14">
+                      {bar.label}
+                    </Text>
                     <View className="flex-1 h-1.5 bg-border rounded-full overflow-hidden">
                       <View
                         className="h-full rounded-full"

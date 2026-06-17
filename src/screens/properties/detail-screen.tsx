@@ -6,8 +6,6 @@ import {
   View,
   Pressable,
   FlatList,
-  Modal,
-  TextInput,
   Linking,
   Platform,
 } from 'react-native'
