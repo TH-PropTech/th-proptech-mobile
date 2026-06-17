@@ -135,6 +135,9 @@ export function CommunityScreen(): React.ReactElement {
                 post={p}
                 onUpvote={state.handleUpvote}
                 onCommentAdded={state.handleCommentAdded}
+                onDeletePost={state.handleDeletePost}
+                onCommentRemoved={state.handleCommentRemoved}
+                currentUser={state.user}
               />
             ))
           )}

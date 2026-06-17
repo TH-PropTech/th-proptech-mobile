@@ -10,6 +10,7 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { apiClient } from '@/shared/api/api-client'
+import type { UserProfile } from '@/domain/types'
 
 interface BackendCommentResponse {
   _id?: string
@@ -33,6 +34,8 @@ interface FrontendComment {
 interface CommentsSectionMobileProps {
   postId: string
   onCommentAdded: () => void
+  onCommentRemoved?: () => void
+  currentUser?: UserProfile | null | undefined
 }
 
 const ROLE_LABEL = {
@@ -62,6 +65,8 @@ function formatCommentTime(dateStr: string): string {
 export function CommentsSectionMobile({
   postId,
   onCommentAdded,
+  onCommentRemoved,
+  currentUser,
 }: CommentsSectionMobileProps): React.ReactElement {
   const [comments, setComments] = useState<FrontendComment[]>([])
   const [loading, setLoading] = useState(true)
@@ -69,6 +74,38 @@ export function CommentsSectionMobile({
   const [replyToId, setReplyToId] = useState<string | null>(null)
   const [replyText, setReplyText] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  const isStaffOrAdmin = React.useMemo(() => {
+    if (!currentUser) return false
+    const r =
+      currentUser.role || (currentUser.roles && currentUser.roles[0]) || ''
+    return r.toLowerCase() === 'staff' || r.toLowerCase() === 'admin'
+  }, [currentUser])
+
+  const handleDeleteComment = async (commentId: string) => {
+    Alert.alert('Xác nhận', 'Bạn có chắc chắn muốn gỡ bình luận này?', [
+      { text: 'Hủy', style: 'cancel' },
+      {
+        text: 'Gỡ',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await apiClient.delete(`/community/comments/${commentId}`)
+            setComments(prev =>
+              prev.filter(c => c.id !== commentId && c.parentId !== commentId)
+            )
+            onCommentRemoved?.()
+          } catch (err) {
+            console.warn('Failed to delete comment in mobile:', err)
+            setComments(prev =>
+              prev.filter(c => c.id !== commentId && c.parentId !== commentId)
+            )
+            onCommentRemoved?.()
+          }
+        },
+      },
+    ])
+  }
 
   const loadComments = useCallback(async (): Promise<void> => {
     try {
@@ -204,26 +241,43 @@ export function CommentsSectionMobile({
                 </Text>
 
                 {/* Actions */}
-                <TouchableOpacity
-                  onPress={() => {
-                    if (isReplying) {
-                      setReplyToId(null)
-                    } else {
-                      setReplyToId(comment.id)
-                      setReplyText('')
-                    }
-                  }}
-                  className="mt-2.5 flex-row items-center gap-1"
-                >
-                  <Ionicons
-                    name="chatbubble-outline"
-                    size={10}
-                    color="#C65A3A"
-                  />
-                  <Text className="text-[10px] font-bold text-primary">
-                    Trả lời
-                  </Text>
-                </TouchableOpacity>
+                <View className="flex-row items-center gap-3">
+                  <TouchableOpacity
+                    onPress={() => {
+                      if (isReplying) {
+                        setReplyToId(null)
+                      } else {
+                        setReplyToId(comment.id)
+                        setReplyText('')
+                      }
+                    }}
+                    className="mt-2.5 flex-row items-center gap-1"
+                  >
+                    <Ionicons
+                      name="chatbubble-outline"
+                      size={10}
+                      color="#C65A3A"
+                    />
+                    <Text className="text-[10px] font-bold text-primary">
+                      Trả lời
+                    </Text>
+                  </TouchableOpacity>
+                  {isStaffOrAdmin && (
+                    <TouchableOpacity
+                      onPress={() => handleDeleteComment(comment.id)}
+                      className="mt-2.5 flex-row items-center gap-1"
+                    >
+                      <Ionicons
+                        name="trash-outline"
+                        size={10}
+                        color="#DC2626"
+                      />
+                      <Text className="text-[10px] font-bold text-danger">
+                        Gỡ
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
 
               {/* Reply Input */}
