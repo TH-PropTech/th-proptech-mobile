@@ -10,6 +10,22 @@ function normalize(value: string): string {
     .trim()
 }
 
+function getCityCode(city?: string): string {
+  if (!city) return ''
+  const norm = normalize(city)
+  if (
+    norm.includes('ho chi minh') ||
+    norm.includes('hcm') ||
+    norm.includes('sai gon')
+  ) {
+    return 'hcm'
+  }
+  if (norm.includes('ha noi') || norm.includes('hn')) {
+    return 'hn'
+  }
+  return norm
+}
+
 export function filterProperties(
   properties: PropertySummary[],
   filters: PropertyFilters
@@ -27,7 +43,11 @@ export function filterProperties(
     )
 
     if (query && !searchable.includes(query)) return false
-    if (filters.city && property.city !== filters.city) return false
+    if (
+      filters.city &&
+      getCityCode(property.city) !== getCityCode(filters.city)
+    )
+      return false
     if (
       filters.maxPrice !== undefined &&
       property.priceMonthly > filters.maxPrice

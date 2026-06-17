@@ -9,6 +9,18 @@ export interface ProfileHeaderProps {
   walletAddress: string
   usdtBalance: number
   handleConnectWallet: () => void
+  userName: string
+  userEmail: string
+}
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .map(w => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
 }
 
 export function ProfileHeader({
@@ -18,19 +30,21 @@ export function ProfileHeader({
   walletAddress,
   usdtBalance,
   handleConnectWallet,
+  userName,
+  userEmail,
 }: ProfileHeaderProps): React.ReactElement {
   return (
     <View className="bg-surface border-b border-border p-5 gap-4">
       <View className="flex-row items-center gap-4">
         <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-soft border border-primary/10">
           <Text className="font-display font-bold text-xl text-primary">
-            {role === 'tenant' ? 'NV' : 'LM'}
+            {getInitials(userName)}
           </Text>
         </View>
         <View className="flex-1 gap-1">
           <View className="flex-row flex-wrap items-center gap-1.5">
             <Text className="font-display font-bold text-base text-fg">
-              {role === 'tenant' ? 'Nguyễn Văn A' : 'Lê Hoàng Minh'}
+              {userName}
             </Text>
             {isKycVerified ? (
               <View className="bg-success-soft px-1.5 py-0.5 rounded border border-success/15 flex-row items-center gap-0.5">
@@ -48,11 +62,7 @@ export function ProfileHeader({
               </View>
             )}
           </View>
-          <Text className="font-body text-xs text-muted">
-            {role === 'tenant'
-              ? 'tenant@th-proptech.vn'
-              : 'landlord@th-proptech.vn'}
-          </Text>
+          <Text className="font-body text-xs text-muted">{userEmail}</Text>
           {!isKycVerified && (
             <Text className="text-[9px] text-danger font-medium mt-0.5">
               * Yêu cầu xác minh danh tính CCCD ngay ở phần Tiến trình.

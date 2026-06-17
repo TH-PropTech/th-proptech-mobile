@@ -18,7 +18,6 @@ describe('form validation', () => {
         fullName: 'Nguyễn Minh Anh',
         phone: '0912345678',
         email: 'minhanh@example.com',
-        citizenId: '001234567890',
         password: 'password-1',
         confirmPassword: 'password-2',
         acceptedTerms: true,

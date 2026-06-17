@@ -12,7 +12,6 @@ const initialForm = {
   fullName: '',
   phone: '',
   email: '',
-  citizenId: '',
   password: '',
   confirmPassword: '',
   acceptedTerms: false,
@@ -222,14 +221,6 @@ export function RegisterScreen(): React.ReactElement {
           autoCapitalize="none"
           autoComplete="email"
           error={errors.email}
-        />
-        <TextField
-          label="CCCD / CMND"
-          value={form.citizenId}
-          onChangeText={value => update('citizenId', value)}
-          keyboardType="number-pad"
-          maxLength={12}
-          error={errors.citizenId}
         />
         <TextField
           label="Mật khẩu"

@@ -12,7 +12,6 @@ export const profile: UserProfile = {
   fullName: 'Nguyễn Minh Anh',
   email: 'minhanh@example.com',
   phone: '0912 345 678',
-  citizenId: '001234567890',
   kycStatus: 'verified',
 }
 

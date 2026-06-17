@@ -14,7 +14,7 @@ type LoginMode = 'password' | 'otp'
 interface LoginResponse {
   accessToken: string
   user: {
-    fullName?: string
+    name?: string
     email: string
     phone?: string
     kycStatus?: 'not-started' | 'pending' | 'verified'
@@ -62,10 +62,9 @@ export function LoginScreen(): React.ReactElement {
 
         setAuthToken(response.accessToken)
         signIn({
-          fullName: response.user.fullName || 'Thành viên TH',
+          fullName: response.user.name || 'Thành viên TH',
           email: response.user.email,
           phone: response.user.phone || '',
-          citizenId: '',
           kycStatus: response.user.kycStatus || 'not-started',
         })
         router.replace('/(tabs)')
@@ -118,10 +117,9 @@ export function LoginScreen(): React.ReactElement {
 
           setAuthToken(response.accessToken)
           signIn({
-            fullName: response.user.fullName || 'Thành viên TH',
+            fullName: response.user.name || 'Thành viên TH',
             email: response.user.email,
             phone: response.user.phone || '',
-            citizenId: '',
             kycStatus: response.user.kycStatus || 'not-started',
           })
           router.replace('/(tabs)')
