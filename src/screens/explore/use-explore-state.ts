@@ -155,7 +155,7 @@ export function useExploreState(): UseExploreStateResult {
       .finally(() => {
         if (active) setIsLoadingBuildings(false)
       })
-    return () => {
+    return (): void => {
       active = false
     }
   }, [selectedProjectId])

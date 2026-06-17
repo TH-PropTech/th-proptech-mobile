@@ -94,14 +94,14 @@ export function CommentsSectionMobile({
 
   useEffect(() => {
     let active = true
-    const fetchComments = async () => {
+    const fetchComments = async (): Promise<void> => {
       await Promise.resolve()
       if (active) {
         loadComments()
       }
     }
     fetchComments()
-    return () => {
+    return (): void => {
       active = false
     }
   }, [loadComments])
