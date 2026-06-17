@@ -1,10 +1,13 @@
-import { useState, useCallback, useMemo } from 'react'
+/* eslint-disable no-console */
+import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Alert } from 'react-native'
+import { useApp } from '@/hooks/use-app'
+import { apiClient } from '@/shared/api/api-client'
 
 export interface CommunityPost {
   id: string
   authorName: string
-  authorRole: 'tenant' | 'landlord' | 'staff'
+  authorRole: 'tenant' | 'landlord' | 'staff' | 'admin'
   authorAvatar: string
   title: string
   content: string
@@ -17,6 +20,25 @@ export interface CommunityPost {
   status: 'pending' | 'approved' | 'rejected'
   createdAt: string
   isOwn: boolean
+}
+
+interface BackendPostResponse {
+  _id?: string
+  id?: string
+  authorId?: string
+  authorName: string
+  authorRole?: 'tenant' | 'landlord' | 'staff' | 'admin'
+  authorAvatar?: string
+  title: string
+  content: string
+  projectName: string
+  topic: 'qa' | 'review' | 'roommate'
+  upvotes?: string[] | number
+  hasUpvoted?: boolean
+  commentsCount?: number
+  images?: string[]
+  status?: 'pending' | 'approved' | 'rejected'
+  createdAt?: string
 }
 
 const SEED_POSTS: CommunityPost[] = [
@@ -79,58 +101,33 @@ const SEED_POSTS: CommunityPost[] = [
     createdAt: '2 ngày trước',
     isOwn: false,
   },
-  {
-    id: 'post-own-1',
-    authorName: 'Nguyễn Thạch (Bạn)',
-    authorRole: 'tenant',
-    authorAvatar:
-      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-    title: 'Phí gửi xe ô tô tại Vinhomes Central Park bao nhiêu?',
-    content:
-      'Khách thuê hỏi phí gửi ô tô hầm là bao nhiêu/tháng? Có ai biết bảng giá mới nhất không ạ?',
-    projectName: 'Vinhomes Central Park',
-    topic: 'qa',
-    upvotes: 11,
-    hasUpvoted: false,
-    commentsCount: 7,
-    images: [],
-    status: 'approved',
-    createdAt: '3 ngày trước',
-    isOwn: true,
-  },
 ]
 
-const SEED_PENDING: CommunityPost[] = [
-  {
-    id: 'post-pending-1',
-    authorName: 'Nguyễn Thạch (Bạn)',
-    authorRole: 'tenant',
-    authorAvatar:
-      'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-    title: 'Giá điện nước ở The Sun Avenue tính thế nào?',
-    content:
-      'Mình mới ký hợp đồng thuê ở The Sun Avenue Q2. Giá điện nước BQL tính theo giá nhà nước hay riêng ạ?',
-    projectName: 'The Sun Avenue',
-    topic: 'qa',
-    upvotes: 0,
-    hasUpvoted: false,
-    commentsCount: 0,
-    images: [],
-    status: 'pending',
-    createdAt: 'Vừa xong',
-    isOwn: true,
-  },
-]
+function formatTimeAgo(dateStr: string): string {
+  try {
+    const date = new Date(dateStr)
+    const now = new Date()
+    const diffMs = now.getTime() - date.getTime()
+    if (diffMs < 0) return 'Vừa xong'
+    const diffMins = Math.floor(diffMs / (1000 * 60))
+    if (diffMins < 1) return 'Vừa xong'
+    if (diffMins < 60) return `${diffMins} phút trước`
+    const diffHours = Math.floor(diffMins / 60)
+    if (diffHours < 24) return `${diffHours} giờ trước`
+    const diffDays = Math.floor(diffHours / 24)
+    return `${diffDays} ngày trước`
+  } catch {
+    return 'Vừa xong'
+  }
+}
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useCommunityState() {
-  const [posts, setPosts] = useState<CommunityPost[]>([
-    ...SEED_PENDING,
-    ...SEED_POSTS,
-  ])
+  const { user, authenticated } = useApp()
+  const [posts, setPosts] = useState<CommunityPost[]>([])
   const [topicFilter, setTopicFilter] = useState<
     'all' | 'qa' | 'review' | 'roommate'
   >('all')
-  const [isStaffDemo, setIsStaffDemo] = useState(false)
   const [showMyPosts, setShowMyPosts] = useState(false)
 
   // Form states
@@ -141,12 +138,106 @@ export function useCommunityState() {
   const [projectName, setProjectName] = useState('Vinhomes Central Park')
   const [images, setImages] = useState<string[]>([])
 
+  const userEmail = user?.email || ''
+  const userName = user?.fullName || 'Thành viên TH'
+
+  const mapPost = useCallback(
+    (p: BackendPostResponse): CommunityPost => {
+      const authorRoleVal = p.authorRole || 'tenant'
+      return {
+        id: p._id || p.id || '',
+        authorName: p.authorName,
+        authorRole: authorRoleVal === 'admin' ? 'staff' : authorRoleVal,
+        authorAvatar:
+          p.authorAvatar ||
+          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
+        title: p.title,
+        content: p.content,
+        projectName: p.projectName,
+        topic: p.topic,
+        upvotes: Array.isArray(p.upvotes) ? p.upvotes.length : p.upvotes || 0,
+        hasUpvoted: Array.isArray(p.upvotes)
+          ? p.upvotes.includes(userEmail)
+          : !!p.hasUpvoted,
+        commentsCount: p.commentsCount || 0,
+        images: p.images || [],
+        status: p.status || 'approved',
+        createdAt: p.createdAt ? formatTimeAgo(p.createdAt) : 'Vừa xong',
+        isOwn: p.authorId === userEmail || p.authorName === userName,
+      }
+    },
+    [userEmail, userName]
+  )
+
+  const loadPosts = useCallback(async () => {
+    try {
+      const path =
+        topicFilter === 'all'
+          ? '/community/posts'
+          : `/community/posts?topic=${topicFilter}`
+      const fetched: BackendPostResponse[] = await apiClient.get(path)
+      let mapped = fetched.map(mapPost)
+
+      if (authenticated && userEmail) {
+        try {
+          const own: BackendPostResponse[] = await apiClient.get(
+            '/community/posts/my'
+          )
+          const mappedOwn = own.map(mapPost)
+          mapped = [
+            ...mappedOwn.filter(p => p.status !== 'approved'),
+            ...mapped.filter(p => !mappedOwn.some(x => x.id === p.id)),
+          ]
+        } catch (e) {
+          console.warn('Failed to fetch own posts in mobile:', e)
+        }
+      }
+
+      setPosts(mapped)
+    } catch (error) {
+      console.warn(
+        'Failed to fetch posts in mobile, falling back to mock state:',
+        error
+      )
+      const initialOwnPost: CommunityPost = {
+        id: 'post-pending-1',
+        authorName: userName + ' (Bạn)',
+        authorRole: 'tenant',
+        authorAvatar:
+          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
+        title: 'Giá điện nước ở The Sun Avenue tính thế nào?',
+        content:
+          'Mình mới ký hợp đồng thuê ở The Sun Avenue Q2. Giá điện nước BQL tính theo giá nhà nước hay riêng ạ?',
+        projectName: 'The Sun Avenue',
+        topic: 'qa',
+        upvotes: 0,
+        hasUpvoted: false,
+        commentsCount: 0,
+        images: [],
+        status: 'pending',
+        createdAt: 'Vừa xong',
+        isOwn: true,
+      }
+      setPosts([initialOwnPost, ...SEED_POSTS])
+    }
+  }, [topicFilter, authenticated, userEmail, userName, mapPost])
+
+  useEffect(() => {
+    loadPosts()
+  }, [loadPosts])
+
   const approvedPosts = useMemo(() => {
-    let filtered = posts.filter(p => p.status === 'approved')
-    if (showMyPosts) filtered = filtered.filter(p => p.isOwn)
-    if (topicFilter !== 'all')
-      filtered = filtered.filter(p => p.topic === topicFilter)
-    return filtered
+    if (showMyPosts) {
+      let filtered = posts.filter(p => p.isOwn)
+      if (topicFilter !== 'all')
+        filtered = filtered.filter(p => p.topic === topicFilter)
+      return filtered
+    } else {
+      let filtered = posts.filter(p => p.status === 'approved')
+      if (topicFilter !== 'all')
+        filtered = filtered.filter(p => p.topic === topicFilter)
+      return filtered
+    }
   }, [posts, topicFilter, showMyPosts])
 
   const pendingPosts = useMemo(
@@ -193,64 +284,99 @@ export function useCommunityState() {
     setImages(prev => prev.filter((_, i) => i !== index))
   }, [])
 
-  const handleSubmitPost = useCallback((): void => {
+  const handleSubmitPost = useCallback(async (): Promise<void> => {
     if (!title.trim() || !content.trim()) {
       Alert.alert('Thông báo', 'Vui lòng nhập đầy đủ tiêu đề và nội dung.')
       return
     }
 
-    const newPost: CommunityPost = {
-      id: `post-${Date.now()}`,
-      authorName: 'Nguyễn Thạch (Bạn)',
-      authorRole: 'tenant',
-      authorAvatar:
-        'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-      title,
-      content,
-      projectName,
-      topic,
-      upvotes: 0,
-      hasUpvoted: false,
-      commentsCount: 0,
-      images,
-      status: 'pending',
-      createdAt: 'Vừa xong',
-      isOwn: true,
+    try {
+      const payload = {
+        title,
+        content,
+        projectName,
+        topic,
+        images,
+        tags: [],
+      }
+      const created = await apiClient.post<BackendPostResponse>(
+        '/community/posts',
+        payload
+      )
+      const mapped = mapPost(created)
+      setPosts(prev => [mapped, ...prev])
+      Alert.alert(
+        'Gửi bài thành công',
+        'Bài viết đang chờ kiểm duyệt từ đội ngũ hệ thống.'
+      )
+    } catch (error) {
+      console.warn(
+        'Failed to submit post in mobile API, fallback to local state:',
+        error
+      )
+      const newPost: CommunityPost = {
+        id: `post-${Date.now()}`,
+        authorName: userName + ' (Bạn)',
+        authorRole: 'tenant',
+        authorAvatar:
+          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
+        title,
+        content,
+        projectName,
+        topic,
+        upvotes: 0,
+        hasUpvoted: false,
+        commentsCount: 0,
+        images,
+        status: 'pending',
+        createdAt: 'Vừa xong',
+        isOwn: true,
+      }
+
+      setPosts(prev => [newPost, ...prev])
+      Alert.alert(
+        'Gửi bài thành công',
+        'Bài viết đang chờ kiểm duyệt từ đội ngũ hệ thống (Fallback).'
+      )
     }
 
-    setPosts(prev => [newPost, ...prev])
     setShowCreateModal(false)
     setTitle('')
     setContent('')
     setImages([])
-    Alert.alert(
-      'Gửi bài thành công',
-      'Bài viết đang chờ kiểm duyệt từ đội ngũ hệ thống.'
-    )
-  }, [title, content, topic, projectName, images])
+  }, [title, content, topic, projectName, images, userName, mapPost])
 
-  const handleApprove = useCallback((id: string): void => {
-    setPosts(prev =>
-      prev.map(p => (p.id === id ? { ...p, status: 'approved' as const } : p))
-    )
-    Alert.alert('Thành công', 'Đã phê duyệt bài viết!')
-  }, [])
+  const handleUpvote = useCallback(
+    async (id: string): Promise<void> => {
+      try {
+        const updated = await apiClient.patch<BackendPostResponse>(
+          `/community/posts/${id}/upvote`,
+          {}
+        )
+        const mapped = mapPost(updated)
+        setPosts(prev => prev.map(p => (p.id === id ? mapped : p)))
+      } catch (error) {
+        console.warn('API Upvote in mobile failed, fallback to local:', error)
+        setPosts(prev =>
+          prev.map(p => {
+            if (p.id !== id) return p
+            return p.hasUpvoted
+              ? { ...p, upvotes: p.upvotes - 1, hasUpvoted: false }
+              : { ...p, upvotes: p.upvotes + 1, hasUpvoted: true }
+          })
+        )
+      }
+    },
+    [mapPost]
+  )
 
-  const handleReject = useCallback((id: string): void => {
+  const handleCommentAdded = useCallback((postId: string) => {
     setPosts(prev =>
-      prev.map(p => (p.id === id ? { ...p, status: 'rejected' as const } : p))
-    )
-    Alert.alert('Thông báo', 'Đã từ chối bài viết.')
-  }, [])
-
-  const handleUpvote = useCallback((id: string): void => {
-    setPosts(prev =>
-      prev.map(p => {
-        if (p.id !== id) return p
-        return p.hasUpvoted
-          ? { ...p, upvotes: p.upvotes - 1, hasUpvoted: false }
-          : { ...p, upvotes: p.upvotes + 1, hasUpvoted: true }
-      })
+      prev.map(p =>
+        p.id === postId
+          ? { ...p, commentsCount: (p.commentsCount || 0) + 1 }
+          : p
+      )
     )
   }, [])
 
@@ -259,8 +385,6 @@ export function useCommunityState() {
     pendingPosts,
     topicFilter,
     setTopicFilter,
-    isStaffDemo,
-    setIsStaffDemo,
     showMyPosts,
     setShowMyPosts,
     myTotalCount,
@@ -280,8 +404,7 @@ export function useCommunityState() {
     handlePickImage,
     handleRemoveImage,
     handleSubmitPost,
-    handleApprove,
-    handleReject,
     handleUpvote,
+    handleCommentAdded,
   }
 }

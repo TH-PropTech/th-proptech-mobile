@@ -22,6 +22,8 @@ import { useApp } from '@/hooks/use-app'
 import { PropertyAnalytics } from './property-analytics'
 import { LandlordChatModal } from './components/landlord-chat-modal'
 import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
+import { PropertySpecifications } from './components/property-specifications'
+import { PropertyReviews } from './components/property-reviews'
 
 interface DetailScreenProps {
   id: string
@@ -317,33 +319,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           </View>
 
           {/* Specifications */}
-          <View className="gap-3">
-            <Text className="font-display font-bold text-base text-fg">
-              Thông số căn hộ
-            </Text>
-            <View className="bg-surface border border-border rounded-2xl p-4 gap-3">
-              {[
-                { label: 'Hướng nhà', value: property.direction },
-                { label: 'Hướng ban công', value: property.balconyDirection },
-                { label: 'Tình trạng bàn giao', value: property.furniture },
-                { label: 'Thời gian dọn vào', value: property.moveInTime },
-                { label: 'Điện', value: property.electricity },
-                { label: 'Nước', value: property.water },
-              ].map((spec, index) => (
-                <View
-                  key={index}
-                  className={`flex-row justify-between py-1.5 ${index > 0 ? 'border-t border-border/40' : ''}`}
-                >
-                  <Text className="font-body text-sm text-muted">
-                    {spec.label}
-                  </Text>
-                  <Text className="font-semibold text-sm text-fg">
-                    {spec.value}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          <PropertySpecifications property={property} />
 
           {/* Amenities Grid */}
           <View className="gap-3">
@@ -426,52 +402,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           )}
 
           {/* Reviews Section */}
-          <View className="gap-3">
-            <View className="flex-row items-center justify-between">
-              <Text className="font-display font-bold text-base text-fg">
-                Đánh giá khách thuê
-              </Text>
-              <Text className="font-bold text-[10px] text-success bg-success/10 px-2 py-0.5 rounded-full">
-                98% Tín nhiệm
-              </Text>
-            </View>
-            <View className="bg-surface border border-border rounded-2xl p-4 gap-4">
-              {[
-                {
-                  name: 'Trần Minh H.',
-                  date: '15/05/2026',
-                  stars: '5.0 sao',
-                  content:
-                    'Căn hộ rất sạch sẽ, đúng như hình ảnh thực tế trên app. Chủ nhà nhiệt tình hỗ trợ và ký kết hợp đồng rất nhanh chóng.',
-                },
-                {
-                  name: 'Nguyễn Quốc T.',
-                  date: '28/04/2026',
-                  stars: '4.5 sao',
-                  content:
-                    'Không gian yên tĩnh, dịch vụ quản lý tòa nhà tốt. Các hóa đơn thanh toán đều rõ ràng trên lịch sử blockchain.',
-                },
-              ].map((rev, idx) => (
-                <View
-                  key={idx}
-                  className={`${idx > 0 ? 'border-t border-border/40 pt-3' : ''} gap-1`}
-                >
-                  <View className="flex-row justify-between items-center">
-                    <Text className="font-bold text-xs text-fg">
-                      {rev.name}
-                    </Text>
-                    <Text className="text-[10px] text-muted">{rev.date}</Text>
-                  </View>
-                  <Text className="text-xs text-amber-500 font-bold">
-                    {rev.stars}
-                  </Text>
-                  <Text className="text-xs text-muted leading-5">
-                    {rev.content}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
+          <PropertyReviews />
         </View>
       </ScrollView>
 
