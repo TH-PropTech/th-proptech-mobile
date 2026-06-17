@@ -44,7 +44,7 @@ export function BuildingCard({
           </View>
         )}
       </View>
- 
+
       <View className="flex-1 justify-between p-4">
         <View className="gap-2">
           {building.projectName && (
@@ -69,7 +69,7 @@ export function BuildingCard({
             )}
           </View>
         </View>
- 
+
         {building.description && (
           <Text
             numberOfLines={2}
@@ -78,7 +78,7 @@ export function BuildingCard({
             {building.description}
           </Text>
         )}
- 
+
         <View className="flex-row items-center justify-between pt-2 border-t border-border/40 mt-2">
           {onPress3D ? (
             <Pressable
@@ -86,7 +86,9 @@ export function BuildingCard({
               className="flex-row items-center gap-1 bg-primary/10 px-2.5 py-1.5 rounded-lg active:opacity-60"
             >
               <Ionicons name="cube-outline" size={12} color="#C65A3A" />
-              <Text className="text-[10px] font-bold text-primary">Sa bàn 3D</Text>
+              <Text className="text-[10px] font-bold text-primary">
+                Sa bàn 3D
+              </Text>
             </Pressable>
           ) : (
             <Text className="font-semibold text-xs text-muted">

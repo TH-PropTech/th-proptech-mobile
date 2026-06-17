@@ -87,4 +87,3 @@ export function Building3dScreen(): React.ReactElement {
     </Screen>
   )
 }
-
