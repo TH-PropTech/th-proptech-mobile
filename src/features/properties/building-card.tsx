@@ -7,11 +7,13 @@ import { Badge } from '@/shared/ui/badge'
 interface BuildingCardProps {
   building: BuildingDetail
   onPress: () => void
+  onPress3D?: () => void
 }
 
 export function BuildingCard({
   building,
   onPress,
+  onPress3D,
 }: BuildingCardProps): React.ReactElement {
   const imageUri =
     building.images?.[0] ||
@@ -42,7 +44,7 @@ export function BuildingCard({
           </View>
         )}
       </View>
-
+ 
       <View className="flex-1 justify-between p-4">
         <View className="gap-2">
           {building.projectName && (
@@ -67,7 +69,7 @@ export function BuildingCard({
             )}
           </View>
         </View>
-
+ 
         {building.description && (
           <Text
             numberOfLines={2}
@@ -76,15 +78,25 @@ export function BuildingCard({
             {building.description}
           </Text>
         )}
-
+ 
         <View className="flex-row items-center justify-between pt-2 border-t border-border/40 mt-2">
-          <Text className="font-semibold text-xs text-muted">
-            {building.amenities?.length || 0} tiện ích
-          </Text>
-          <View className="flex-row items-center gap-1">
+          {onPress3D ? (
+            <Pressable
+              onPress={onPress3D}
+              className="flex-row items-center gap-1 bg-primary/10 px-2.5 py-1.5 rounded-lg active:opacity-60"
+            >
+              <Ionicons name="cube-outline" size={12} color="#C65A3A" />
+              <Text className="text-[10px] font-bold text-primary">Sa bàn 3D</Text>
+            </Pressable>
+          ) : (
+            <Text className="font-semibold text-xs text-muted">
+              {building.amenities?.length || 0} tiện ích
+            </Text>
+          )}
+          <Pressable onPress={onPress} className="flex-row items-center gap-1">
             <Text className="text-xs font-bold text-primary">Xem căn hộ</Text>
             <Ionicons name="arrow-forward" size={14} color="#C65A3A" />
-          </View>
+          </Pressable>
         </View>
       </View>
     </Pressable>
