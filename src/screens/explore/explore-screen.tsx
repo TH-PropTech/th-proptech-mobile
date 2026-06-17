@@ -440,6 +440,11 @@ export function ExploreScreen(): React.ReactElement {
                   state.setActiveTab('single')
                   state.setSelectedProjectId(null)
                 }}
+                onPress3D={() => {
+                  router.push(
+                    `/properties/building-3d?title=${encodeURIComponent(item.name)}` as Href
+                  )
+                }}
               />
             )}
             ListEmptyComponent={

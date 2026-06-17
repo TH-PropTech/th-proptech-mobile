@@ -1,8 +1,9 @@
 import React from 'react'
-import { Pressable, Text, View, Image, ScrollView } from 'react-native'
+import { Pressable, Text, View, Image, ScrollView, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { CommunityPost } from './use-community-state'
 import { CommentsSectionMobile } from './comments-section-mobile'
+import type { UserProfile } from '@/domain/types'
 
 const ROLE_LABEL = {
   tenant: 'Khách thuê',
@@ -21,14 +22,27 @@ interface PostCardMobileProps {
   post: CommunityPost
   onUpvote: (id: string) => void
   onCommentAdded?: (id: string) => void
+  onDeletePost?: (id: string) => void
+  onCommentRemoved?: (id: string) => void
+  currentUser?: UserProfile | null | undefined
 }
 
 export function PostCardMobile({
   post,
   onUpvote,
   onCommentAdded,
+  onDeletePost,
+  onCommentRemoved,
+  currentUser,
 }: PostCardMobileProps): React.ReactElement {
   const [showComments, setShowComments] = React.useState(false)
+
+  const isStaffOrAdmin = React.useMemo(() => {
+    if (!currentUser) return false
+    const r =
+      currentUser.role || (currentUser.roles && currentUser.roles[0]) || ''
+    return r.toLowerCase() === 'staff' || r.toLowerCase() === 'admin'
+  }, [currentUser])
 
   return (
     <View className="bg-white border border-border rounded-2xl p-4 gap-3 shadow-sm">
@@ -67,26 +81,51 @@ export function PostCardMobile({
             </Text>
           </View>
         </View>
-        <View
-          className={`px-2 py-0.5 rounded-full border ${
-            post.topic === 'qa'
-              ? 'bg-primary-soft border-primary/15'
-              : post.topic === 'review'
-                ? 'bg-success-soft border-success/15'
-                : 'bg-accent-soft border-accent/15'
-          }`}
-        >
-          <Text
-            className={`text-[9px] font-semibold ${
+        <View className="flex-row items-center gap-2">
+          {isStaffOrAdmin && (
+            <Pressable
+              onPress={() => {
+                Alert.alert(
+                  'Xác nhận',
+                  'Bạn có chắc chắn muốn gỡ bài viết này?',
+                  [
+                    { text: 'Hủy', style: 'cancel' },
+                    {
+                      text: 'Gỡ',
+                      style: 'destructive',
+                      onPress: (): void => {
+                        onDeletePost?.(post.id)
+                      },
+                    },
+                  ]
+                )
+              }}
+              className="bg-danger/10 border border-danger/20 px-2 py-0.5 rounded-full"
+            >
+              <Text className="text-[9px] font-bold text-danger">Gỡ bài</Text>
+            </Pressable>
+          )}
+          <View
+            className={`px-2 py-0.5 rounded-full border ${
               post.topic === 'qa'
-                ? 'text-primary'
+                ? 'bg-primary-soft border-primary/15'
                 : post.topic === 'review'
-                  ? 'text-success'
-                  : 'text-accent-DEFAULT'
+                  ? 'bg-success-soft border-success/15'
+                  : 'bg-accent-soft border-accent/15'
             }`}
           >
-            {TOPIC_LABEL[post.topic]}
-          </Text>
+            <Text
+              className={`text-[9px] font-semibold ${
+                post.topic === 'qa'
+                  ? 'text-primary'
+                  : post.topic === 'review'
+                    ? 'text-success'
+                    : 'text-accent-DEFAULT'
+              }`}
+            >
+              {TOPIC_LABEL[post.topic]}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -168,6 +207,8 @@ export function PostCardMobile({
         <CommentsSectionMobile
           postId={post.id}
           onCommentAdded={() => onCommentAdded?.(post.id)}
+          onCommentRemoved={() => onCommentRemoved?.(post.id)}
+          currentUser={currentUser}
         />
       )}
     </View>

@@ -150,6 +150,8 @@ export interface UserProfile {
   email: string
   phone: string
   kycStatus: 'not-started' | 'pending' | 'verified'
+  role?: string
+  roles?: string[]
 }
 
 export interface BuildingDetail {
