@@ -2,11 +2,13 @@ import React from 'react'
 import { Pressable, Text, View, Image, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import type { CommunityPost } from './use-community-state'
+import { CommentsSectionMobile } from './comments-section-mobile'
 
 const ROLE_LABEL = {
   tenant: 'Khách thuê',
   landlord: 'Chủ nhà',
-  staff: 'Admin',
+  staff: 'staff',
+  admin: 'Admin',
 } as const
 
 const TOPIC_LABEL = {
@@ -18,12 +20,16 @@ const TOPIC_LABEL = {
 interface PostCardMobileProps {
   post: CommunityPost
   onUpvote: (id: string) => void
+  onCommentAdded?: (id: string) => void
 }
 
 export function PostCardMobile({
   post,
   onUpvote,
+  onCommentAdded,
 }: PostCardMobileProps): React.ReactElement {
+  const [showComments, setShowComments] = React.useState(false)
+
   return (
     <View className="bg-white border border-border rounded-2xl p-4 gap-3 shadow-sm">
       {/* Author */}
@@ -138,14 +144,32 @@ export function PostCardMobile({
               {post.upvotes}
             </Text>
           </Pressable>
-          <View className="flex-row items-center gap-1.5">
-            <Ionicons name="chatbubble-outline" size={14} color="#A49389" />
-            <Text className="font-semibold text-xs text-muted">
+          <Pressable
+            onPress={() => setShowComments(!showComments)}
+            className={`flex-row items-center gap-1.5 px-2.5 py-1 rounded-lg ${
+              showComments ? 'bg-primary-soft' : ''
+            }`}
+          >
+            <Ionicons
+              name={showComments ? 'chatbubble' : 'chatbubble-outline'}
+              size={14}
+              color={showComments ? '#C65A3A' : '#A49389'}
+            />
+            <Text
+              className={`font-semibold text-xs ${showComments ? 'text-primary' : 'text-muted'}`}
+            >
               {post.commentsCount}
             </Text>
-          </View>
+          </Pressable>
         </View>
       </View>
+
+      {showComments && (
+        <CommentsSectionMobile
+          postId={post.id}
+          onCommentAdded={() => onCommentAdded?.(post.id)}
+        />
+      )}
     </View>
   )
 }

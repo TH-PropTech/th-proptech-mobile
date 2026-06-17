@@ -63,6 +63,10 @@ export class ApiClient {
     return this.request<TData>(path, { method: 'POST', body })
   }
 
+  async patch<TData>(path: string, body: unknown): Promise<TData> {
+    return this.request<TData>(path, { method: 'PATCH', body })
+  }
+
   private async request<TData>(
     path: string,
     options: RequestOptions
