@@ -6,6 +6,7 @@ interface FilterSectionProps {
   activeTab: 'single' | 'project'
   query: string
   setQuery: (q: string) => void
+  triggerSearch: () => void
   showFilters: boolean
   setShowFilters: React.Dispatch<React.SetStateAction<boolean>>
   onlyAvailable: boolean
@@ -16,6 +17,8 @@ interface FilterSectionProps {
   setMaxPrice: React.Dispatch<React.SetStateAction<number | undefined>>
   selectedBeds: number | undefined
   setSelectedBeds: React.Dispatch<React.SetStateAction<number | undefined>>
+  selectedAmenities: string[]
+  setSelectedAmenities: React.Dispatch<React.SetStateAction<string[]>>
   resetFilters: () => void
 }
 
@@ -23,6 +26,7 @@ export function FilterSection({
   activeTab,
   query,
   setQuery,
+  triggerSearch,
   showFilters,
   setShowFilters,
   onlyAvailable,
@@ -33,6 +37,8 @@ export function FilterSection({
   setMaxPrice,
   selectedBeds,
   setSelectedBeds,
+  selectedAmenities,
+  setSelectedAmenities,
   resetFilters,
 }: FilterSectionProps): React.ReactElement {
   return (
@@ -50,6 +56,8 @@ export function FilterSection({
             value={query}
             onChangeText={setQuery}
             placeholderTextColor="#A49389"
+            onSubmitEditing={triggerSearch}
+            returnKeyType="search"
           />
           {query ? (
             <Pressable onPress={() => setQuery('')}>
@@ -191,6 +199,49 @@ export function FilterSection({
                 />
               ))}
             </View>
+          </View>
+
+          {/* Amenities */}
+          <View className="gap-2">
+            <Text className="font-semibold text-xs text-muted">
+              Tiện ích tích hợp
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 8 }}
+            >
+              {[
+                { key: 'pool', label: 'Bể bơi' },
+                { key: 'gym', label: 'Phòng gym' },
+                { key: 'parking', label: 'Bãi đỗ xe' },
+                { key: 'elevator', label: 'Thang máy' },
+                { key: 'security', label: 'Bảo vệ 24/7' },
+                { key: 'pets', label: 'Thú cưng' },
+                { key: 'park', label: 'Công viên' },
+              ].map(amenity => {
+                const isSelected = selectedAmenities.includes(amenity.key)
+                return (
+                  <ChoiceChip
+                    key={amenity.key}
+                    label={amenity.label}
+                    selected={isSelected}
+                    onPress={() => {
+                      if (isSelected) {
+                        setSelectedAmenities(
+                          selectedAmenities.filter(a => a !== amenity.key)
+                        )
+                      } else {
+                        setSelectedAmenities([
+                          ...selectedAmenities,
+                          amenity.key,
+                        ])
+                      }
+                    }}
+                  />
+                )
+              })}
+            </ScrollView>
           </View>
 
           {/* Availability - Only for Single apartments */}
