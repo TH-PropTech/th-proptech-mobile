@@ -146,6 +146,7 @@ export interface NotificationItem {
 }
 
 export interface UserProfile {
+  id?: string
   fullName: string
   email: string
   phone: string

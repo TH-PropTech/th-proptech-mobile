@@ -19,6 +19,7 @@ interface LoginSuccessResponse {
   accessToken: string
   refreshToken: string
   user: {
+    _id: string
     name?: string
     email: string
     phone?: string
@@ -90,6 +91,7 @@ export function LoginScreen(): React.ReactElement {
         setAuthToken(successResp.accessToken)
         setRefreshToken(successResp.refreshToken)
         signIn({
+          id: successResp.user._id,
           fullName: successResp.user.name || 'Thành viên TH',
           email: successResp.user.email,
           phone: successResp.user.phone || '',
@@ -163,6 +165,7 @@ export function LoginScreen(): React.ReactElement {
         setAuthToken(response.accessToken)
         setRefreshToken(response.refreshToken)
         signIn({
+          id: response.user._id,
           fullName: response.user.name || 'Thành viên TH',
           email: response.user.email,
           phone: response.user.phone || '',
