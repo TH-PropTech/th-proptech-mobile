@@ -151,7 +151,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
         <Pressable
-          onPress={() => toggleFavorite(property.id)}
+          onPress={() => toggleFavorite(property.id, property.title)}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
         >
           <Ionicons
