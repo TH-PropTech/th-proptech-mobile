@@ -14,6 +14,12 @@ interface BookingDraft {
   method: Booking['method']
 }
 
+export interface ToastState {
+  message: string
+  visible: boolean
+  type: 'success' | 'info' | 'error'
+}
+
 export interface AppContextValue {
   user: UserProfile
   authenticated: boolean
@@ -23,9 +29,12 @@ export interface AppContextValue {
   unreadCount: number
   signIn: (profileData?: UserProfile) => void
   signOut: () => void
-  toggleFavorite: (propertyId: string) => void
+  toggleFavorite: (propertyId: string, propertyTitle?: string) => void
   createBooking: (draft: BookingDraft) => Booking
   markAllNotificationsRead: () => void
+  toast: ToastState
+  showToast: (message: string, type?: 'success' | 'info' | 'error') => void
+  hideToast: () => void
 }
 
 export const AppContext = createContext<AppContextValue | null>(null)
@@ -43,14 +52,50 @@ export function AppProvider({
   const [bookings, setBookings] = useState<Booking[]>(initialBookings)
   const [notifications, setNotifications] =
     useState<NotificationItem[]>(initialNotifications)
+  const [toast, setToast] = useState<ToastState>({
+    message: '',
+    visible: false,
+    type: 'info',
+  })
 
   const value = useMemo<AppContextValue>(() => {
-    const toggleFavorite = (propertyId: string): void => {
+    const showToast = (
+      message: string,
+      type: 'success' | 'info' | 'error' = 'info'
+    ): void => {
+      setToast({ message, visible: true, type })
+    }
+
+    const hideToast = (): void => {
+      setToast(prev => ({ ...prev, visible: false }))
+    }
+
+    const toggleFavorite = (
+      propertyId: string,
+      propertyTitle?: string
+    ): void => {
+      const isAdding = !favorites.includes(propertyId)
       setFavorites(current =>
-        current.includes(propertyId)
-          ? current.filter(id => id !== propertyId)
-          : [...current, propertyId]
+        isAdding
+          ? [...current, propertyId]
+          : current.filter(id => id !== propertyId)
       )
+
+      if (isAdding) {
+        showToast(
+          propertyTitle
+            ? `Đã lưu: ${propertyTitle}`
+            : 'Đã thêm vào danh sách yêu thích!',
+          'success'
+        )
+      } else {
+        showToast(
+          propertyTitle
+            ? `Đã bỏ lưu: ${propertyTitle}`
+            : 'Đã xóa khỏi danh sách yêu thích!',
+          'info'
+        )
+      }
     }
 
     const createBooking = (draft: BookingDraft): Booking => {
@@ -74,6 +119,9 @@ export function AppProvider({
       bookings,
       notifications,
       unreadCount: notifications.filter(item => !item.read).length,
+      toast,
+      showToast,
+      hideToast,
       signIn: (profileData?: UserProfile): void => {
         if (profileData) {
           setUser(profileData)
@@ -92,7 +140,7 @@ export function AppProvider({
         )
       },
     }
-  }, [authenticated, bookings, favorites, notifications, user])
+  }, [authenticated, bookings, favorites, notifications, user, toast])
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

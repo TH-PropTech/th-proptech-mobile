@@ -71,7 +71,7 @@ export function PropertyCard({
           }
           onPress={event => {
             event.stopPropagation()
-            toggleFavorite(property.id)
+            toggleFavorite(property.id, property.title)
           }}
           className="absolute right-3 top-3 h-11 w-11 items-center justify-center rounded-full bg-black/45"
         >
