@@ -1,6 +1,6 @@
 import type { PropertyFilters, PropertySummary } from './types'
 
-function normalize(value: string): string {
+export function normalize(value: string): string {
   return value
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -10,7 +10,7 @@ function normalize(value: string): string {
     .trim()
 }
 
-function getCityCode(city?: string): string {
+export function getCityCode(city?: string): string {
   if (!city) return ''
   const norm = normalize(city)
   if (
@@ -24,6 +24,30 @@ function getCityCode(city?: string): string {
     return 'hn'
   }
   return norm
+}
+
+export function amenityMatchesKey(dbAmenity: string, key: string): boolean {
+  const normAmenity = normalize(dbAmenity)
+  switch (key) {
+    case 'pool':
+      return normAmenity.includes('be boi') || normAmenity.includes('ho boi')
+    case 'gym':
+      return normAmenity.includes('gym')
+    case 'parking':
+      return normAmenity.includes('do xe') || normAmenity.includes('parking')
+    case 'elevator':
+      return (
+        normAmenity.includes('thang may') || normAmenity.includes('elevator')
+      )
+    case 'security':
+      return normAmenity.includes('bao ve') || normAmenity.includes('security')
+    case 'pets':
+      return normAmenity.includes('thu cung') || normAmenity.includes('pet')
+    case 'park':
+      return normAmenity.includes('cong vien') || normAmenity.includes('park')
+    default:
+      return normAmenity.includes(normalize(key))
+  }
 }
 
 export function filterProperties(
@@ -61,6 +85,15 @@ export function filterProperties(
       return false
     }
     if (filters.onlyAvailable && property.status !== 'available') return false
+
+    if (filters.amenities && filters.amenities.length > 0) {
+      const hasAll = filters.amenities.every(
+        amenity =>
+          (property.amenities as string[]).includes(amenity) ||
+          property.amenities.some(a => amenityMatchesKey(a, amenity))
+      )
+      if (!hasAll) return false
+    }
 
     return true
   })

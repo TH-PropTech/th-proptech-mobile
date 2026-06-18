@@ -8,6 +8,7 @@ import type {
   BlockchainRecord,
   UserProfile,
   BuildingDetail,
+  PropertyFilters,
 } from '@/domain/types'
 import { getProjectById, projects } from './projects'
 import { getPropertyById, properties } from './properties'
@@ -26,15 +27,44 @@ import {
 } from './rental'
 import { apiClient } from '@/shared/api/api-client'
 
+const AMENITY_MAP_TO_DB: Record<string, string> = {
+  pool: 'Bể bơi',
+  gym: 'Phòng gym',
+  parking: 'Bãi đỗ xe',
+  elevator: 'Thang máy',
+  security: 'Bảo vệ 24/7',
+  pets: 'Cho nuôi thú cưng',
+  park: 'Công viên',
+}
+
 function resolveAfter<T>(value: T): Promise<T> {
   return Promise.resolve(value)
 }
 
 export const mobileRepository = {
-  listProperties: async (): Promise<PropertyDetail[]> => {
+  listProperties: async (
+    filters?: PropertyFilters
+  ): Promise<PropertyDetail[]> => {
     try {
+      const queryParams = new URLSearchParams()
+      queryParams.append('format', 'mobile')
+      if (filters) {
+        if (filters.query) queryParams.append('search', filters.query)
+        if (filters.city) queryParams.append('city', filters.city)
+        if (filters.maxPrice !== undefined)
+          queryParams.append('maxPrice', String(filters.maxPrice))
+        if (filters.bedrooms !== undefined)
+          queryParams.append('bedrooms', String(filters.bedrooms))
+        if (filters.onlyAvailable) queryParams.append('isVerified', 'true')
+        if (filters.amenities && filters.amenities.length > 0) {
+          const dbAmenities = filters.amenities.map(
+            a => AMENITY_MAP_TO_DB[a] || a
+          )
+          queryParams.append('amenities', dbAmenities.join(','))
+        }
+      }
       const data = await apiClient.get<PropertyDetail[]>(
-        '/apartments?format=mobile'
+        `/apartments?${queryParams.toString()}`
       )
       if (data && Array.isArray(data) && data.length > 0) {
         return data
@@ -67,10 +97,27 @@ export const mobileRepository = {
       return getPropertyById(id)
     }
   },
-  listProjects: async (): Promise<ProjectDetail[]> => {
+  listProjects: async (filters?: PropertyFilters): Promise<ProjectDetail[]> => {
     try {
+      const queryParams = new URLSearchParams()
+      if (filters) {
+        if (filters.query) queryParams.append('search', filters.query)
+        if (filters.city) queryParams.append('city', filters.city)
+        if (filters.maxPrice !== undefined)
+          queryParams.append('maxPrice', String(filters.maxPrice))
+        if (filters.bedrooms !== undefined)
+          queryParams.append('bedrooms', String(filters.bedrooms))
+        if (filters.amenities && filters.amenities.length > 0) {
+          const dbAmenities = filters.amenities.map(
+            a => AMENITY_MAP_TO_DB[a] || a
+          )
+          queryParams.append('amenities', dbAmenities.join(','))
+        }
+      }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await apiClient.get<any[]>('/projects')
+      const data = await apiClient.get<any[]>(
+        `/projects?${queryParams.toString()}`
+      )
       if (data && Array.isArray(data) && data.length > 0) {
         return data.map(item => ({
           id: item.id || item._id,
