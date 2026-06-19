@@ -36,6 +36,7 @@ interface CommentsSectionMobileProps {
   onCommentAdded: () => void
   onCommentRemoved?: () => void
   currentUser?: UserProfile | null | undefined
+  isAuthenticated?: boolean
 }
 
 const ROLE_LABEL = {
@@ -67,6 +68,7 @@ export function CommentsSectionMobile({
   onCommentAdded,
   onCommentRemoved,
   currentUser,
+  isAuthenticated = true,
 }: CommentsSectionMobileProps): React.ReactElement {
   const [comments, setComments] = useState<FrontendComment[]>([])
   const [loading, setLoading] = useState(true)
@@ -242,26 +244,28 @@ export function CommentsSectionMobile({
 
                 {/* Actions */}
                 <View className="flex-row items-center gap-3">
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (isReplying) {
-                        setReplyToId(null)
-                      } else {
-                        setReplyToId(comment.id)
-                        setReplyText('')
-                      }
-                    }}
-                    className="mt-2.5 flex-row items-center gap-1"
-                  >
-                    <Ionicons
-                      name="chatbubble-outline"
-                      size={10}
-                      color="#C65A3A"
-                    />
-                    <Text className="text-[10px] font-bold text-primary">
-                      Trả lời
-                    </Text>
-                  </TouchableOpacity>
+                  {isAuthenticated && (
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (isReplying) {
+                          setReplyToId(null)
+                        } else {
+                          setReplyToId(comment.id)
+                          setReplyText('')
+                        }
+                      }}
+                      className="mt-2.5 flex-row items-center gap-1"
+                    >
+                      <Ionicons
+                        name="chatbubble-outline"
+                        size={10}
+                        color="#C65A3A"
+                      />
+                      <Text className="text-[10px] font-bold text-primary">
+                        Trả lời
+                      </Text>
+                    </TouchableOpacity>
+                  )}
                   {isStaffOrAdmin && (
                     <TouchableOpacity
                       onPress={() => handleDeleteComment(comment.id)}
@@ -322,21 +326,30 @@ export function CommentsSectionMobile({
       </Text>
 
       {/* Main input */}
-      <View className="flex-row items-center gap-2 bg-white border border-border rounded-xl px-3 py-1">
-        <TextInput
-          placeholder="Viết bình luận công khai..."
-          value={newCommentText}
-          onChangeText={setNewCommentText}
-          className="flex-1 text-xs py-1.5"
-        />
-        <TouchableOpacity
-          disabled={!newCommentText.trim() || submitting}
-          onPress={() => handleSubmitComment(null)}
-          className="bg-primary px-3 py-1.5 rounded-lg justify-center items-center"
-        >
-          <Text className="text-white text-xs font-bold">Gửi</Text>
-        </TouchableOpacity>
-      </View>
+      {isAuthenticated ? (
+        <View className="flex-row items-center gap-2 bg-white border border-border rounded-xl px-3 py-1">
+          <TextInput
+            placeholder="Viết bình luận công khai..."
+            value={newCommentText}
+            onChangeText={setNewCommentText}
+            className="flex-1 text-xs py-1.5"
+          />
+          <TouchableOpacity
+            disabled={!newCommentText.trim() || submitting}
+            onPress={() => handleSubmitComment(null)}
+            className="bg-primary px-3 py-1.5 rounded-lg justify-center items-center"
+          >
+            <Text className="text-white text-xs font-bold">Gửi</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View className="flex-row items-center gap-2 bg-surface-muted/30 border border-border/60 rounded-xl px-3 py-2.5">
+          <Ionicons name="lock-closed-outline" size={14} color="#7A6A61" />
+          <Text className="text-xs text-muted">
+            Vui lòng đăng nhập để bình luận.
+          </Text>
+        </View>
+      )}
 
       {/* Comments tree */}
       {loading ? (

@@ -1,0 +1,510 @@
+import React, { useMemo } from 'react'
+import { View, Text } from 'react-native'
+import Svg, {
+  Circle,
+  Polygon,
+  Polyline,
+  Line,
+  Text as SvgText,
+  G,
+} from 'react-native-svg'
+import { Ionicons } from '@expo/vector-icons'
+import type { PropertyDetail } from '@/domain/types'
+import { formatMonthlyRent } from '@/shared/lib/format'
+
+interface CompareChartsProps {
+  compareProperties: PropertyDetail[]
+  getColor: (idx: number) => {
+    text: string
+    border: string
+    fill: string
+    name: string
+  }
+  getUnitPrice: (item: PropertyDetail) => number
+  getTrustScore: (item: PropertyDetail) => number
+}
+
+export function CompareCharts({
+  compareProperties,
+  getColor,
+  getUnitPrice,
+  getTrustScore,
+}: CompareChartsProps) {
+  // Recommendations data
+  const aiAdvice = useMemo(() => {
+    if (compareProperties.length < 2) return null
+    const cheapest = [...compareProperties].sort(
+      (a, b) => a.priceMonthly - b.priceMonthly
+    )[0]
+    const largest = [...compareProperties].sort((a, b) => b.area - a.area)[0]
+    const bestValue = [...compareProperties].sort(
+      (a, b) => getUnitPrice(a) - getUnitPrice(b)
+    )[0]
+    const mostTrusted = [...compareProperties].sort(
+      (a, b) => getTrustScore(b) - getTrustScore(a)
+    )[0]
+    if (!cheapest || !largest || !bestValue || !mostTrusted) return null
+    return { cheapest, largest, bestValue, mostTrusted }
+  }, [compareProperties, getUnitPrice, getTrustScore])
+
+  // Donut chart calculations
+  const donutRentData = useMemo(() => {
+    const total = compareProperties.reduce((sum, a) => sum + a.priceMonthly, 0)
+    let currentOffset = 0
+    return compareProperties.map((a, idx) => {
+      const val = a.priceMonthly
+      const pct = total > 0 ? val / total : 0
+      const strokeDash = `${pct * 188.4} 188.4`
+      const strokeOffset = currentOffset
+      currentOffset -= pct * 188.4
+      return {
+        title: a.projectName || a.title,
+        val: `${val} Tr`,
+        pctText: `${Math.round(pct * 100)}%`,
+        strokeDash,
+        strokeOffset,
+        color: getColor(idx),
+      }
+    })
+  }, [compareProperties, getColor])
+
+  const donutAreaData = useMemo(() => {
+    const total = compareProperties.reduce((sum, a) => sum + a.area, 0)
+    let currentOffset = 0
+    return compareProperties.map((a, idx) => {
+      const val = a.area
+      const pct = total > 0 ? val / total : 0
+      const strokeDash = `${pct * 188.4} 188.4`
+      const strokeOffset = currentOffset
+      currentOffset -= pct * 188.4
+      return {
+        title: a.projectName || a.title,
+        val: `${val} m²`,
+        pctText: `${Math.round(pct * 100)}%`,
+        strokeDash,
+        strokeOffset,
+        color: getColor(idx),
+      }
+    })
+  }, [compareProperties, getColor])
+
+  // Multi-dimensional Area chart data
+  const areaChartData = useMemo(() => {
+    const prices = compareProperties.map(p => p.priceMonthly)
+    const minPrice = Math.min(...prices)
+    const maxPrice = Math.max(...prices)
+    const getPriceScore = (p: number) =>
+      maxPrice === minPrice
+        ? 80
+        : 30 + 70 * (1 - (p - minPrice) / (maxPrice - minPrice || 1))
+
+    const areas = compareProperties.map(p => p.area)
+    const minArea = Math.min(...areas)
+    const maxArea = Math.max(...areas)
+    const getAreaScore = (a: number) =>
+      maxArea === minArea
+        ? 80
+        : 30 + 70 * ((a - minArea) / (maxArea - minArea || 1))
+
+    const uPrices = compareProperties.map(getUnitPrice)
+    const minUP = Math.min(...uPrices)
+    const maxUP = Math.max(...uPrices)
+    const getValueScore = (up: number) =>
+      maxUP === minUP ? 80 : 30 + 70 * (1 - (up - minUP) / (maxUP - minUP || 1))
+
+    const getScoreY = (score: number) => 110 - (score / 100) * 80
+
+    return compareProperties.map((apt, idx) => {
+      const pScore = getPriceScore(apt.priceMonthly)
+      const aScore = getAreaScore(apt.area)
+      const vScore = getValueScore(getUnitPrice(apt))
+      const tScore = getTrustScore(apt)
+
+      const y0 = getScoreY(pScore)
+      const y1 = getScoreY(aScore)
+      const y2 = getScoreY(vScore)
+      const y3 = getScoreY(tScore)
+
+      const color = getColor(idx)
+
+      return {
+        title: apt.projectName || apt.title,
+        color,
+        polygonPoints: `30,120 30,${y0} 100,${y1} 170,${y2} 240,${y3} 240,120`,
+        linePoints: `30,${y0} 100,${y1} 170,${y2} 240,${y3}`,
+        dots: [
+          { x: 30, y: y0, val: `${apt.priceMonthly}T` },
+          { x: 100, y: y1, val: `${apt.area}m` },
+          { x: 170, y: y2, val: `${Math.round(getUnitPrice(apt) / 1000)}k` },
+          { x: 240, y: y3, val: `${tScore}%` },
+        ],
+      }
+    })
+  }, [compareProperties, getUnitPrice, getTrustScore, getColor])
+
+  return (
+    <View className="space-y-5">
+      {/* 1. Bar Chart: Rent Price */}
+      <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-3">
+        <Text className="font-display font-bold text-xs text-fg">
+          Giá Thuê Hàng Tháng (Triệu đ)
+        </Text>
+        {compareProperties.map((item, idx) => {
+          const maxVal = Math.max(...compareProperties.map(p => p.priceMonthly))
+          const pct = maxVal > 0 ? (item.priceMonthly / maxVal) * 100 : 50
+          const color = getColor(idx)
+          return (
+            <View key={item.id} className="space-y-1">
+              <Text
+                numberOfLines={1}
+                className="font-body text-[10px] text-muted"
+              >
+                {item.title}
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <View className="flex-1 bg-border rounded-full h-5 overflow-hidden">
+                  <View
+                    className="h-full rounded-full justify-center items-end pr-2"
+                    style={{ width: `${pct}%`, backgroundColor: color.fill }}
+                  >
+                    {pct >= 25 && (
+                      <Text className="font-display font-bold text-[8.5px] text-white">
+                        {item.priceMonthly} Tr
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <Text className="font-display font-bold text-[10px] text-primary">
+                  {item.priceMonthly} Tr
+                </Text>
+              </View>
+            </View>
+          )
+        })}
+      </View>
+
+      {/* 2. Bar Chart: Area */}
+      <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-3">
+        <Text className="font-display font-bold text-xs text-fg">
+          Diện Tích Sử Dụng (m²)
+        </Text>
+        {compareProperties.map((item, idx) => {
+          const maxVal = Math.max(...compareProperties.map(p => p.area))
+          const pct = maxVal > 0 ? (item.area / maxVal) * 100 : 50
+          const color = getColor(idx)
+          return (
+            <View key={item.id} className="space-y-1">
+              <Text
+                numberOfLines={1}
+                className="font-body text-[10px] text-muted"
+              >
+                {item.title}
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <View className="flex-1 bg-border rounded-full h-5 overflow-hidden">
+                  <View
+                    className="h-full rounded-full justify-center items-end pr-2"
+                    style={{ width: `${pct}%`, backgroundColor: color.fill }}
+                  >
+                    {pct >= 25 && (
+                      <Text className="font-display font-bold text-[8.5px] text-white">
+                        {item.area} m²
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <Text className="font-display font-bold text-[10px] text-fg">
+                  {item.area} m²
+                </Text>
+              </View>
+            </View>
+          )
+        })}
+      </View>
+
+      {/* 3. Donut Charts */}
+      <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-4">
+        <Text className="font-display font-bold text-xs text-fg">
+          Tỷ Trọng Chi Phí Thuê & Diện Tích
+        </Text>
+        <View className="flex-row justify-around items-center">
+          <View className="items-center">
+            <Svg width="80" height="80" viewBox="0 0 80 80">
+              <Circle
+                cx="40"
+                cy="40"
+                r="30"
+                fill="transparent"
+                stroke="#E2E8F0"
+                strokeWidth="8"
+              />
+              {donutRentData.map((item, idx) => (
+                <Circle
+                  key={idx}
+                  cx="40"
+                  cy="40"
+                  r="30"
+                  fill="transparent"
+                  stroke={item.color.fill}
+                  strokeWidth="9"
+                  strokeDasharray={item.strokeDash}
+                  strokeDashoffset={item.strokeOffset}
+                  transform="rotate(-90 40 40)"
+                />
+              ))}
+            </Svg>
+            <Text className="font-body text-[9px] text-muted mt-1.5 font-bold">
+              Tỷ trọng Giá
+            </Text>
+          </View>
+
+          <View className="items-center">
+            <Svg width="80" height="80" viewBox="0 0 80 80">
+              <Circle
+                cx="40"
+                cy="40"
+                r="30"
+                fill="transparent"
+                stroke="#E2E8F0"
+                strokeWidth="8"
+              />
+              {donutAreaData.map((item, idx) => (
+                <Circle
+                  key={idx}
+                  cx="40"
+                  cy="40"
+                  r="30"
+                  fill="transparent"
+                  stroke={item.color.fill}
+                  strokeWidth="9"
+                  strokeDasharray={item.strokeDash}
+                  strokeDashoffset={item.strokeOffset}
+                  transform="rotate(-90 40 40)"
+                />
+              ))}
+            </Svg>
+            <Text className="font-body text-[9px] text-muted mt-1.5 font-bold">
+              Tỷ trọng Diện tích
+            </Text>
+          </View>
+        </View>
+        <View className="space-y-1 mt-2 border-t border-border pt-2">
+          {donutRentData.map((item, idx) => (
+            <View key={idx} className="flex-row items-center justify-between">
+              <View className="flex-row items-center gap-1.5 max-w-[150px]">
+                <View
+                  className="w-2.5 h-2.5 rounded-full"
+                  style={{ backgroundColor: item.color.fill }}
+                />
+                <Text
+                  numberOfLines={1}
+                  className="font-body text-[9.5px] text-fg truncate"
+                >
+                  {item.title}
+                </Text>
+              </View>
+              <Text className="font-display text-[9.5px] text-muted font-extrabold">
+                {item.val} ({item.pctText})
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* 4. Area Chart */}
+      <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-3">
+        <Text className="font-display font-bold text-xs text-fg">
+          Biểu Đồ Miền Tương Quan Chỉ Số
+        </Text>
+        <View className="bg-surface p-2 rounded-xl border border-border">
+          <Svg width="280" height="140" viewBox="0 0 280 140">
+            {[20, 50, 80, 110].map((y, i) => (
+              <Line
+                key={i}
+                x1="20"
+                y1={y}
+                x2="260"
+                y2={y}
+                stroke="#F1F5F9"
+                strokeWidth="1"
+              />
+            ))}
+            {[30, 100, 170, 240].map((x, i) => (
+              <Line
+                key={i}
+                x1={x}
+                y1="20"
+                x2={x}
+                y2="120"
+                stroke="#F1F5F9"
+                strokeWidth="1"
+              />
+            ))}
+            {areaChartData.map((item, idx) => (
+              <G key={idx}>
+                <Polygon
+                  points={item.polygonPoints}
+                  fill={item.color.fill}
+                  fillOpacity={0.15}
+                />
+                <Polyline
+                  points={item.linePoints}
+                  fill="none"
+                  stroke={item.color.fill}
+                  strokeWidth="2"
+                />
+                {item.dots.map((dot, dIdx) => (
+                  <G key={dIdx}>
+                    <Circle
+                      cx={dot.x}
+                      cy={dot.y}
+                      r="3.5"
+                      fill={item.color.fill}
+                      stroke="#FFF"
+                      strokeWidth="1"
+                    />
+                    <SvgText
+                      x={dot.x}
+                      y={dot.y - 5}
+                      textAnchor="middle"
+                      fontSize="6.5"
+                      fontWeight="bold"
+                      fill="#2B211E"
+                    >
+                      {dot.val}
+                    </SvgText>
+                  </G>
+                ))}
+              </G>
+            ))}
+          </Svg>
+          <View className="flex-row justify-between px-3 mt-1.5">
+            <Text className="text-[7.5px] font-bold text-muted uppercase">
+              Giá rẻ
+            </Text>
+            <Text className="text-[7.5px] font-bold text-muted uppercase">
+              Rộng
+            </Text>
+            <Text className="text-[7.5px] font-bold text-muted uppercase">
+              Đáng tiền
+            </Text>
+            <Text className="text-[7.5px] font-bold text-muted uppercase">
+              Tin cậy
+            </Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Recommendations Panel */}
+      {aiAdvice && (
+        <View className="bg-primary/5 border border-primary/20 p-4 rounded-2xl space-y-3">
+          <View className="flex-row items-center gap-2 border-b border-primary/10 pb-2">
+            <Ionicons name="sparkles" size={16} color="#C65A3A" />
+            <Text className="font-display font-bold text-xs text-fg">
+              Khuyến Nghị Tối Ưu Tự Động
+            </Text>
+          </View>
+
+          <View className="space-y-2.5">
+            <View className="bg-surface p-2.5 rounded-xl border border-border">
+              <View className="flex-row items-center gap-1">
+                <Ionicons name="cash-outline" size={11} color="#10B981" />
+                <Text className="font-display font-bold text-[10px] text-emerald-600 uppercase">
+                  Tối ưu giá nhất
+                </Text>
+              </View>
+              <Text
+                numberOfLines={1}
+                className="font-semibold text-[10px] text-fg mt-0.5"
+              >
+                {aiAdvice.cheapest.title}
+              </Text>
+              <Text className="font-body text-[9.5px] text-muted mt-0.5">
+                Tiết kiệm chi phí với giá thuê rẻ nhất{' '}
+                {formatMonthlyRent(aiAdvice.cheapest.priceMonthly)}.
+              </Text>
+            </View>
+
+            <View className="bg-surface p-2.5 rounded-xl border border-border">
+              <View className="flex-row items-center gap-1">
+                <Ionicons name="resize-outline" size={11} color="#2563EB" />
+                <Text className="font-display font-bold text-[10px] text-blue-600 uppercase">
+                  Rộng rãi nhất
+                </Text>
+              </View>
+              <Text
+                numberOfLines={1}
+                className="font-semibold text-[10px] text-fg mt-0.5"
+              >
+                {aiAdvice.largest.title}
+              </Text>
+              <Text className="font-body text-[9.5px] text-muted mt-0.5">
+                Không gian tối đa với diện tích {aiAdvice.largest.area} m².
+              </Text>
+            </View>
+
+            <View className="bg-surface p-2.5 rounded-xl border border-border">
+              <View className="flex-row items-center gap-1">
+                <Ionicons
+                  name="stats-chart-outline"
+                  size={11}
+                  color="#D97706"
+                />
+                <Text className="font-display font-bold text-[10px] text-amber-600 uppercase">
+                  Hiệu quả kinh tế tốt nhất
+                </Text>
+              </View>
+              <Text
+                numberOfLines={1}
+                className="font-semibold text-[10px] text-fg mt-0.5"
+              >
+                {aiAdvice.bestValue.title}
+              </Text>
+              <Text className="font-body text-[9.5px] text-muted mt-0.5">
+                Đơn giá/m² tối ưu chi phí sử dụng dòng tiền.
+              </Text>
+            </View>
+
+            <View className="bg-surface p-2.5 rounded-xl border border-border">
+              <View className="flex-row items-center gap-1">
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={11}
+                  color="#4F46E5"
+                />
+                <Text className="font-display font-bold text-[10px] text-indigo-600 uppercase">
+                  Pháp lý & An tâm
+                </Text>
+              </View>
+              <Text
+                numberOfLines={1}
+                className="font-semibold text-[10px] text-fg mt-0.5"
+              >
+                {aiAdvice.mostTrusted.title}
+              </Text>
+              <Text className="font-body text-[9.5px] text-muted mt-0.5">
+                Hợp đồng số hóa & xác minh Blockchain an toàn 98%.
+              </Text>
+            </View>
+          </View>
+
+          <View className="bg-surface/60 p-3 rounded-xl border border-border/80 text-[10px] space-y-1.5 mt-2">
+            <View className="flex-row items-center gap-1">
+              <Ionicons
+                name="information-circle-outline"
+                size={12}
+                color="#475569"
+              />
+              <Text className="font-bold text-[9px] text-muted uppercase">
+                Phân tích tổng quan:
+              </Text>
+            </View>
+            <Text className="font-body text-fg/90 leading-relaxed text-[9.5px]">
+              {`Nếu ưu tiên về giá cả hàng tháng, hãy chọn căn hộ tại ${aiAdvice.cheapest.projectName || aiAdvice.cheapest.location}. Nếu không gian sống rộng lớn cho gia đình là ưu tiên hàng đầu, hãy chọn căn hộ ${aiAdvice.largest.title}. Lựa chọn ${aiAdvice.bestValue.title} tối ưu kinh tế trên m², trong khi ${aiAdvice.mostTrusted.title} đem lại sự an toàn tuyệt đối với xác thực Blockchain.`}
+            </Text>
+          </View>
+        </View>
+      )}
+    </View>
+  )
+}

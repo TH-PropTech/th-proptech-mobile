@@ -1,5 +1,6 @@
 import { createContext, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
+import { Alert } from 'react-native'
 import type { Booking, NotificationItem, UserProfile } from '@/domain/types'
 import {
   bookings as initialBookings,
@@ -74,6 +75,15 @@ export function AppProvider({
       propertyId: string,
       propertyTitle?: string
     ): void => {
+      if (!authenticated) {
+        Alert.alert(
+          'Yêu cầu đăng nhập',
+          'Bạn phải đăng nhập mới có thể thêm vào yêu thích.',
+          [{ text: 'Đóng', style: 'cancel' }]
+        )
+        return
+      }
+
       const isAdding = !favorites.includes(propertyId)
       setFavorites(current =>
         isAdding

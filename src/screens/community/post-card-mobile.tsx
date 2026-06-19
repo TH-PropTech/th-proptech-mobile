@@ -25,6 +25,7 @@ interface PostCardMobileProps {
   onDeletePost?: (id: string) => void
   onCommentRemoved?: (id: string) => void
   currentUser?: UserProfile | null | undefined
+  isAuthenticated?: boolean
 }
 
 export function PostCardMobile({
@@ -34,6 +35,7 @@ export function PostCardMobile({
   onDeletePost,
   onCommentRemoved,
   currentUser,
+  isAuthenticated = true,
 }: PostCardMobileProps): React.ReactElement {
   const [showComments, setShowComments] = React.useState(false)
 
@@ -167,7 +169,16 @@ export function PostCardMobile({
 
         <View className="flex-row items-center gap-4">
           <Pressable
-            onPress={() => onUpvote(post.id)}
+            onPress={() => {
+              if (!isAuthenticated) {
+                Alert.alert(
+                  'Yêu cầu đăng nhập',
+                  'Vui lòng đăng nhập để thực hiện thao tác này.'
+                )
+                return
+              }
+              onUpvote(post.id)
+            }}
             className={`flex-row items-center gap-1.5 px-2.5 py-1 rounded-lg ${
               post.hasUpvoted ? 'bg-primary-soft' : ''
             }`}
@@ -209,6 +220,7 @@ export function PostCardMobile({
           onCommentAdded={() => onCommentAdded?.(post.id)}
           onCommentRemoved={() => onCommentRemoved?.(post.id)}
           currentUser={currentUser}
+          isAuthenticated={isAuthenticated}
         />
       )}
     </View>
