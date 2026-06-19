@@ -26,6 +26,31 @@ interface CreatePostModalProps {
 export function CreatePostModal({
   state,
 }: CreatePostModalProps): React.ReactElement {
+  const [showDropdown, setShowDropdown] = React.useState(false)
+
+  const FALLBACK_PROJECTS = React.useMemo(
+    () => [
+      'Vinhomes Central Park',
+      'Masteri Thảo Điền',
+      'Sunrise City',
+      'Discovery Complex',
+      'Vinhomes Smart City',
+      'The Sun Avenue',
+    ],
+    []
+  )
+
+  const projectsToSuggest = React.useMemo(() => {
+    const list =
+      state.availableProjects && state.availableProjects.length > 0
+        ? state.availableProjects
+        : FALLBACK_PROJECTS
+    if (!state.projectName.trim()) return list
+    return list.filter(p =>
+      p.toLowerCase().includes(state.projectName.toLowerCase())
+    )
+  }, [state.projectName, state.availableProjects, FALLBACK_PROJECTS])
+
   return (
     <Modal visible={state.showCreateModal} animationType="slide" transparent>
       <View className="flex-1 justify-end bg-black/40">
@@ -39,7 +64,11 @@ export function CreatePostModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView showsVerticalScrollIndicator={false} className="gap-4">
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            className="gap-4"
+            keyboardShouldPersistTaps="handled"
+          >
             <View className="gap-1.5">
               <Text className="font-semibold text-[10px] text-muted uppercase tracking-wider">
                 Tiêu đề
@@ -92,16 +121,43 @@ export function CreatePostModal({
               </View>
             </View>
 
-            <View className="gap-1.5">
+            <View className="gap-1.5 relative z-50">
               <Text className="font-semibold text-[10px] text-muted uppercase tracking-wider">
                 Tên dự án / Chung cư
               </Text>
               <TextInput
                 value={state.projectName}
-                onChangeText={state.setProjectName}
+                onChangeText={text => {
+                  state.setProjectName(text)
+                  setShowDropdown(true)
+                }}
+                onFocus={() => setShowDropdown(true)}
                 placeholder="Ví dụ: Vinhomes Central Park"
                 className="border border-border rounded-xl px-4 py-2.5 text-xs text-fg bg-surface"
               />
+              {showDropdown && projectsToSuggest.length > 0 && (
+                <View className="absolute top-[62px] left-0 right-0 bg-white border border-border rounded-xl shadow-lg max-h-[150px] z-50 overflow-hidden">
+                  <ScrollView
+                    nestedScrollEnabled
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {projectsToSuggest.map((proj, idx) => (
+                      <TouchableOpacity
+                        key={idx}
+                        onPress={() => {
+                          state.setProjectName(proj)
+                          setShowDropdown(false)
+                        }}
+                        className="px-4 py-3 border-b border-border/40 active:bg-surface-muted"
+                      >
+                        <Text className="text-xs text-fg font-medium">
+                          {proj}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </ScrollView>
+                </View>
+              )}
             </View>
 
             <View className="gap-2">

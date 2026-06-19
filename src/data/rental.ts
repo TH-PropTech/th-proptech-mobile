@@ -9,6 +9,7 @@ import type {
 } from '@/domain/types'
 
 export const profile: UserProfile = {
+  id: 'user-mock-123',
   fullName: 'Nguyễn Minh Anh',
   email: 'minhanh@example.com',
   phone: '0912 345 678',
