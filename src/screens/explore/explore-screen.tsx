@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useState, useMemo } from 'react'
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
   Text,
   View,
+  Alert,
 } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -15,47 +16,37 @@ import { ProjectCard } from '@/features/properties/project-card'
 import { BuildingCard } from '@/features/properties/building-card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { formatMonthlyRent } from '@/shared/lib/format'
+import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
-
-const getPropertyCoords = (
-  propId: string
-): { latitude: number; longitude: number } => {
-  switch (propId) {
-    case 'PROP-CAR-101': // Vinhomes Central Park
-      return { latitude: 10.7951, longitude: 106.7218 }
-    case 'PROP-CAR-102': // Masteri Thảo Điền
-      return { latitude: 10.8015, longitude: 106.7525 }
-    case 'PROP-CAR-103': // Sunrise City
-      return { latitude: 10.741, longitude: 106.7011 }
-    case 'PROP-CAR-104': // Discovery Complex
-      return { latitude: 21.036, longitude: 105.7972 }
-    case 'PROP-CAR-105': // Vinhomes Smart City
-      return { latitude: 21.0093, longitude: 105.7423 }
-    case 'PROP-CAR-106': // Khúc Thừa Dụ
-      return { latitude: 21.0345, longitude: 105.795 }
-    default:
-      return { latitude: 10.7951, longitude: 106.7218 }
-  }
-}
-
-const getProjectCoords = (
-  projId: string
-): { latitude: number; longitude: number } => {
-  switch (projId) {
-    case 'proj-1': // Vinhomes Central Park
-      return { latitude: 10.7951, longitude: 106.7218 }
-    case 'proj-2': // Masteri Thảo Điền
-      return { latitude: 10.8015, longitude: 106.7525 }
-    case 'proj-3': // Empire City
-      return { latitude: 10.7725, longitude: 106.723 }
-    default:
-      return { latitude: 10.7951, longitude: 106.7218 }
-  }
-}
+import { getPropertyCoords, getProjectCoords } from './lib/coords'
+import { PropertyPopup, ProjectPopup } from './components/map-popups'
+import { CompareModal } from '../properties/components/compare-modal'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
+  const { authenticated } = useApp()
+
+  const [compareIds, setCompareIds] = useState<string[]>([])
+  const [showCompare, setShowCompare] = useState(false)
+
+  const compareProperties = useMemo(() => {
+    return state.allProperties.filter(p => compareIds.includes(p.id))
+  }, [compareIds, state.allProperties])
+
+  const handleToggleCompare = (id: string): void => {
+    setCompareIds(prev => {
+      if (prev.includes(id)) {
+        return prev.filter(item => item !== id)
+      } else {
+        if (prev.length >= 4) {
+          Alert.alert('Giới hạn', 'Chỉ có thể chọn tối đa 4 căn hộ để so sánh.')
+          return prev
+        }
+        return [...prev, id]
+      }
+    })
+  }
 
   return (
     <Screen scroll={false} padded={false}>
@@ -76,7 +67,17 @@ export function ExploreScreen(): React.ReactElement {
             />
           </Pressable>
           <Pressable
-            onPress={() => router.push('/properties/favorites')}
+            onPress={() => {
+              if (!authenticated) {
+                Alert.alert(
+                  'Yêu cầu đăng nhập',
+                  'Bạn phải đăng nhập mới có thể xem danh sách yêu thích.',
+                  [{ text: 'Đóng', style: 'cancel' }]
+                )
+                return
+              }
+              router.push('/properties/favorites')
+            }}
             className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
           >
             <Ionicons name="heart" size={19} color="#D64545" />
@@ -273,147 +274,87 @@ export function ExploreScreen(): React.ReactElement {
           </MapView>
 
           {/* Selected Property Popup Card */}
-          {state.selectedMapProp && (
-            <View className="absolute bottom-5 left-5 right-5 bg-surface border border-border rounded-2xl p-4 shadow-xl space-y-3 z-20">
-              <View className="flex-row justify-between items-start">
-                <View className="flex-1">
-                  <Text className="text-[9px] font-bold text-primary uppercase">
-                    {state.selectedMapProp.projectName ||
-                      state.selectedMapProp.location}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    className="font-display text-sm font-bold text-fg"
-                  >
-                    {state.selectedMapProp.title}
-                  </Text>
-                  <Text className="text-xs text-primary font-bold mt-0.5">
-                    {formatMonthlyRent(state.selectedMapProp.priceMonthly)}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => state.setSelectedMapProp(null)}
-                  className="p-1 active:opacity-60"
-                >
-                  <Ionicons name="close" size={18} color="#2B211E" />
-                </Pressable>
-              </View>
-
-              <View className="flex-row gap-2">
-                <Pressable
-                  onPress={() => {
-                    state.setSelectedMapProp(null)
-                    router.push(
-                      `/properties/${state.selectedMapProp?.id}` as Href
-                    )
-                  }}
-                  className="flex-1 bg-primary rounded-xl py-2.5 items-center active:bg-primary-hover"
-                >
-                  <Text className="font-display font-bold text-xs text-white">
-                    Xem chi tiết
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() =>
-                    state.handleOpenMap(state.selectedMapProp?.address || '')
-                  }
-                  className="flex-1 bg-surface border border-primary rounded-xl py-2.5 items-center flex-row justify-center gap-1 active:bg-surface-muted"
-                >
-                  <Ionicons name="map-outline" size={14} color="#C65A3A" />
-                  <Text className="font-display font-bold text-xs text-primary">
-                    Chỉ đường
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
+          <PropertyPopup
+            property={state.selectedMapProp}
+            onClose={() => state.setSelectedMapProp(null)}
+            onOpenMap={state.handleOpenMap}
+          />
 
           {/* Selected Project Popup Card */}
-          {state.selectedMapProj && (
-            <View className="absolute bottom-5 left-5 right-5 bg-surface border border-border rounded-2xl p-4 shadow-xl space-y-3 z-20">
-              <View className="flex-row justify-between items-start">
-                <View className="flex-1">
-                  <Text className="text-[9px] font-bold text-accent uppercase">
-                    {state.selectedMapProj.developer}
-                  </Text>
-                  <Text
-                    numberOfLines={1}
-                    className="font-display text-sm font-bold text-fg"
-                  >
-                    {state.selectedMapProj.title}
-                  </Text>
-                  <Text className="text-xs text-primary font-bold mt-0.5">
-                    {state.selectedMapProj.priceRange}
-                  </Text>
-                </View>
-                <Pressable
-                  onPress={() => state.setSelectedMapProj(null)}
-                  className="p-1 active:opacity-60"
-                >
-                  <Ionicons name="close" size={18} color="#2B211E" />
-                </Pressable>
+          <ProjectPopup
+            project={state.selectedMapProj}
+            onClose={() => state.setSelectedMapProj(null)}
+            onOpenMap={state.handleOpenMap}
+            onSelect={state.handleProjectPress}
+          />
+        </View>
+      ) : state.activeTab === 'single' ? (
+        <View className="flex-1 relative">
+          <FlatList
+            key="apartment-list"
+            data={state.filtered}
+            keyExtractor={item => item.id}
+            contentContainerStyle={{
+              paddingHorizontal: 20,
+              paddingTop: 15,
+              gap: 16,
+              paddingBottom: compareIds.length >= 2 ? 100 : 40,
+            }}
+            className="flex-1 bg-transparent"
+            showsVerticalScrollIndicator={false}
+            renderItem={({ item }) => (
+              <PropertyCard
+                property={item}
+                onPress={() => router.push(`/properties/${item.id}` as Href)}
+                showCompareCheckbox={true}
+                isSelected={compareIds.includes(item.id)}
+                onToggleCompare={() => handleToggleCompare(item.id)}
+              />
+            )}
+            ListEmptyComponent={
+              <View className="py-10">
+                <EmptyState
+                  title="Không tìm thấy căn hộ"
+                  message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm căn hộ phù hợp khác."
+                  actionLabel="Xóa bộ lọc"
+                  onAction={state.resetFilters}
+                />
               </View>
+            }
+          />
 
+          {/* Sticky Compare Bottom Bar */}
+          {compareIds.length >= 2 && (
+            <View className="absolute bottom-5 left-5 right-5 bg-surface border border-border-strong rounded-2xl p-4 shadow-xl flex-row justify-between items-center z-50">
+              <View className="flex-1">
+                <Text className="text-fg font-display font-extrabold text-xs">
+                  Đang chọn so sánh ({compareIds.length}/4)
+                </Text>
+                <Text className="text-fg/70 text-[10px] mt-0.5 font-medium">
+                  Hỗ trợ cả người dùng chưa đăng nhập
+                </Text>
+              </View>
               <View className="flex-row gap-2">
                 <Pressable
-                  onPress={() => {
-                    const proj = state.selectedMapProj
-                    state.setSelectedMapProj(null)
-                    if (proj) {
-                      state.handleProjectPress(proj)
-                    }
-                  }}
-                  className="flex-1 bg-primary rounded-xl py-2.5 items-center active:bg-primary-hover"
+                  onPress={() => setCompareIds([])}
+                  className="bg-surface-muted px-3.5 py-2.5 rounded-xl border border-border-strong active:opacity-60"
                 >
-                  <Text className="font-display font-bold text-xs text-white">
-                    Xem chi tiết
+                  <Text className="text-fg/85 font-display font-bold text-xs">
+                    Xóa
                   </Text>
                 </Pressable>
                 <Pressable
-                  onPress={() =>
-                    state.handleOpenMap(state.selectedMapProj?.location || '')
-                  }
-                  className="flex-1 bg-surface border border-primary rounded-xl py-2.5 items-center flex-row justify-center gap-1 active:bg-surface-muted"
+                  onPress={() => setShowCompare(true)}
+                  className="bg-primary px-4 py-2.5 rounded-xl active:opacity-60"
                 >
-                  <Ionicons name="map-outline" size={14} color="#C65A3A" />
-                  <Text className="font-display font-bold text-xs text-primary">
-                    Chỉ đường
+                  <Text className="text-white font-display font-bold text-xs">
+                    So sánh ngay
                   </Text>
                 </Pressable>
               </View>
             </View>
           )}
         </View>
-      ) : state.activeTab === 'single' ? (
-        <FlatList
-          key="apartment-list"
-          data={state.filtered}
-          keyExtractor={item => item.id}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 15,
-            gap: 16,
-            paddingBottom: 40,
-          }}
-          className="flex-1 bg-transparent"
-          showsVerticalScrollIndicator={false}
-          renderItem={({ item }) => (
-            <PropertyCard
-              property={item}
-              onPress={() => router.push(`/properties/${item.id}` as Href)}
-            />
-          )}
-          ListEmptyComponent={
-            <View className="py-10">
-              <EmptyState
-                title="Không tìm thấy căn hộ"
-                message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm căn hộ phù hợp khác."
-                actionLabel="Xóa bộ lọc"
-                onAction={state.resetFilters}
-              />
-            </View>
-          }
-        />
       ) : state.selectedProjectId ? (
         state.isLoadingBuildings ? (
           <View className="flex-1 items-center justify-center py-20">
@@ -493,6 +434,13 @@ export function ExploreScreen(): React.ReactElement {
           }
         />
       )}
+
+      {/* Comparison Modal Portal Container */}
+      <CompareModal
+        visible={showCompare}
+        onClose={() => setShowCompare(false)}
+        compareProperties={compareProperties}
+      />
     </Screen>
   )
 }

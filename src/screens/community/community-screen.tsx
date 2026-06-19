@@ -9,12 +9,14 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
+import { useApp } from '@/hooks/use-app'
 import { useCommunityState } from './use-community-state'
 import { PostCardMobile } from './post-card-mobile'
 import { CreatePostModal } from './create-post-modal'
 
 export function CommunityScreen(): React.ReactElement {
   const state = useCommunityState()
+  const { authenticated } = useApp()
   const [activeTab, setActiveTab] = React.useState<'public' | 'my-posts'>(
     'public'
   )
@@ -55,24 +57,26 @@ export function CommunityScreen(): React.ReactElement {
           </Text>
         </Pressable>
 
-        <Pressable
-          onPress={() => {
-            setActiveTab('my-posts')
-            state.setShowMyPosts(true)
-          }}
-          className="flex-1 py-3 items-center"
-          style={{
-            borderBottomWidth: 2,
-            borderBottomColor:
-              activeTab === 'my-posts' ? '#C65A3A' : 'transparent',
-          }}
-        >
-          <Text
-            className={`font-bold text-xs ${activeTab === 'my-posts' ? 'text-primary' : 'text-muted'}`}
+        {authenticated && (
+          <Pressable
+            onPress={() => {
+              setActiveTab('my-posts')
+              state.setShowMyPosts(true)
+            }}
+            className="flex-1 py-3 items-center"
+            style={{
+              borderBottomWidth: 2,
+              borderBottomColor:
+                activeTab === 'my-posts' ? '#C65A3A' : 'transparent',
+            }}
           >
-            Của tôi ({state.myTotalCount})
-          </Text>
-        </Pressable>
+            <Text
+              className={`font-bold text-xs ${activeTab === 'my-posts' ? 'text-primary' : 'text-muted'}`}
+            >
+              Của tôi ({state.myTotalCount})
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       {/* Topic Filter Tabs & Create Post Button */}
@@ -107,12 +111,14 @@ export function CommunityScreen(): React.ReactElement {
             </Pressable>
           ))}
         </ScrollView>
-        <TouchableOpacity
-          onPress={() => state.setShowCreateModal(true)}
-          className="bg-primary h-8 w-8 rounded-full items-center justify-center shadow-sm"
-        >
-          <Ionicons name="add" size={18} color="#FFFFFF" />
-        </TouchableOpacity>
+        {authenticated && (
+          <TouchableOpacity
+            onPress={() => state.setShowCreateModal(true)}
+            className="bg-primary h-8 w-8 rounded-full items-center justify-center shadow-sm"
+          >
+            <Ionicons name="add" size={18} color="#FFFFFF" />
+          </TouchableOpacity>
+        )}
       </View>
 
       <ScrollView
@@ -138,6 +144,7 @@ export function CommunityScreen(): React.ReactElement {
                 onDeletePost={state.handleDeletePost}
                 onCommentRemoved={state.handleCommentRemoved}
                 currentUser={state.user}
+                isAuthenticated={authenticated}
               />
             ))
           )}
