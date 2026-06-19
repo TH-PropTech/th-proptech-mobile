@@ -182,6 +182,7 @@ export function ExploreScreen(): React.ReactElement {
           activeTab={state.activeTab}
           query={state.query}
           setQuery={state.setQuery}
+          triggerSearch={state.triggerSearch}
           showFilters={state.showFilters}
           setShowFilters={state.setShowFilters}
           onlyAvailable={state.onlyAvailable}
@@ -192,6 +193,8 @@ export function ExploreScreen(): React.ReactElement {
           setMaxPrice={state.setMaxPrice}
           selectedBeds={state.selectedBeds}
           setSelectedBeds={state.setSelectedBeds}
+          selectedAmenities={state.selectedAmenities}
+          setSelectedAmenities={state.setSelectedAmenities}
           resetFilters={state.resetFilters}
         />
       )}

@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Alert, Linking, Platform } from 'react-native'
 import { mobileRepository } from '@/data/repository'
-import { filterProperties } from '@/domain/property-filter'
+import {
+  filterProperties,
+  normalize,
+  getCityCode,
+  amenityMatchesKey,
+} from '@/domain/property-filter'
 import type {
   PropertyDetail,
   ProjectDetail,
@@ -32,6 +37,9 @@ export interface UseExploreStateResult {
   setMaxPrice: React.Dispatch<React.SetStateAction<number | undefined>>
   selectedBeds: number | undefined
   setSelectedBeds: React.Dispatch<React.SetStateAction<number | undefined>>
+  selectedAmenities: string[]
+  setSelectedAmenities: React.Dispatch<React.SetStateAction<string[]>>
+  triggerSearch: () => void
   onlyAvailable: boolean
   setOnlyAvailable: React.Dispatch<React.SetStateAction<boolean>>
   showFilters: boolean
@@ -89,8 +97,13 @@ export function useExploreState(): UseExploreStateResult {
   const [selectedBeds, setSelectedBeds] = useState<number | undefined>(
     undefined
   )
+  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([])
   const [onlyAvailable, setOnlyAvailable] = useState(true)
   const [showFilters, setShowFilters] = useState(false)
+
+  const triggerSearch = useCallback((): void => {
+    setDebouncedQuery(query)
+  }, [query])
 
   const [mapRegion, setMapRegion] = useState({
     latitude: 10.7951,
@@ -117,15 +130,42 @@ export function useExploreState(): UseExploreStateResult {
     }
   }, [selectedCity])
 
-  // Load initial data
+  const [debouncedQuery, setDebouncedQuery] = useState(query)
+
   useEffect(() => {
-    void mobileRepository.listProperties().then(data => {
+    const handler = setTimeout(() => {
+      setDebouncedQuery(query)
+    }, 500)
+    return (): void => {
+      clearTimeout(handler)
+    }
+  }, [query])
+
+  // Load data reactively based on filters
+  useEffect(() => {
+    const filters: PropertyFilters = {
+      query: debouncedQuery || undefined,
+      city: selectedCity,
+      maxPrice,
+      bedrooms: selectedBeds,
+      onlyAvailable,
+      amenities: selectedAmenities,
+    }
+
+    void mobileRepository.listProperties(filters).then(data => {
       setAllProperties(data)
     })
-    void mobileRepository.listProjects().then(data => {
+    void mobileRepository.listProjects(filters).then(data => {
       setAllProjects(data)
     })
-  }, [])
+  }, [
+    debouncedQuery,
+    selectedCity,
+    maxPrice,
+    selectedBeds,
+    onlyAvailable,
+    selectedAmenities,
+  ])
 
   // ── Drill-down State for Projects / Buildings ──
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -169,6 +209,7 @@ export function useExploreState(): UseExploreStateResult {
       maxPrice,
       bedrooms: selectedBeds,
       onlyAvailable,
+      amenities: selectedAmenities,
     }
     let result = filterProperties(allProperties, filters) as PropertyDetail[]
     if (selectedBuildingId) {
@@ -177,18 +218,27 @@ export function useExploreState(): UseExploreStateResult {
     setFiltered(result)
 
     // 2. Filter Projects
-    const q = query.trim().toLowerCase()
-    const cityNormalized = selectedCity ? selectedCity.toLowerCase() : ''
+    const q = normalize(query)
 
     const filteredProjs = allProjects.filter(proj => {
       if (q) {
-        const matchTitle = proj.title.toLowerCase().includes(q)
-        const matchDev = proj.developer.toLowerCase().includes(q)
-        const matchLoc = proj.location.toLowerCase().includes(q)
+        const matchTitle = normalize(proj.title).includes(q)
+        const matchDev = normalize(proj.developer).includes(q)
+        const matchLoc = normalize(proj.location).includes(q)
         if (!matchTitle && !matchDev && !matchLoc) return false
       }
       if (selectedCity) {
-        if (!proj.location.toLowerCase().includes(cityNormalized)) return false
+        const cCode = getCityCode(selectedCity)
+        const locNormalized = normalize(proj.location)
+        const isHcm =
+          locNormalized.includes('hcm') ||
+          locNormalized.includes('ho chi minh') ||
+          locNormalized.includes('sai gon')
+        const isHn =
+          locNormalized.includes('ha noi') || locNormalized.includes('hn')
+
+        if (cCode === 'hcm' && !isHcm) return false
+        if (cCode === 'hn' && !isHn) return false
       }
       if (maxPrice !== undefined) {
         const hasMatchingUnit = proj.units.some(
@@ -202,6 +252,12 @@ export function useExploreState(): UseExploreStateResult {
         )
         if (!hasMatchingUnit) return false
       }
+      if (selectedAmenities && selectedAmenities.length > 0) {
+        const hasAll = selectedAmenities.every(amenity =>
+          proj.amenities.some(a => amenityMatchesKey(a, amenity))
+        )
+        if (!hasAll) return false
+      }
       return true
     })
     setFilteredProjects(filteredProjs)
@@ -214,6 +270,7 @@ export function useExploreState(): UseExploreStateResult {
     selectedBeds,
     onlyAvailable,
     selectedBuildingId,
+    selectedAmenities,
   ])
 
   const resetFilters = useCallback((): void => {
@@ -221,6 +278,7 @@ export function useExploreState(): UseExploreStateResult {
     setSelectedCity(undefined)
     setMaxPrice(undefined)
     setSelectedBeds(undefined)
+    setSelectedAmenities([])
     setOnlyAvailable(true)
     setSelectedProjectId(null)
     setSelectedBuildingId(null)
@@ -272,6 +330,9 @@ export function useExploreState(): UseExploreStateResult {
     setMaxPrice,
     selectedBeds,
     setSelectedBeds,
+    selectedAmenities,
+    setSelectedAmenities,
+    triggerSearch,
     onlyAvailable,
     setOnlyAvailable,
     showFilters,

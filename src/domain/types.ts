@@ -57,6 +57,7 @@ export interface PropertyFilters {
   maxPrice?: number | undefined
   bedrooms?: number | undefined
   onlyAvailable?: boolean | undefined
+  amenities?: string[] | undefined
 }
 
 export interface ProjectUnit {
