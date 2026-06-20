@@ -12,6 +12,14 @@ import { Ionicons } from '@expo/vector-icons'
 import type { PropertyDetail } from '@/domain/types'
 import { formatMonthlyRent } from '@/shared/lib/format'
 
+const formatVND = (num: number) => {
+  const val = Number(num)
+  if (isNaN(val) || !isFinite(val)) return '0'
+  return Math.round(val)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
 interface CompareChartsProps {
   compareProperties: PropertyDetail[]
   getColor: (idx: number) => {
@@ -54,7 +62,7 @@ export function CompareCharts({
     return compareProperties.map((a, idx) => {
       const val = a.priceMonthly
       const pct = total > 0 ? val / total : 0
-      const strokeDash = `${pct * 188.4} 188.4`
+      const strokeDash = [pct * 188.4, 188.4]
       const strokeOffset = currentOffset
       currentOffset -= pct * 188.4
       return {
@@ -74,7 +82,7 @@ export function CompareCharts({
     return compareProperties.map((a, idx) => {
       const val = a.area
       const pct = total > 0 ? val / total : 0
-      const strokeDash = `${pct * 188.4} 188.4`
+      const strokeDash = [pct * 188.4, 188.4]
       const strokeOffset = currentOffset
       currentOffset -= pct * 188.4
       return {
@@ -279,7 +287,7 @@ export function CompareCharts({
                   </View>
                 </View>
                 <Text className="font-display font-bold text-[10px] text-fg">
-                  {new Intl.NumberFormat('vi-VN').format(Math.round(val))} đ/m²
+                  {formatVND(val)} đ/m²
                 </Text>
               </View>
             </View>
