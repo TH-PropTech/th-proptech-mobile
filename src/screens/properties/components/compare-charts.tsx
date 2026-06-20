@@ -12,6 +12,14 @@ import { Ionicons } from '@expo/vector-icons'
 import type { PropertyDetail } from '@/domain/types'
 import { formatMonthlyRent } from '@/shared/lib/format'
 
+const formatVND = (num: number) => {
+  const val = Number(num)
+  if (isNaN(val) || !isFinite(val)) return '0'
+  return Math.round(val)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+}
+
 interface CompareChartsProps {
   compareProperties: PropertyDetail[]
   getColor: (idx: number) => {
@@ -30,35 +38,58 @@ export function CompareCharts({
   getUnitPrice,
   getTrustScore,
 }: CompareChartsProps) {
+  // Centralized data sanitizer to prevent any undefined or NaN values from breaking styles or SVGs
+  const safeProperties = useMemo(() => {
+    return compareProperties.map((p, idx) => {
+      const priceMonthly = Number(p.priceMonthly) || 0
+      const area = Number(p.area) || 0
+      const unitPrice = Number(getUnitPrice(p)) || 0
+      const trustScore = Number(getTrustScore(p)) || 75
+      const title = p.title || `Căn hộ ${idx + 1}`
+      const projectName = p.projectName || p.title || `Dự án ${idx + 1}`
+      const id = p.id || `prop-${idx}`
+      return {
+        id,
+        title,
+        projectName,
+        priceMonthly,
+        area,
+        unitPrice,
+        trustScore,
+        raw: p,
+      }
+    })
+  }, [compareProperties, getUnitPrice, getTrustScore])
+
   // Recommendations data
   const aiAdvice = useMemo(() => {
-    if (compareProperties.length < 2) return null
-    const cheapest = [...compareProperties].sort(
+    if (safeProperties.length < 2) return null
+    const cheapest = [...safeProperties].sort(
       (a, b) => a.priceMonthly - b.priceMonthly
     )[0]
-    const largest = [...compareProperties].sort((a, b) => b.area - a.area)[0]
-    const bestValue = [...compareProperties].sort(
-      (a, b) => getUnitPrice(a) - getUnitPrice(b)
+    const largest = [...safeProperties].sort((a, b) => b.area - a.area)[0]
+    const bestValue = [...safeProperties].sort(
+      (a, b) => a.unitPrice - b.unitPrice
     )[0]
-    const mostTrusted = [...compareProperties].sort(
-      (a, b) => getTrustScore(b) - getTrustScore(a)
+    const mostTrusted = [...safeProperties].sort(
+      (a, b) => b.trustScore - a.trustScore
     )[0]
     if (!cheapest || !largest || !bestValue || !mostTrusted) return null
     return { cheapest, largest, bestValue, mostTrusted }
-  }, [compareProperties, getUnitPrice, getTrustScore])
+  }, [safeProperties])
 
   // Donut chart calculations
   const donutRentData = useMemo(() => {
-    const total = compareProperties.reduce((sum, a) => sum + a.priceMonthly, 0)
+    const total = safeProperties.reduce((sum, a) => sum + a.priceMonthly, 0)
     let currentOffset = 0
-    return compareProperties.map((a, idx) => {
+    return safeProperties.map((a, idx) => {
       const val = a.priceMonthly
       const pct = total > 0 ? val / total : 0
-      const strokeDash = `${pct * 188.4} 188.4`
+      const strokeDash = [pct * 188.4, 188.4]
       const strokeOffset = currentOffset
       currentOffset -= pct * 188.4
       return {
-        title: a.projectName || a.title,
+        title: a.projectName,
         val: `${val} Tr`,
         pctText: `${Math.round(pct * 100)}%`,
         strokeDash,
@@ -66,19 +97,19 @@ export function CompareCharts({
         color: getColor(idx),
       }
     })
-  }, [compareProperties, getColor])
+  }, [safeProperties, getColor])
 
   const donutAreaData = useMemo(() => {
-    const total = compareProperties.reduce((sum, a) => sum + a.area, 0)
+    const total = safeProperties.reduce((sum, a) => sum + a.area, 0)
     let currentOffset = 0
-    return compareProperties.map((a, idx) => {
+    return safeProperties.map((a, idx) => {
       const val = a.area
       const pct = total > 0 ? val / total : 0
-      const strokeDash = `${pct * 188.4} 188.4`
+      const strokeDash = [pct * 188.4, 188.4]
       const strokeOffset = currentOffset
       currentOffset -= pct * 188.4
       return {
-        title: a.projectName || a.title,
+        title: a.projectName,
         val: `${val} m²`,
         pctText: `${Math.round(pct * 100)}%`,
         strokeDash,
@@ -86,39 +117,48 @@ export function CompareCharts({
         color: getColor(idx),
       }
     })
-  }, [compareProperties, getColor])
+  }, [safeProperties, getColor])
 
   // Multi-dimensional Area chart data
   const areaChartData = useMemo(() => {
-    const prices = compareProperties.map(p => p.priceMonthly)
-    const minPrice = Math.min(...prices)
-    const maxPrice = Math.max(...prices)
-    const getPriceScore = (p: number) =>
-      maxPrice === minPrice
-        ? 80
-        : 30 + 70 * (1 - (p - minPrice) / (maxPrice - minPrice || 1))
+    const prices = safeProperties.map(p => p.priceMonthly)
+    const minPrice = prices.length ? Math.min(...prices) : 0
+    const maxPrice = prices.length ? Math.max(...prices) : 0
+    const getPriceScore = (p: number) => {
+      if (maxPrice === minPrice) return 80
+      const diff = maxPrice - minPrice
+      return 30 + 70 * (1 - (p - minPrice) / (diff || 1))
+    }
 
-    const areas = compareProperties.map(p => p.area)
-    const minArea = Math.min(...areas)
-    const maxArea = Math.max(...areas)
-    const getAreaScore = (a: number) =>
-      maxArea === minArea
-        ? 80
-        : 30 + 70 * ((a - minArea) / (maxArea - minArea || 1))
+    const areas = safeProperties.map(p => p.area)
+    const minArea = areas.length ? Math.min(...areas) : 0
+    const maxArea = areas.length ? Math.max(...areas) : 0
+    const getAreaScore = (a: number) => {
+      if (maxArea === minArea) return 80
+      const diff = maxArea - minArea
+      return 30 + 70 * ((a - minArea) / (diff || 1))
+    }
 
-    const uPrices = compareProperties.map(getUnitPrice)
-    const minUP = Math.min(...uPrices)
-    const maxUP = Math.max(...uPrices)
-    const getValueScore = (up: number) =>
-      maxUP === minUP ? 80 : 30 + 70 * (1 - (up - minUP) / (maxUP - minUP || 1))
+    const uPrices = safeProperties.map(p => p.unitPrice)
+    const minUP = uPrices.length ? Math.min(...uPrices) : 0
+    const maxUP = uPrices.length ? Math.max(...uPrices) : 0
+    const getValueScore = (up: number) => {
+      if (maxUP === minUP) return 80
+      const diff = maxUP - minUP
+      return 30 + 70 * (1 - (up - minUP) / (diff || 1))
+    }
 
-    const getScoreY = (score: number) => 110 - (score / 100) * 80
+    const getScoreY = (score: number) => {
+      const s = Number(score)
+      if (isNaN(s) || !isFinite(s)) return 110
+      return 110 - (s / 100) * 80
+    }
 
-    return compareProperties.map((apt, idx) => {
+    return safeProperties.map((apt, idx) => {
       const pScore = getPriceScore(apt.priceMonthly)
       const aScore = getAreaScore(apt.area)
-      const vScore = getValueScore(getUnitPrice(apt))
-      const tScore = getTrustScore(apt)
+      const vScore = getValueScore(apt.unitPrice)
+      const tScore = apt.trustScore
 
       const y0 = getScoreY(pScore)
       const y1 = getScoreY(aScore)
@@ -128,19 +168,19 @@ export function CompareCharts({
       const color = getColor(idx)
 
       return {
-        title: apt.projectName || apt.title,
+        title: apt.projectName,
         color,
         polygonPoints: `30,120 30,${y0} 100,${y1} 170,${y2} 240,${y3} 240,120`,
         linePoints: `30,${y0} 100,${y1} 170,${y2} 240,${y3}`,
         dots: [
           { x: 30, y: y0, val: `${apt.priceMonthly}T` },
           { x: 100, y: y1, val: `${apt.area}m` },
-          { x: 170, y: y2, val: `${Math.round(getUnitPrice(apt) / 1000)}k` },
+          { x: 170, y: y2, val: `${Math.round(apt.unitPrice / 1000)}k` },
           { x: 240, y: y3, val: `${tScore}%` },
         ],
       }
     })
-  }, [compareProperties, getUnitPrice, getTrustScore, getColor])
+  }, [safeProperties, getColor])
 
   return (
     <View className="space-y-5">
@@ -149,9 +189,13 @@ export function CompareCharts({
         <Text className="font-display font-bold text-xs text-fg">
           Giá Thuê Hàng Tháng (Triệu đ)
         </Text>
-        {compareProperties.map((item, idx) => {
-          const maxVal = Math.max(...compareProperties.map(p => p.priceMonthly))
-          const pct = maxVal > 0 ? (item.priceMonthly / maxVal) * 100 : 50
+        {safeProperties.map((item, idx) => {
+          const maxVal = Math.max(...safeProperties.map(p => p.priceMonthly))
+          const pctVal = maxVal > 0 ? (item.priceMonthly / maxVal) * 100 : 50
+          const pct =
+            isNaN(pctVal) || !isFinite(pctVal)
+              ? 50
+              : Math.min(100, Math.max(0, pctVal))
           const color = getColor(idx)
           return (
             <View key={item.id} className="space-y-1">
@@ -188,9 +232,13 @@ export function CompareCharts({
         <Text className="font-display font-bold text-xs text-fg">
           Diện Tích Sử Dụng (m²)
         </Text>
-        {compareProperties.map((item, idx) => {
-          const maxVal = Math.max(...compareProperties.map(p => p.area))
-          const pct = maxVal > 0 ? (item.area / maxVal) * 100 : 50
+        {safeProperties.map((item, idx) => {
+          const maxVal = Math.max(...safeProperties.map(p => p.area))
+          const pctVal = maxVal > 0 ? (item.area / maxVal) * 100 : 50
+          const pct =
+            isNaN(pctVal) || !isFinite(pctVal)
+              ? 50
+              : Math.min(100, Math.max(0, pctVal))
           const color = getColor(idx)
           return (
             <View key={item.id} className="space-y-1">
@@ -222,6 +270,50 @@ export function CompareCharts({
         })}
       </View>
 
+      {/* 2.5. Bar Chart: Unit Price */}
+      <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-3">
+        <Text className="font-display font-bold text-xs text-fg">
+          Đơn Giá Thuê / m² (Nghìn đ/m²)
+        </Text>
+        {safeProperties.map((item, idx) => {
+          const uPrices = safeProperties.map(p => p.unitPrice)
+          const maxVal = Math.max(...uPrices)
+          const pctVal = maxVal > 0 ? (item.unitPrice / maxVal) * 100 : 50
+          const pct =
+            isNaN(pctVal) || !isFinite(pctVal)
+              ? 50
+              : Math.min(100, Math.max(0, pctVal))
+          const color = getColor(idx)
+          return (
+            <View key={item.id} className="space-y-1">
+              <Text
+                numberOfLines={1}
+                className="font-body text-[10px] text-muted"
+              >
+                {item.projectName}
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <View className="flex-1 bg-border rounded-full h-5 overflow-hidden">
+                  <View
+                    className="h-full rounded-full justify-center items-end pr-2"
+                    style={{ width: `${pct}%`, backgroundColor: color.fill }}
+                  >
+                    {pct >= 25 && (
+                      <Text className="font-display font-bold text-[8.5px] text-white">
+                        {Math.round(item.unitPrice / 1000)}k
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <Text className="font-display font-bold text-[10px] text-fg">
+                  {formatVND(item.unitPrice)} đ/m²
+                </Text>
+              </View>
+            </View>
+          )
+        })}
+      </View>
+
       {/* 3. Donut Charts */}
       <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-4">
         <Text className="font-display font-bold text-xs text-fg">
@@ -229,7 +321,12 @@ export function CompareCharts({
         </Text>
         <View className="flex-row justify-around items-center">
           <View className="items-center">
-            <Svg width="80" height="80" viewBox="0 0 80 80">
+            <Svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              style={{ transform: [{ rotate: '-90deg' }] }}
+            >
               <Circle
                 cx="40"
                 cy="40"
@@ -249,7 +346,6 @@ export function CompareCharts({
                   strokeWidth="9"
                   strokeDasharray={item.strokeDash}
                   strokeDashoffset={item.strokeOffset}
-                  transform="rotate(-90 40 40)"
                 />
               ))}
             </Svg>
@@ -259,7 +355,12 @@ export function CompareCharts({
           </View>
 
           <View className="items-center">
-            <Svg width="80" height="80" viewBox="0 0 80 80">
+            <Svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              style={{ transform: [{ rotate: '-90deg' }] }}
+            >
               <Circle
                 cx="40"
                 cy="40"
@@ -279,7 +380,6 @@ export function CompareCharts({
                   strokeWidth="9"
                   strokeDasharray={item.strokeDash}
                   strokeDashoffset={item.strokeOffset}
-                  transform="rotate(-90 40 40)"
                 />
               ))}
             </Svg>
@@ -500,7 +600,7 @@ export function CompareCharts({
               </Text>
             </View>
             <Text className="font-body text-fg/90 leading-relaxed text-[9.5px]">
-              {`Nếu ưu tiên về giá cả hàng tháng, hãy chọn căn hộ tại ${aiAdvice.cheapest.projectName || aiAdvice.cheapest.location}. Nếu không gian sống rộng lớn cho gia đình là ưu tiên hàng đầu, hãy chọn căn hộ ${aiAdvice.largest.title}. Lựa chọn ${aiAdvice.bestValue.title} tối ưu kinh tế trên m², trong khi ${aiAdvice.mostTrusted.title} đem lại sự an toàn tuyệt đối với xác thực Blockchain.`}
+              {`Nếu ưu tiên về giá cả hàng tháng, hãy chọn căn hộ tại ${aiAdvice.cheapest.projectName || aiAdvice.cheapest.raw.location}. Nếu không gian sống rộng lớn cho gia đình là ưu tiên hàng đầu, hãy chọn căn hộ ${aiAdvice.largest.title}. Lựa chọn ${aiAdvice.bestValue.title} tối ưu kinh tế trên m², trong khi ${aiAdvice.mostTrusted.title} đem lại sự an toàn tuyệt đối với xác thực Blockchain.`}
             </Text>
           </View>
         </View>

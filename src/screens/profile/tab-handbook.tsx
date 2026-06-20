@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   ScrollView,
   Text,
@@ -9,131 +9,8 @@ import {
   TouchableOpacity,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-
-interface HandbookArticle {
-  id: string
-  title: string
-  content: string[]
-}
-
-interface HandbookCategory {
-  id: string
-  title: string
-  desc: string
-  icon: keyof typeof Ionicons.glyphMap
-  articles: HandbookArticle[]
-}
-
-const HANDBOOK_DATA: HandbookCategory[] = [
-  {
-    id: 'services',
-    title: 'Sản phẩm & Dịch vụ',
-    desc: 'Giải pháp thuê nhà và quản lý căn hộ thông minh tích hợp Blockchain.',
-    icon: 'cube-outline',
-    articles: [
-      {
-        id: 'smart-contract',
-        title: 'Hợp đồng thông minh Smart Contract',
-        content: [
-          'Hợp đồng số thông minh (Smart Contract / Chaincode) là cốt lõi trong hệ thống giao dịch của TH-PropTech, chạy trực tiếp trên nền tảng mạng Hyperledger Fabric, giúp tự động hóa và tối ưu toàn bộ tiến trình thuê nhà từ lúc đặt cọc cho đến khi kết thúc thời hạn thuê.',
-          '• Không thể chỉnh sửa đơn phương: Mọi điều khoản sau khi được ký số bằng chứng chỉ Fabric CA X.509 đều được mã hóa, tạo mã băm (hash) và lưu trực tiếp lên hệ thống hợp đồng Hyperledger Fabric (proptech-channel), ngăn chặn hoàn toàn việc sửa đổi đơn phương hoặc gian lận từ cả hai phía.',
-          '• Thực thi tự động: Tự động giám sát luồng tiền đặt cọc ký quỹ tại Techcombank, tự động đối chiếu lịch sử đóng tiền phòng định kỳ và ghi nhận trạng thái hóa đơn ngay lập tức khi phát hiện dòng tiền chuyển khoản hợp lệ từ hệ thống ngân hàng liên kết.',
-          '• Giải quyết tranh chấp minh bạch: Do toàn bộ dữ liệu lịch sử đóng tiền, nhật ký tương tác và các điều kiện phạt hợp đồng được lưu vết vĩnh viễn trên hệ thống Fabric, cơ quan pháp lý dễ dàng đối chiếu và xử lý tranh chấp nhanh chóng nếu có.',
-          'Lưu ý quan trọng: Vui lòng bảo mật tuyệt đối thông tin đăng nhập và mã PIN xác thực chữ ký số Fabric CA X.509 cá nhân của bạn. Đây là danh tính chữ ký số mật mã duy nhất của bạn trên hệ thống và không thể thay thế tùy tiện nếu bị lộ.',
-        ],
-      },
-      {
-        id: 'ai-recommender',
-        title: 'Hệ thống gợi ý AI gợi ý căn hộ',
-        content: [
-          'Hệ thống AI đề xuất căn hộ thông minh của TH-PropTech giúp khách thuê nhanh chóng tìm được nơi ở lý tưởng dựa trên nhu cầu thực tế và thói quen sinh hoạt.',
-          '• Cơ chế hoạt động của thuật toán: Hệ thống AI của chúng tôi kết hợp hai phương pháp học máy phổ biến là Collaborative Filtering (gợi ý dựa trên hành vi của người dùng có chung sở thích) và Content-Based Filtering (gợi ý dựa trên thuộc tính cụ thể của căn hộ).',
-          '• Các thông số phân tích: Hệ thống sẽ phân tích dữ liệu lịch sử tìm kiếm, tầm giá mong muốn, vị trí làm việc, diện tích sử dụng, hướng ban công và các tiện ích ưu tiên của bạn để đưa ra điểm số tương thích (Match Score) cao nhất.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'payments',
-    title: 'Thanh toán & Giao dịch',
-    desc: 'Hướng dẫn thanh toán tiền đặt cọc ký quỹ và tiền thuê căn hộ qua ngân hàng.',
-    icon: 'card-outline',
-    articles: [
-      {
-        id: 'payment-guide',
-        title: 'Hướng dẫn thanh toán và ký quỹ bảo chứng',
-        content: [
-          'TH-PropTech hoạt động theo mô hình sàn giao dịch và quản lý bất động sản thông minh. Hệ thống không lưu giữ hay quản lý tiền trực tiếp của bạn dưới dạng ví điện tử nội bộ. Thay vào đó, toàn bộ dòng tiền thanh toán và ký quỹ đặt cọc đều được liên kết trực tiếp qua ngân hàng đối tác (Techcombank) và được giám sát tự động bằng hệ thống Fabric.',
-          '• Bước 1: Nhận mã thanh toán Techcombank: Khi có yêu cầu đóng tiền nhà hoặc đóng tiền đặt cọc ký quỹ, hệ thống sẽ tự động khởi tạo mã QR chuyển khoản chính xác của Techcombank.',
-          '• Bước 2: Thực hiện chuyển khoản ngân hàng: Bạn sử dụng ứng dụng Mobile Banking của bất kỳ ngân hàng nào quét mã QR hoặc chuyển khoản đúng số tiền đến số tài khoản được cung cấp.',
-          '• Bước 3: Tự động ghi nhận giao dịch: Cổng thanh toán Techcombank sẽ phản hồi trạng thái giao dịch tức thì về hệ thống. Fabric Transaction Manager sẽ tự động bắt sự kiện và ghi nhận lịch sử thanh toán này vào hệ thống Hyperledger Fabric.',
-          '• Bước 4: Trạng thái ký quỹ bảo chứng: Đối với tiền đặt cọc ký quỹ, số tiền này sẽ được khóa bảo chứng tại tài khoản phong tỏa của ngân hàng Techcombank dưới sự giám sát của hệ thống Fabric để đảm bảo không bên nào có thể rút ra cho đến khi hợp đồng kết thúc.',
-        ],
-      },
-      {
-        id: 'blockchain-invoice',
-        title: 'Cách kiểm tra giao dịch trên hệ thống Fabric',
-        content: [
-          'Mỗi giao dịch thanh toán thành công thông qua ngân hàng liên kết sẽ sinh ra một mã giao dịch Hyperledger Fabric duy nhất (TxID) trên hệ thống hợp đồng Hyperledger Fabric của TH-PropTech.',
-          '• Hướng dẫn tra cứu chi tiết giao dịch:\n1. Truy cập mục Lịch sử hóa đơn trong giao diện cá nhân hoặc giao diện quản lý hợp đồng.\n2. Mỗi hóa đơn đã thanh toán thành công sẽ đi kèm một mã giao dịch TxID có dạng chuỗi băm mật mã.\n3. Bạn có thể nhấp trực tiếp vào TxID để xem thông tin chi tiết được xuất trực tiếp từ hệ thống Fabric, bao gồm: Ngày giờ chính xác, Họ tên danh tính người gửi (Tenant Fabric CA), người nhận (Landlord Fabric CA) và số tiền VND được Techcombank xác nhận.',
-          '• Giá trị bảo chứng của hệ thống Hyperledger Fabric: Hệ thống sử dụng mô hình đồng thuận giữa các thành viên mạng lưới (bao gồm ngân hàng Techcombank và các tổ chức vận hành). Điều này đảm bảo lịch sử thanh toán tiền nhà và tiền đặt cọc của bạn là bất biến, không thể bị tẩy xóa hay sửa đổi bởi bất kỳ cá nhân nào, đóng vai trò là bằng chứng pháp lý đanh thép nhất để bảo vệ quyền lợi của hai bên.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'posting',
-    title: 'Đăng tin & Quy định',
-    desc: 'Cách đăng tin cho thuê căn hộ, định giá tài sản và quy trình kiểm duyệt.',
-    icon: 'create-outline',
-    articles: [
-      {
-        id: 'post-mobile',
-        title: 'Hướng dẫn đăng tin trên điện thoại',
-        content: [
-          'Đăng tin cho thuê căn hộ trực tiếp trên ứng dụng TH-PropTech giúp bạn tối ưu hóa thao tác chụp ảnh và kiểm soát thông tin mọi lúc mọi nơi:',
-          '• Bước 1: Đăng nhập tài khoản chủ nhà và xác thực danh tính KYC (bắt buộc) để tin đăng có huy hiệu "Chính chủ", giúp tăng độ tin cậy.',
-          '• Bước 2: Nhấn chọn biểu tượng Đăng bài mới hoặc quản lý tin đăng trên thiết bị di động.',
-          '• Bước 3: Điền đầy đủ thông tin về căn hộ (địa chỉ, giá thuê, số tiền đặt cọc), tải ảnh chụp thực tế hoặc nhập liên kết VR Tour 360°.',
-          '• Bước 4: Nhấn gửi kiểm duyệt. Đội ngũ kỹ thuật viên TH-PropTech sẽ đối soát dữ liệu thực tế và phê duyệt hiển thị tin đăng trong vòng 2 giờ làm việc.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'vrtour',
-    title: 'Tham quan VR Tour 360°',
-    desc: 'Cách sử dụng tính năng xem phòng từ xa qua hình ảnh 360° chân thực.',
-    icon: 'aperture-outline',
-    articles: [
-      {
-        id: 'vrtour-guide',
-        title: 'Xem phòng qua VR Tour 360°',
-        content: [
-          'Công nghệ VR Tour của TH-PropTech mang lại trải nghiệm xem phòng từ xa chân thực lên đến 98% so với thực tế, tiết kiệm tối đa thời gian di chuyển của khách thuê và chủ nhà.',
-          '• Cách xem VR Tour 360°: Trên tin đăng căn hộ, nhấn nút "Xem VR Tour 360°". Bạn có thể xoay điện thoại hoặc vuốt màn hình để di chuyển qua các góc phòng khác nhau của căn hộ để xem toàn diện kết cấu phòng.',
-        ],
-      },
-    ],
-  },
-  {
-    id: 'policies',
-    title: 'Chính sách & Điều khoản',
-    desc: 'Điều khoản dịch vụ, cơ chế xử lý tranh chấp và chính sách bảo mật dữ liệu.',
-    icon: 'shield-checkmark-outline',
-    articles: [
-      {
-        id: 'terms-of-service',
-        title: 'Điều khoản dịch vụ TH-PropTech',
-        content: [
-          'Chào mừng bạn đến với TH-PropTech. Khi sử dụng ứng dụng, bạn đồng ý với các điều khoản giao dịch số và bảo chứng ký quỹ ngân hàng của chúng tôi:',
-          '• Trách nhiệm thanh toán: Khách thuê có nghĩa vụ thanh toán tiền nhà đúng hạn quy định trên hợp đồng điện tử thông qua ngân hàng liên kết Techcombank.',
-          '• Ràng buộc ký quỹ: Khoản tiền cọc ký quỹ được giữ tại Techcombank là khoản cam kết thực thi hợp đồng. Tiền chỉ được giải tỏa hoàn trả hoặc bồi thường khi có chữ ký đồng thuận từ cả hai bên hoặc theo phán quyết của bên thứ ba giám sát mạng lưới.',
-        ],
-      },
-    ],
-  },
-]
+import * as Speech from 'expo-speech'
+import { HANDBOOK_DATA, HandbookArticle } from './handbook-data'
 
 export function TabHandbook(): React.ReactElement {
   const [searchQuery, setSearchQuery] = useState('')
@@ -141,17 +18,319 @@ export function TabHandbook(): React.ReactElement {
     useState<HandbookArticle | null>(null)
   const [expandedCatId, setExpandedCatId] = useState<string | null>(null)
 
+  // Accessibility States
+  const [fontScale, setFontScale] = useState<'normal' | 'medium' | 'large'>(
+    'normal'
+  )
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false)
+  const [activeParagraphIndex, setActiveParagraphIndex] = useState<
+    number | null
+  >(null)
+  const isSpeakingRef = React.useRef(false)
+  const [speechRate, setSpeechRate] = useState<'slow' | 'medium' | 'fast'>(
+    'medium'
+  )
+
+  // Reset audio states when active article changes
+  useEffect(() => {
+    Speech.stop()
+    setIsAudioPlaying(false)
+    isSpeakingRef.current = false
+    setActiveParagraphIndex(null)
+  }, [selectedArticle])
+
+  // Instantly apply rate change when speaking on mobile
+  useEffect(() => {
+    if (isSpeakingRef.current && activeParagraphIndex !== null) {
+      Speech.stop()
+      speakParagraph(activeParagraphIndex)
+    }
+  }, [speechRate])
+
+  // Stop TTS when component unmounts
+  useEffect(() => {
+    return () => {
+      Speech.stop()
+    }
+  }, [])
+
   const handleCategoryPress = (catId: string): void => {
     setExpandedCatId(prev => (prev === catId ? null : catId))
   }
 
-  // Filter handbook categories & articles based on search query
+  // Recursive speech to read paragraph-by-paragraph and highlight active paragraph
+  const speakParagraph = (index: number) => {
+    if (!selectedArticle) return
+
+    if (index >= selectedArticle.content.length) {
+      setIsAudioPlaying(false)
+      isSpeakingRef.current = false
+      setActiveParagraphIndex(null)
+      return
+    }
+
+    setActiveParagraphIndex(index)
+
+    const prefix = index === 0 ? `${selectedArticle.title}. ` : ''
+    const paragraphText = selectedArticle.content[index]
+    const textToRead = `${prefix}${paragraphText}`
+
+    const rateVal =
+      speechRate === 'slow' ? 0.85 : speechRate === 'medium' ? 1.0 : 1.25
+
+    Speech.speak(textToRead, {
+      language: 'vi-VN',
+      rate: rateVal,
+      onDone: () => {
+        setTimeout(() => {
+          if (isSpeakingRef.current) {
+            speakParagraph(index + 1)
+          }
+        }, 1000) // 1 second break between paragraphs
+      },
+      onStopped: () => {
+        setIsAudioPlaying(false)
+        isSpeakingRef.current = false
+        setActiveParagraphIndex(null)
+      },
+      onError: () => {
+        setIsAudioPlaying(false)
+        isSpeakingRef.current = false
+        setActiveParagraphIndex(null)
+      },
+    })
+  }
+
+  // Active Native Text-To-Speech Playback using the system's default Vietnamese voice
+  const handleToggleAudio = (): void => {
+    if (isAudioPlaying) {
+      Speech.stop()
+      setIsAudioPlaying(false)
+      isSpeakingRef.current = false
+      setActiveParagraphIndex(null)
+    } else if (selectedArticle) {
+      setIsAudioPlaying(true)
+      isSpeakingRef.current = true
+      speakParagraph(0)
+    }
+  }
+
   const filteredHandbook = HANDBOOK_DATA.map(cat => {
     const matchedArticles = cat.articles.filter(art =>
       art.title.toLowerCase().includes(searchQuery.toLowerCase())
     )
     return { ...cat, articles: matchedArticles }
   }).filter(cat => cat.articles.length > 0)
+
+  // Typography Scaling Helper
+  const getBodyStyle = (): string => {
+    if (fontScale === 'medium') return 'text-sm text-fg leading-6'
+    if (fontScale === 'large') return 'text-base text-fg leading-7 font-medium'
+    return 'text-xs text-fg leading-5'
+  }
+
+  const getNoteStyle = (): string => {
+    if (fontScale === 'medium')
+      return 'text-sm text-primary leading-6 font-bold'
+    if (fontScale === 'large')
+      return 'text-base text-primary leading-7 font-extrabold'
+    return 'text-xs text-primary leading-5 font-bold'
+  }
+
+  // Draw Mobile Mini UI Previews using standard React Native Views
+  const renderMiniUiPreview = (id: string) => {
+    switch (id) {
+      case 'smart-contract':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG NÚT KÝ SỐ HỢP ĐỒNG
+            </Text>
+            <View className="bg-white border border-slate-200 rounded-lg p-3 w-full flex-row justify-between items-center shadow-sm">
+              <View className="flex-row items-center gap-1.5">
+                <Ionicons name="document-text" size={16} color="#C65A3A" />
+                <Text className="text-[11px] font-bold text-slate-800">
+                  Hợp đồng thuê 2PN
+                </Text>
+              </View>
+              <View className="bg-primary px-3 py-1.5 rounded-lg">
+                <Text className="text-[10px] font-bold text-white">
+                  Ký Hợp Đồng
+                </Text>
+              </View>
+            </View>
+          </View>
+        )
+      case 'ai-recommender':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG GỢI Ý ĐỘ TƯƠNG THÍCH
+            </Text>
+            <View className="bg-white border border-slate-200 rounded-lg p-2.5 w-full flex-row justify-between items-center shadow-sm">
+              <Text className="text-[11px] font-bold text-slate-700">
+                Căn hộ Landmark 81
+              </Text>
+              <View className="bg-amber-100 border border-amber-300 px-2 py-0.5 rounded-full">
+                <Text className="text-[9px] font-bold text-amber-700">
+                  Match 98%
+                </Text>
+              </View>
+            </View>
+          </View>
+        )
+      case 'payment-guide':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG QUÉT MÃ QR THANH TOÁN
+            </Text>
+            <View className="bg-white border border-slate-200 rounded-lg p-3 w-full items-center shadow-sm gap-2">
+              <View className="h-14 w-14 border-2 border-slate-300 bg-slate-100 items-center justify-center rounded">
+                <Ionicons name="qr-code-outline" size={32} color="#1E293B" />
+              </View>
+              <Text className="text-[10px] font-bold text-primary">
+                Techcombank Ký Quỹ
+              </Text>
+            </View>
+          </View>
+        )
+      case 'blockchain-invoice':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG TRA CỨU BLOCKCHAIN (TXID)
+            </Text>
+            <View className="bg-slate-900 border border-slate-800 rounded-lg p-3 w-full shadow-sm">
+              <Text className="text-[8px] font-mono text-emerald-400 break-all mb-1">
+                TxID: 0x8a92b21c456df21a8bd33...
+              </Text>
+              <View className="flex-row justify-between items-center">
+                <Text className="text-[8px] text-slate-400">Trạng thái:</Text>
+                <Text className="text-[8px] font-bold text-emerald-400">
+                  ĐÃ XÁC MINH SỔ CÁI
+                </Text>
+              </View>
+            </View>
+          </View>
+        )
+      case 'post-mobile':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG KHUNG CHỤP ẢNH CỦA APP
+            </Text>
+            <View className="h-20 w-full border-2 border-dashed border-primary rounded-lg items-center justify-center bg-slate-950 relative overflow-hidden">
+              <Ionicons name="camera" size={24} color="#C65A3A" />
+              <View className="absolute bottom-1 right-2">
+                <Text className="text-[6.5px] font-bold text-primary">
+                  GPS ACTIVE
+                </Text>
+              </View>
+            </View>
+          </View>
+        )
+      case 'vrtour-guide':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG DI CHUYỂN TRONG PHÒNG 3D
+            </Text>
+            <View className="h-16 w-full rounded-lg bg-slate-200 border border-slate-300 items-center justify-center relative">
+              <Ionicons
+                name="refresh-circle-outline"
+                size={28}
+                color="#7A6A61"
+                className="animate-spin"
+              />
+              <View className="absolute bottom-2 left-2 flex-row items-center gap-1">
+                <View className="h-2 w-2 rounded-full bg-primary" />
+                <Text className="text-[8px] font-bold text-slate-700">
+                  Điểm di chuyển
+                </Text>
+              </View>
+            </View>
+          </View>
+        )
+      case 'kyc-info':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG XÁC THỰC KHUÔN MẶT
+            </Text>
+            <View className="h-20 w-32 border-2 border-primary rounded-full items-center justify-center bg-slate-900 relative overflow-hidden">
+              <View className="h-16 w-16 rounded-full border border-dashed border-emerald-400 items-center justify-center">
+                <Ionicons name="person" size={24} color="#34D399" />
+              </View>
+              <View className="absolute bottom-1 bg-emerald-500/20 px-1.5 py-0.5 rounded">
+                <Text className="text-[7px] font-bold text-emerald-400">
+                  QUAY ĐẦU CHẬM
+                </Text>
+              </View>
+            </View>
+          </View>
+        )
+      case 'fabric-ca-cert':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG MÃ PIN CHỮ KÝ SỐ
+            </Text>
+            <View className="bg-white border border-slate-200 rounded-lg p-2.5 w-full items-center shadow-sm">
+              <Text className="text-[11px] font-bold text-slate-700 mb-2">
+                Nhập mã PIN 6 số của bạn
+              </Text>
+              <View className="flex-row gap-1.5">
+                {[1, 2, 3, 4, 5, 6].map(i => (
+                  <View
+                    key={i}
+                    className="h-6 w-6 border border-slate-300 rounded bg-slate-100 items-center justify-center"
+                  >
+                    <Text className="text-xs font-bold text-slate-800">•</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          </View>
+        )
+      case 'policy-privacy':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG DỮ LIỆU ĐƯỢC MÃ HÓA
+            </Text>
+            <View className="bg-slate-950 rounded-lg p-3 w-full flex-row items-center gap-2">
+              <Ionicons name="lock-closed" size={18} color="#C65A3A" />
+              <Text
+                className="text-[8px] font-mono text-slate-400 flex-1"
+                numberOfLines={2}
+              >
+                AES-256: 8f2b3f1e9c7d4a5b6e...
+              </Text>
+            </View>
+          </View>
+        )
+      case 'policy-blacklist':
+        return (
+          <View className="bg-slate-50 border border-slate-200 rounded-xl p-3 my-2 items-center">
+            <Text className="text-[10px] font-bold text-slate-400 mb-1.5 uppercase">
+              MÔ PHỎNG NÚT BÁO CÁO CỜ ĐỎ
+            </Text>
+            <View className="bg-white border border-slate-200 rounded-lg p-2 w-full flex-row justify-between items-center shadow-sm">
+              <Text className="text-[10px] font-bold text-slate-800">
+                Tin đăng này có gì sai?
+              </Text>
+              <View className="bg-red-500 px-2 py-1 rounded flex-row items-center gap-1">
+                <Ionicons name="flag" size={10} color="white" />
+                <Text className="text-[8px] font-bold text-white">Báo Cáo</Text>
+              </View>
+            </View>
+          </View>
+        )
+      default:
+        return null
+    }
+  }
 
   return (
     <View className="flex-1 gap-4">
@@ -220,7 +399,11 @@ export function TabHandbook(): React.ReactElement {
                     {cat.articles.map((art, idx) => (
                       <Pressable
                         key={art.id}
-                        onPress={() => setSelectedArticle(art)}
+                        onPress={() => {
+                          setSelectedArticle(art)
+                          setIsAudioPlaying(false)
+                          Speech.stop()
+                        }}
                         className={`flex-row items-center justify-between py-3 ${
                           idx < cat.articles.length - 1
                             ? 'border-b border-border/40'
@@ -260,53 +443,246 @@ export function TabHandbook(): React.ReactElement {
         visible={!!selectedArticle}
         animationType="slide"
         transparent
-        onRequestClose={() => setSelectedArticle(null)}
+        onRequestClose={() => {
+          setSelectedArticle(null)
+          setIsAudioPlaying(false)
+          Speech.stop()
+        }}
       >
         <View className="flex-1 justify-end bg-black/40">
-          <View className="bg-white rounded-t-3xl max-h-[80%] p-6 gap-4 shadow-lg">
+          <View
+            className={`bg-white rounded-t-3xl h-[85%] shadow-lg ${
+              fontScale === 'normal'
+                ? 'p-5 gap-3.5'
+                : fontScale === 'medium'
+                  ? 'p-6 gap-4'
+                  : 'p-7 gap-5'
+            }`}
+          >
             {/* Modal Header */}
-            <View className="flex-row items-center justify-between border-b border-border/60 pb-3">
+            <View className="flex-row items-center justify-between border-b border-border/60 pb-3 flex-wrap gap-2">
               <Text
-                className="font-display font-bold text-sm text-fg flex-1 mr-4"
+                className="font-display font-bold text-sm text-fg flex-1 mr-2"
                 numberOfLines={1}
               >
                 {selectedArticle?.title}
               </Text>
-              <TouchableOpacity onPress={() => setSelectedArticle(null)}>
-                <Ionicons name="close" size={22} color="#7A6A61" />
-              </TouchableOpacity>
+
+              {/* Accessibility controls */}
+              <View className="flex-row flex-wrap items-center gap-2 max-w-[70%] justify-end">
+                {/* Font Size adjustment Segmented Control */}
+                <View className="flex-row items-center bg-primary-soft/60 border border-primary/10 rounded-xl p-1 select-none">
+                  <Text className="text-[10px] font-bold text-primary/60 px-2 uppercase tracking-wider">
+                    Cỡ chữ
+                  </Text>
+                  <View className="flex-row items-center bg-white/50 rounded-lg p-0.5">
+                    <TouchableOpacity
+                      onPress={() => setFontScale('normal')}
+                      className={`h-7 px-3.5 items-center justify-center rounded-md ${
+                        fontScale === 'normal'
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-transparent'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10.5px] font-bold ${
+                          fontScale === 'normal' ? 'text-white' : 'text-primary'
+                        }`}
+                      >
+                        Nhỏ
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setFontScale('medium')}
+                      className={`h-7 px-3.5 items-center justify-center rounded-md ${
+                        fontScale === 'medium'
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-transparent'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[11.5px] font-bold ${
+                          fontScale === 'medium' ? 'text-white' : 'text-primary'
+                        }`}
+                      >
+                        Vừa
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setFontScale('large')}
+                      className={`h-7 px-3.5 items-center justify-center rounded-md ${
+                        fontScale === 'large'
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-transparent'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[12.5px] font-bold ${
+                          fontScale === 'large' ? 'text-white' : 'text-primary'
+                        }`}
+                      >
+                        To
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Speech Rate adjustment Segmented Control */}
+                <View className="flex-row items-center bg-primary-soft/60 border border-primary/10 rounded-xl p-1 select-none">
+                  <Text className="text-[10px] font-bold text-primary/60 px-2 uppercase tracking-wider">
+                    Giọng đọc
+                  </Text>
+                  <View className="flex-row items-center bg-white/50 rounded-lg p-0.5">
+                    <TouchableOpacity
+                      onPress={() => setSpeechRate('slow')}
+                      className={`h-7 px-3 items-center justify-center rounded-md ${
+                        speechRate === 'slow'
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-transparent'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10.5px] font-bold ${
+                          speechRate === 'slow' ? 'text-white' : 'text-primary'
+                        }`}
+                      >
+                        Chậm
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setSpeechRate('medium')}
+                      className={`h-7 px-3 items-center justify-center rounded-md ${
+                        speechRate === 'medium'
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-transparent'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10.5px] font-bold ${
+                          speechRate === 'medium'
+                            ? 'text-white'
+                            : 'text-primary'
+                        }`}
+                      >
+                        Vừa
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => setSpeechRate('fast')}
+                      className={`h-7 px-3 items-center justify-center rounded-md ${
+                        speechRate === 'fast'
+                          ? 'bg-primary shadow-sm'
+                          : 'bg-transparent'
+                      }`}
+                    >
+                      <Text
+                        className={`text-[10.5px] font-bold ${
+                          speechRate === 'fast' ? 'text-white' : 'text-primary'
+                        }`}
+                      >
+                        Nhanh
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* TTS audio playback simulation */}
+                <TouchableOpacity
+                  onPress={handleToggleAudio}
+                  className={`h-8 w-8 items-center justify-center rounded-lg border ${
+                    isAudioPlaying
+                      ? 'bg-red-500 border-red-500'
+                      : 'bg-primary-soft border-primary/20'
+                  }`}
+                >
+                  <Ionicons
+                    name={isAudioPlaying ? 'stop' : 'volume-high'}
+                    size={15}
+                    color={isAudioPlaying ? '#FFFFFF' : '#C65A3A'}
+                  />
+                </TouchableOpacity>
+
+                {/* Close modal */}
+                <TouchableOpacity
+                  onPress={() => {
+                    setSelectedArticle(null)
+                    setIsAudioPlaying(false)
+                    Speech.stop()
+                  }}
+                  className="ml-1"
+                >
+                  <Ionicons name="close" size={22} color="#7A6A61" />
+                </TouchableOpacity>
+              </View>
             </View>
+
+            {/* Simulated TTS Playback Banner */}
+            {isAudioPlaying && (
+              <View className="bg-red-50 border border-red-200 rounded-xl p-3 flex-row items-center gap-3 animate-pulse">
+                <Ionicons name="radio-outline" size={20} color="#D64545" />
+                <View className="flex-1">
+                  <Text className="text-[10px] font-bold text-red-800">
+                    HƯỚNG DẪN GIỌNG NÓI ĐANG PHÁT...
+                  </Text>
+                  <Text className="text-[9px] text-red-700 leading-relaxed font-semibold">
+                    Hãy điều chỉnh âm lượng điện thoại để nghe thuyết minh nội
+                    dung bài viết cẩm nang này.
+                  </Text>
+                </View>
+              </View>
+            )}
 
             {/* Modal Content */}
             <ScrollView
               showsVerticalScrollIndicator={false}
               className="flex-1 mt-1"
             >
-              <View className="gap-4 pb-6">
+              <View
+                className={`pb-6 ${
+                  fontScale === 'normal'
+                    ? 'gap-3.5'
+                    : fontScale === 'medium'
+                      ? 'gap-4'
+                      : 'gap-5'
+                }`}
+              >
+                {/* Render the Mini UI preview corresponding to the current article */}
+                {selectedArticle && renderMiniUiPreview(selectedArticle.id)}
+
                 {selectedArticle?.content.map((paragraph, index) => {
                   const isNote = paragraph.startsWith('Lưu ý quan trọng:')
+                  const isActive = activeParagraphIndex === index
+
                   if (isNote) {
                     return (
                       <View
                         key={index}
-                        className="bg-primary-soft/40 border border-primary/20 p-4 rounded-xl mt-2"
+                        className={`border p-4 rounded-xl mt-2 transition-all duration-300 ${
+                          isActive
+                            ? 'bg-primary/10 border-primary shadow-sm'
+                            : 'bg-primary-soft/40 border-primary/20'
+                        }`}
                       >
-                        <Text className="font-body text-xs text-primary leading-5 font-bold mb-1">
+                        <Text className={getNoteStyle()}>
                           Lưu ý quan trọng:
                         </Text>
-                        <Text className="font-body text-xs text-primary leading-5">
+                        <Text className={getBodyStyle()}>
                           {paragraph.replace('Lưu ý quan trọng:', '').trim()}
                         </Text>
                       </View>
                     )
                   }
                   return (
-                    <Text
+                    <View
                       key={index}
-                      className="font-body text-xs text-fg leading-6"
+                      className={`p-3 rounded-xl border transition-all duration-300 ${
+                        isActive
+                          ? 'bg-primary-soft/30 border-primary/40 shadow-sm'
+                          : 'bg-transparent border-transparent'
+                      }`}
                     >
-                      {paragraph}
-                    </Text>
+                      <Text className={getBodyStyle()}>{paragraph}</Text>
+                    </View>
                   )
                 })}
               </View>

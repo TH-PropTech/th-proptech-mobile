@@ -262,7 +262,7 @@ export function CompareModal({
           </View>
 
           {/* Tab Selection */}
-          <View className="flex-row bg-slate-100 p-1 rounded-xl mb-4 border border-border w-fit self-center">
+          <View className="flex-row bg-slate-100 p-1 rounded-xl mb-4 border border-border self-center">
             <Pressable
               onPress={() => setTab('matrix')}
               className={`px-4 py-2 rounded-lg ${tab === 'matrix' ? 'bg-white shadow-sm' : ''}`}
@@ -288,120 +288,123 @@ export function CompareModal({
           {/* Tab Content */}
           <View className="flex-1">
             {tab === 'matrix' ? (
-              <ScrollView
-                horizontal={true}
-                showsHorizontalScrollIndicator={false}
-              >
-                <View className="flex-row">
-                  {/* Labels Column */}
-                  <View className="w-24 border-r border-border pr-2.5">
-                    <View className="h-14 justify-center border-b border-border">
-                      <Text className="font-bold text-[9px] text-muted uppercase">
-                        Thông số
-                      </Text>
-                    </View>
-                    {criteriaList.map(crit => (
-                      <View
-                        key={crit.key}
-                        className="h-16 justify-center border-b border-border/40"
-                      >
-                        <Text className="font-semibold text-[11px] text-muted">
-                          {crit.label}
-                        </Text>
-                      </View>
-                    ))}
+              <View className="flex-row flex-1">
+                {/* Labels Column */}
+                <View className="w-24 border-r border-border pr-2 bg-surface">
+                  <View className="h-14 justify-center border-b border-border">
+                    <Text className="font-bold text-[9px] text-muted uppercase">
+                      Thông số
+                    </Text>
                   </View>
-
-                  {/* Properties Values Columns */}
-                  {compareProperties.map((item, index) => {
-                    const color = getColor(index)
-                    return (
-                      <View
-                        key={item.id}
-                        className="w-40 border-r border-border/30 px-3"
-                      >
-                        {/* Header Item */}
-                        <View
-                          className={`h-14 border-t-2 ${color.border} justify-center border-b border-border bg-surface-muted/50 px-2 rounded-t-lg`}
-                        >
-                          <Text
-                            numberOfLines={1}
-                            className="font-display font-extrabold text-[10px] text-fg"
-                          >
-                            {item.title}
-                          </Text>
-                          <Text
-                            className={`font-body text-[9px] font-bold ${color.text}`}
-                          >
-                            Cột {color.name}
-                          </Text>
-                        </View>
-
-                        {/* Values */}
-                        {criteriaList.map(crit => {
-                          const val = crit.getValue(item)
-                          const isWin = crit.isWinner
-                            ? crit.isWinner(item)
-                            : false
-                          return (
-                            <View
-                              key={crit.key}
-                              className={`h-16 justify-center border-b border-border/40 px-2 ${isWin ? 'bg-emerald-500/5' : ''}`}
-                            >
-                              <View className="flex-row items-center flex-wrap gap-1">
-                                {isWin && (
-                                  <Ionicons
-                                    name="ribbon-outline"
-                                    size={10}
-                                    color="#10B981"
-                                  />
-                                )}
-                                <Text
-                                  numberOfLines={2}
-                                  className={`text-[10.5px] leading-relaxed ${isWin ? 'font-bold text-emerald-600' : 'text-fg'}`}
-                                >
-                                  {val}
-                                </Text>
-                              </View>
-                            </View>
-                          )
-                        })}
-                      </View>
-                    )
-                  })}
-
-                  {/* Analysis Column */}
-                  <View className="w-56 bg-slate-50/50 dark:bg-surface-muted/30 px-3 border-l border-border">
-                    <View className="h-14 justify-center border-b border-border bg-slate-100/50 px-2 rounded-t-lg">
-                      <Text className="font-display font-extrabold text-[10px] text-fg uppercase">
-                        Đánh giá đối chiếu
-                      </Text>
-                      <Text className="font-body text-[9px] font-bold text-muted">
-                        Phân tích tự động
+                  {criteriaList.map(crit => (
+                    <View
+                      key={crit.key}
+                      className="h-16 justify-center border-b border-border/40"
+                    >
+                      <Text className="font-semibold text-[11px] text-muted">
+                        {crit.label}
                       </Text>
                     </View>
+                  ))}
+                </View>
 
-                    {criteriaList.map(crit => {
-                      const analysis = crit.getAnalysis
-                        ? crit.getAnalysis(compareProperties)
-                        : 'Chưa có phân tích.'
+                {/* Properties Values Columns */}
+                <ScrollView
+                  horizontal={true}
+                  showsHorizontalScrollIndicator={false}
+                  className="flex-1"
+                >
+                  <View className="flex-row">
+                    {compareProperties.map((item, index) => {
+                      const color = getColor(index)
                       return (
                         <View
-                          key={crit.key}
-                          className="h-16 justify-center border-b border-border/40 px-2"
+                          key={item.id}
+                          className="w-40 border-r border-border/30 px-3"
                         >
-                          <Text
-                            numberOfLines={3}
-                            className="text-[9.5px] leading-relaxed text-muted font-medium"
+                          {/* Header Item */}
+                          <View
+                            className={`h-14 border-t-2 ${color.border} justify-center border-b border-border bg-surface-muted/50 px-2 rounded-t-lg`}
                           >
-                            {analysis}
-                          </Text>
+                            <Text
+                              numberOfLines={1}
+                              className="font-display font-extrabold text-[10px] text-fg"
+                            >
+                              {item.title}
+                            </Text>
+                            <Text
+                              className={`font-body text-[9px] font-bold ${color.text}`}
+                            >
+                              Cột {color.name}
+                            </Text>
+                          </View>
+
+                          {/* Values */}
+                          {criteriaList.map(crit => {
+                            const val = crit.getValue(item)
+                            const isWin = crit.isWinner
+                              ? crit.isWinner(item)
+                              : false
+                            return (
+                              <View
+                                key={crit.key}
+                                className={`h-16 justify-center border-b border-border/40 px-2 ${isWin ? 'bg-emerald-500/5' : ''}`}
+                              >
+                                <View className="flex-row items-center flex-wrap gap-1">
+                                  {isWin && (
+                                    <Ionicons
+                                      name="ribbon-outline"
+                                      size={10}
+                                      color="#10B981"
+                                    />
+                                  )}
+                                  <Text
+                                    numberOfLines={2}
+                                    className={`text-[10.5px] leading-relaxed ${isWin ? 'font-bold text-emerald-600' : 'text-fg'}`}
+                                  >
+                                    {val}
+                                  </Text>
+                                </View>
+                              </View>
+                            )
+                          })}
                         </View>
                       )
                     })}
+
+                    {/* Analysis Column */}
+                    <View className="w-56 bg-slate-50/50 dark:bg-surface-muted/30 px-3 border-l border-border">
+                      <View className="h-14 justify-center border-b border-border bg-slate-100/50 px-2 rounded-t-lg">
+                        <Text className="font-display font-extrabold text-[10px] text-fg uppercase">
+                          Đánh giá đối chiếu
+                        </Text>
+                        <Text className="font-body text-[9px] font-bold text-muted">
+                          Phân tích tự động
+                        </Text>
+                      </View>
+
+                      {criteriaList.map(crit => {
+                        const analysis = crit.getAnalysis
+                          ? crit.getAnalysis(compareProperties)
+                          : 'Chưa có phân tích.'
+                        return (
+                          <View
+                            key={crit.key}
+                            className="h-16 justify-center border-b border-border/40 px-2"
+                          >
+                            <Text
+                              numberOfLines={3}
+                              className="text-[9.5px] leading-relaxed text-muted font-medium"
+                            >
+                              {analysis}
+                            </Text>
+                          </View>
+                        )
+                      })}
+                    </View>
                   </View>
-                </View>
-              </ScrollView>
+                </ScrollView>
+              </View>
             ) : (
               <ScrollView showsVerticalScrollIndicator={false}>
                 <CompareCharts
