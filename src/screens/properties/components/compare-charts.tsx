@@ -90,35 +90,59 @@ export function CompareCharts({
 
   // Multi-dimensional Area chart data
   const areaChartData = useMemo(() => {
-    const prices = compareProperties.map(p => p.priceMonthly)
-    const minPrice = Math.min(...prices)
-    const maxPrice = Math.max(...prices)
-    const getPriceScore = (p: number) =>
-      maxPrice === minPrice
-        ? 80
-        : 30 + 70 * (1 - (p - minPrice) / (maxPrice - minPrice || 1))
+    const validProps = compareProperties.map(p => ({
+      priceMonthly: Number(p.priceMonthly) || 0,
+      area: Number(p.area) || 0,
+      unitPrice: Number(getUnitPrice(p)) || 0,
+      trustScore: Number(getTrustScore(p)) || 0,
+      projectName: p.projectName,
+      title: p.title,
+    }))
 
-    const areas = compareProperties.map(p => p.area)
-    const minArea = Math.min(...areas)
-    const maxArea = Math.max(...areas)
-    const getAreaScore = (a: number) =>
-      maxArea === minArea
-        ? 80
-        : 30 + 70 * ((a - minArea) / (maxArea - minArea || 1))
+    const prices = validProps.map(p => p.priceMonthly)
+    const minPrice = prices.length ? Math.min(...prices) : 0
+    const maxPrice = prices.length ? Math.max(...prices) : 0
+    const getPriceScore = (p: number) => {
+      if (maxPrice === minPrice) return 80
+      const diff = maxPrice - minPrice
+      return 30 + 70 * (1 - (p - minPrice) / (diff || 1))
+    }
 
-    const uPrices = compareProperties.map(getUnitPrice)
-    const minUP = Math.min(...uPrices)
-    const maxUP = Math.max(...uPrices)
-    const getValueScore = (up: number) =>
-      maxUP === minUP ? 80 : 30 + 70 * (1 - (up - minUP) / (maxUP - minUP || 1))
+    const areas = validProps.map(p => p.area)
+    const minArea = areas.length ? Math.min(...areas) : 0
+    const maxArea = areas.length ? Math.max(...areas) : 0
+    const getAreaScore = (a: number) => {
+      if (maxArea === minArea) return 80
+      const diff = maxArea - minArea
+      return 30 + 70 * ((a - minArea) / (diff || 1))
+    }
 
-    const getScoreY = (score: number) => 110 - (score / 100) * 80
+    const uPrices = validProps.map(p => p.unitPrice)
+    const minUP = uPrices.length ? Math.min(...uPrices) : 0
+    const maxUP = uPrices.length ? Math.max(...uPrices) : 0
+    const getValueScore = (up: number) => {
+      if (maxUP === minUP) return 80
+      const diff = maxUP - minUP
+      return 30 + 70 * (1 - (up - minUP) / (diff || 1))
+    }
+
+    const getScoreY = (score: number) => {
+      const s = Number(score)
+      if (isNaN(s) || !isFinite(s)) return 110
+      return 110 - (s / 100) * 80
+    }
 
     return compareProperties.map((apt, idx) => {
-      const pScore = getPriceScore(apt.priceMonthly)
-      const aScore = getAreaScore(apt.area)
-      const vScore = getValueScore(getUnitPrice(apt))
-      const tScore = getTrustScore(apt)
+      const validApt = validProps[idx] || {
+        priceMonthly: 0,
+        area: 0,
+        unitPrice: 0,
+        trustScore: 75,
+      }
+      const pScore = getPriceScore(validApt.priceMonthly)
+      const aScore = getAreaScore(validApt.area)
+      const vScore = getValueScore(validApt.unitPrice)
+      const tScore = validApt.trustScore
 
       const y0 = getScoreY(pScore)
       const y1 = getScoreY(aScore)
@@ -133,9 +157,9 @@ export function CompareCharts({
         polygonPoints: `30,120 30,${y0} 100,${y1} 170,${y2} 240,${y3} 240,120`,
         linePoints: `30,${y0} 100,${y1} 170,${y2} 240,${y3}`,
         dots: [
-          { x: 30, y: y0, val: `${apt.priceMonthly}T` },
-          { x: 100, y: y1, val: `${apt.area}m` },
-          { x: 170, y: y2, val: `${Math.round(getUnitPrice(apt) / 1000)}k` },
+          { x: 30, y: y0, val: `${validApt.priceMonthly}T` },
+          { x: 100, y: y1, val: `${validApt.area}m` },
+          { x: 170, y: y2, val: `${Math.round(validApt.unitPrice / 1000)}k` },
           { x: 240, y: y3, val: `${tScore}%` },
         ],
       }
@@ -270,7 +294,12 @@ export function CompareCharts({
         </Text>
         <View className="flex-row justify-around items-center">
           <View className="items-center">
-            <Svg width="80" height="80" viewBox="0 0 80 80">
+            <Svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              style={{ transform: [{ rotate: '-90deg' }] }}
+            >
               <Circle
                 cx="40"
                 cy="40"
@@ -290,7 +319,6 @@ export function CompareCharts({
                   strokeWidth="9"
                   strokeDasharray={item.strokeDash}
                   strokeDashoffset={item.strokeOffset}
-                  transform="rotate(-90 40 40)"
                 />
               ))}
             </Svg>
@@ -300,7 +328,12 @@ export function CompareCharts({
           </View>
 
           <View className="items-center">
-            <Svg width="80" height="80" viewBox="0 0 80 80">
+            <Svg
+              width="80"
+              height="80"
+              viewBox="0 0 80 80"
+              style={{ transform: [{ rotate: '-90deg' }] }}
+            >
               <Circle
                 cx="40"
                 cy="40"
@@ -320,7 +353,6 @@ export function CompareCharts({
                   strokeWidth="9"
                   strokeDasharray={item.strokeDash}
                   strokeDashoffset={item.strokeOffset}
-                  transform="rotate(-90 40 40)"
                 />
               ))}
             </Svg>

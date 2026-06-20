@@ -262,7 +262,7 @@ export function CompareModal({
           </View>
 
           {/* Tab Selection */}
-          <View className="flex-row bg-slate-100 p-1 rounded-xl mb-4 border border-border w-fit self-center">
+          <View className="flex-row bg-slate-100 p-1 rounded-xl mb-4 border border-border self-center">
             <Pressable
               onPress={() => setTab('matrix')}
               className={`px-4 py-2 rounded-lg ${tab === 'matrix' ? 'bg-white shadow-sm' : ''}`}
