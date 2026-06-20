@@ -25,7 +25,7 @@ import { CompareModal } from '../properties/components/compare-modal'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
-  const { authenticated } = useApp()
+  const { authenticated, showToast } = useApp()
 
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [showCompare, setShowCompare] = useState(false)
@@ -40,7 +40,7 @@ export function ExploreScreen(): React.ReactElement {
         return prev.filter(item => item !== id)
       } else {
         if (prev.length >= 4) {
-          Alert.alert('Giới hạn', 'Chỉ có thể chọn tối đa 4 căn hộ để so sánh.')
+          showToast('Chỉ có thể chọn tối đa 4 căn hộ để so sánh.', 'info')
           return prev
         }
         return [...prev, id]

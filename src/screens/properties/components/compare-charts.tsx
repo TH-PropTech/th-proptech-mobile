@@ -222,6 +222,47 @@ export function CompareCharts({
         })}
       </View>
 
+      {/* 2.5. Bar Chart: Unit Price */}
+      <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-3">
+        <Text className="font-display font-bold text-xs text-fg">
+          Đơn Giá Thuê / m² (Nghìn đ/m²)
+        </Text>
+        {compareProperties.map((item, idx) => {
+          const uPrices = compareProperties.map(getUnitPrice)
+          const maxVal = Math.max(...uPrices)
+          const val = getUnitPrice(item)
+          const pct = maxVal > 0 ? (val / maxVal) * 100 : 50
+          const color = getColor(idx)
+          return (
+            <View key={item.id} className="space-y-1">
+              <Text
+                numberOfLines={1}
+                className="font-body text-[10px] text-muted"
+              >
+                {item.projectName || item.title}
+              </Text>
+              <View className="flex-row items-center gap-2">
+                <View className="flex-1 bg-border rounded-full h-5 overflow-hidden">
+                  <View
+                    className="h-full rounded-full justify-center items-end pr-2"
+                    style={{ width: `${pct}%`, backgroundColor: color.fill }}
+                  >
+                    {pct >= 25 && (
+                      <Text className="font-display font-bold text-[8.5px] text-white">
+                        {Math.round(val / 1000)}k
+                      </Text>
+                    )}
+                  </View>
+                </View>
+                <Text className="font-display font-bold text-[10px] text-fg">
+                  {new Intl.NumberFormat('vi-VN').format(Math.round(val))} đ/m²
+                </Text>
+              </View>
+            </View>
+          )
+        })}
+      </View>
+
       {/* 3. Donut Charts */}
       <View className="bg-surface-muted p-4 rounded-2xl border border-border space-y-4">
         <Text className="font-display font-bold text-xs text-fg">
