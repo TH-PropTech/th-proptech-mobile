@@ -141,6 +141,8 @@ export function useExploreState(): UseExploreStateResult {
     }
   }, [query])
 
+  const amenitiesKey = selectedAmenities.join(',')
+
   // Load data reactively based on filters
   useEffect(() => {
     const filters: PropertyFilters = {
@@ -158,13 +160,14 @@ export function useExploreState(): UseExploreStateResult {
     void mobileRepository.listProjects(filters).then(data => {
       setAllProjects(data)
     })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     debouncedQuery,
     selectedCity,
     maxPrice,
     selectedBeds,
     onlyAvailable,
-    selectedAmenities,
+    amenitiesKey,
   ])
 
   // ── Drill-down State for Projects / Buildings ──

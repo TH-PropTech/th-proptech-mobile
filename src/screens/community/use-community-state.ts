@@ -124,7 +124,7 @@ function formatTimeAgo(dateStr: string): string {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useCommunityState() {
   const { user, authenticated } = useApp()
-  const [posts, setPosts] = useState<CommunityPost[]>([])
+  const [posts, setPosts] = useState<CommunityPost[]>(SEED_POSTS)
   const [topicFilter, setTopicFilter] = useState<
     'all' | 'qa' | 'review' | 'roommate'
   >('all')

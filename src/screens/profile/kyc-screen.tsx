@@ -16,9 +16,19 @@ import { Button } from '@/shared/ui/button'
 import { KYCSuccessView } from './components/kyc-success-view'
 import { KYCFormResults } from './components/kyc-form-results'
 
-// Dùng 10.0.2.2 cho Android Emulator và localhost cho iOS Simulator.
-// Nếu chạy trên thiết bị thật, hãy đổi thành IP máy tính của bạn (Ví dụ: 'http://192.168.110.95')
+// eslint-disable-next-line import/no-named-as-default
+import Constants from 'expo-constants'
+
+const getDevHostIp = (): string | null => {
+  if (!__DEV__) return null
+  const hostUri = Constants.expoConfig?.hostUri
+  return hostUri ? hostUri.split(':')[0] : null
+}
+
+const devIp = getDevHostIp()
+
 const API_HOST =
+  (devIp ? `http://${devIp}` : null) ||
   process.env.EXPO_PUBLIC_API_HOST ||
   (Platform.OS === 'android' ? 'http://10.0.2.2' : 'http://localhost')
 

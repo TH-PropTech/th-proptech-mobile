@@ -1,7 +1,18 @@
 import { Platform } from 'react-native'
+// eslint-disable-next-line import/no-named-as-default
+import Constants from 'expo-constants'
 import type { ApiErrorBody, ApiResponse } from './api-response'
 
+const getDevHostIp = (): string | null => {
+  if (!__DEV__) return null
+  const hostUri = Constants.expoConfig?.hostUri
+  return hostUri ? hostUri.split(':')[0] : null
+}
+
+const devIp = getDevHostIp()
+
 const DEFAULT_API_URL =
+  (devIp ? `http://${devIp}:3001/api/v1` : null) ||
   process.env.EXPO_PUBLIC_API_URL ||
   (Platform.select({
     android: 'http://10.0.2.2:3001/api/v1',
@@ -94,9 +105,13 @@ export class ApiClient {
       headers.set('Authorization', `Bearer ${token}`)
     }
 
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 8000)
+
     const init: RequestInit = {
       ...requestInit,
       headers,
+      signal: controller.signal,
     }
 
     if (body !== undefined) {
@@ -109,7 +124,18 @@ export class ApiClient {
     const normalizedPath = path.startsWith('/') ? path.slice(1) : path
     const url = `${normalizedBase}${normalizedPath}`
 
-    let response = await fetch(url, init)
+    let response: Response
+    try {
+      response = await fetch(url, init)
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error('Kết nối tới máy chủ quá hạn (Timeout)')
+      }
+      throw err
+    } finally {
+      clearTimeout(timeoutId)
+    }
+
     let payload = (await response.json()) as ApiResponse<TData>
 
     // Auto-refresh token on 401 unauthorized

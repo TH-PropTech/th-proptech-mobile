@@ -12,7 +12,7 @@ import { Ionicons } from '@expo/vector-icons'
 import type { PropertyDetail } from '@/domain/types'
 import { formatMonthlyRent } from '@/shared/lib/format'
 
-const formatVND = (num: number) => {
+const formatVND = (num: number): string => {
   const val = Number(num)
   if (isNaN(val) || !isFinite(val)) return '0'
   return Math.round(val)
@@ -37,7 +37,7 @@ export function CompareCharts({
   getColor,
   getUnitPrice,
   getTrustScore,
-}: CompareChartsProps) {
+}: CompareChartsProps): React.ReactElement | null {
   // Centralized data sanitizer to prevent any undefined or NaN values from breaking styles or SVGs
   const safeProperties = useMemo(() => {
     return compareProperties.map((p, idx) => {
@@ -81,19 +81,21 @@ export function CompareCharts({
   // Donut chart calculations
   const donutRentData = useMemo(() => {
     const total = safeProperties.reduce((sum, a) => sum + a.priceMonthly, 0)
-    let currentOffset = 0
+    let cumulativePct = 0
     return safeProperties.map((a, idx) => {
       const val = a.priceMonthly
       const pct = total > 0 ? val / total : 0
-      const strokeDash = [pct * 188.4, 188.4]
-      const strokeOffset = currentOffset
-      currentOffset -= pct * 188.4
+      const startAngle = -90 + cumulativePct * 360
+      cumulativePct += pct
+      // Use string space format for strokeDasharray to ensure compatibility with react-native-svg on both platforms
+      const strokeDash = `${(pct * 188.4).toFixed(2)} 188.4`
       return {
         title: a.projectName,
         val: `${val} Tr`,
         pctText: `${Math.round(pct * 100)}%`,
         strokeDash,
-        strokeOffset,
+        startAngle,
+        pct,
         color: getColor(idx),
       }
     })
@@ -101,19 +103,21 @@ export function CompareCharts({
 
   const donutAreaData = useMemo(() => {
     const total = safeProperties.reduce((sum, a) => sum + a.area, 0)
-    let currentOffset = 0
+    let cumulativePct = 0
     return safeProperties.map((a, idx) => {
       const val = a.area
       const pct = total > 0 ? val / total : 0
-      const strokeDash = [pct * 188.4, 188.4]
-      const strokeOffset = currentOffset
-      currentOffset -= pct * 188.4
+      const startAngle = -90 + cumulativePct * 360
+      cumulativePct += pct
+      // Use string space format for strokeDasharray to ensure compatibility with react-native-svg on both platforms
+      const strokeDash = `${(pct * 188.4).toFixed(2)} 188.4`
       return {
         title: a.projectName,
         val: `${val} m²`,
         pctText: `${Math.round(pct * 100)}%`,
         strokeDash,
-        strokeOffset,
+        startAngle,
+        pct,
         color: getColor(idx),
       }
     })
@@ -124,7 +128,7 @@ export function CompareCharts({
     const prices = safeProperties.map(p => p.priceMonthly)
     const minPrice = prices.length ? Math.min(...prices) : 0
     const maxPrice = prices.length ? Math.max(...prices) : 0
-    const getPriceScore = (p: number) => {
+    const getPriceScore = (p: number): number => {
       if (maxPrice === minPrice) return 80
       const diff = maxPrice - minPrice
       return 30 + 70 * (1 - (p - minPrice) / (diff || 1))
@@ -133,7 +137,7 @@ export function CompareCharts({
     const areas = safeProperties.map(p => p.area)
     const minArea = areas.length ? Math.min(...areas) : 0
     const maxArea = areas.length ? Math.max(...areas) : 0
-    const getAreaScore = (a: number) => {
+    const getAreaScore = (a: number): number => {
       if (maxArea === minArea) return 80
       const diff = maxArea - minArea
       return 30 + 70 * ((a - minArea) / (diff || 1))
@@ -142,13 +146,13 @@ export function CompareCharts({
     const uPrices = safeProperties.map(p => p.unitPrice)
     const minUP = uPrices.length ? Math.min(...uPrices) : 0
     const maxUP = uPrices.length ? Math.max(...uPrices) : 0
-    const getValueScore = (up: number) => {
+    const getValueScore = (up: number): number => {
       if (maxUP === minUP) return 80
       const diff = maxUP - minUP
       return 30 + 70 * (1 - (up - minUP) / (diff || 1))
     }
 
-    const getScoreY = (score: number) => {
+    const getScoreY = (score: number): number => {
       const s = Number(score)
       if (isNaN(s) || !isFinite(s)) return 110
       return 110 - (s / 100) * 80
@@ -321,33 +325,32 @@ export function CompareCharts({
         </Text>
         <View className="flex-row justify-around items-center">
           <View className="items-center">
-            <Svg
-              width="80"
-              height="80"
-              viewBox="0 0 80 80"
-              style={{ transform: [{ rotate: '-90deg' }] }}
-            >
+            <Svg width={80} height={80} viewBox="0 0 80 80">
               <Circle
-                cx="40"
-                cy="40"
-                r="30"
+                cx={40}
+                cy={40}
+                r={30}
                 fill="transparent"
                 stroke="#E2E8F0"
-                strokeWidth="8"
+                strokeWidth={8}
               />
-              {donutRentData.map((item, idx) => (
-                <Circle
-                  key={idx}
-                  cx="40"
-                  cy="40"
-                  r="30"
-                  fill="transparent"
-                  stroke={item.color.fill}
-                  strokeWidth="9"
-                  strokeDasharray={item.strokeDash}
-                  strokeDashoffset={item.strokeOffset}
-                />
-              ))}
+              {donutRentData.map((item, idx) => {
+                if (item.pct <= 0) return null
+                return (
+                  <Circle
+                    key={idx}
+                    cx={40}
+                    cy={40}
+                    r={30}
+                    fill="transparent"
+                    stroke={item.color.fill}
+                    strokeWidth={9}
+                    strokeDasharray={item.strokeDash}
+                    strokeDashoffset={0}
+                    transform={`rotate(${item.startAngle}, 40, 40)`}
+                  />
+                )
+              })}
             </Svg>
             <Text className="font-body text-[9px] text-muted mt-1.5 font-bold">
               Tỷ trọng Giá
@@ -355,33 +358,32 @@ export function CompareCharts({
           </View>
 
           <View className="items-center">
-            <Svg
-              width="80"
-              height="80"
-              viewBox="0 0 80 80"
-              style={{ transform: [{ rotate: '-90deg' }] }}
-            >
+            <Svg width={80} height={80} viewBox="0 0 80 80">
               <Circle
-                cx="40"
-                cy="40"
-                r="30"
+                cx={40}
+                cy={40}
+                r={30}
                 fill="transparent"
                 stroke="#E2E8F0"
-                strokeWidth="8"
+                strokeWidth={8}
               />
-              {donutAreaData.map((item, idx) => (
-                <Circle
-                  key={idx}
-                  cx="40"
-                  cy="40"
-                  r="30"
-                  fill="transparent"
-                  stroke={item.color.fill}
-                  strokeWidth="9"
-                  strokeDasharray={item.strokeDash}
-                  strokeDashoffset={item.strokeOffset}
-                />
-              ))}
+              {donutAreaData.map((item, idx) => {
+                if (item.pct <= 0) return null
+                return (
+                  <Circle
+                    key={idx}
+                    cx={40}
+                    cy={40}
+                    r={30}
+                    fill="transparent"
+                    stroke={item.color.fill}
+                    strokeWidth={9}
+                    strokeDasharray={item.strokeDash}
+                    strokeDashoffset={0}
+                    transform={`rotate(${item.startAngle}, 40, 40)`}
+                  />
+                )
+              })}
             </Svg>
             <Text className="font-body text-[9px] text-muted mt-1.5 font-bold">
               Tỷ trọng Diện tích
@@ -477,21 +479,25 @@ export function CompareCharts({
                 ))}
               </G>
             ))}
+            {[
+              { label: 'Giá rẻ', x: 30 },
+              { label: 'Rộng', x: 100 },
+              { label: 'Đáng tiền', x: 170 },
+              { label: 'Tin cậy', x: 240 },
+            ].map((col, i) => (
+              <SvgText
+                key={i}
+                x={col.x}
+                y={134}
+                textAnchor="middle"
+                fontSize="7.5"
+                fontWeight="bold"
+                fill="#8E7A6E"
+              >
+                {col.label.toUpperCase()}
+              </SvgText>
+            ))}
           </Svg>
-          <View className="flex-row justify-between px-3 mt-1.5">
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Giá rẻ
-            </Text>
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Rộng
-            </Text>
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Đáng tiền
-            </Text>
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Tin cậy
-            </Text>
-          </View>
         </View>
       </View>
 
