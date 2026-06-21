@@ -1,12 +1,12 @@
 import { Platform } from 'react-native'
-// eslint-disable-next-line import/no-named-as-default
+
 import Constants from 'expo-constants'
 import type { ApiErrorBody, ApiResponse } from './api-response'
 
 const getDevHostIp = (): string | null => {
   if (!__DEV__) return null
   const hostUri = Constants.expoConfig?.hostUri
-  return hostUri ? hostUri.split(':')[0] : null
+  return hostUri ? (hostUri.split(':')[0] ?? null) : null
 }
 
 const devIp = getDevHostIp()

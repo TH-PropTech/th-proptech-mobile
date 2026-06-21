@@ -16,13 +16,12 @@ import { Button } from '@/shared/ui/button'
 import { KYCSuccessView } from './components/kyc-success-view'
 import { KYCFormResults } from './components/kyc-form-results'
 
-// eslint-disable-next-line import/no-named-as-default
 import Constants from 'expo-constants'
 
 const getDevHostIp = (): string | null => {
   if (!__DEV__) return null
   const hostUri = Constants.expoConfig?.hostUri
-  return hostUri ? hostUri.split(':')[0] : null
+  return hostUri ? (hostUri.split(':')[0] ?? null) : null
 }
 
 const devIp = getDevHostIp()
