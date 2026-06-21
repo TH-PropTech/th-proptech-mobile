@@ -3,7 +3,7 @@ import { View, Text } from 'react-native'
 import MapView, { Marker } from 'react-native-maps'
 import { getPropertyCoords, getProjectCoords } from '../lib/coords'
 import { formatMonthlyRent } from '@/shared/lib/format'
-import type { PropertyDetail } from '@/domain/types'
+import type { PropertyDetail, ProjectDetail } from '@/domain/types'
 
 interface ExploreMapViewProps {
   mapRegion: {
@@ -20,9 +20,9 @@ interface ExploreMapViewProps {
   }) => void
   activeTab: 'single' | 'project'
   filteredProperties: PropertyDetail[]
-  filteredProjects: { id: string; title: string }[]
+  filteredProjects: ProjectDetail[]
   setSelectedMapProp: (item: PropertyDetail | null) => void
-  setSelectedMapProj: (item: { id: string; title: string } | null) => void
+  setSelectedMapProj: (item: ProjectDetail | null) => void
 }
 
 export function ExploreMapView({
