@@ -9,19 +9,17 @@ import {
 } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import MapView, { Marker } from 'react-native-maps'
 import { Screen } from '@/shared/ui/screen'
 import { PropertyCard } from '@/features/properties/property-card'
 import { ProjectCard } from '@/features/properties/project-card'
 import { BuildingCard } from '@/features/properties/building-card'
 import { EmptyState } from '@/shared/ui/empty-state'
-import { formatMonthlyRent } from '@/shared/lib/format'
 import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
-import { getPropertyCoords, getProjectCoords } from './lib/coords'
 import { PropertyPopup, ProjectPopup } from './components/map-popups'
 import { CompareModal } from '../properties/components/compare-modal'
+import { ExploreMapView } from './components/explore-map-view'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
@@ -230,48 +228,15 @@ export function ExploreScreen(): React.ReactElement {
       {/* Map View or List View */}
       {state.viewMode === 'map' ? (
         <View className="flex-1 bg-[#E5E9F0] relative">
-          <MapView
-            style={{ flex: 1 }}
-            region={state.mapRegion}
-            onRegionChangeComplete={region => state.setMapRegion(region)}
-          >
-            {state.activeTab === 'single'
-              ? state.filtered.map(item => (
-                  <Marker
-                    key={item.id}
-                    coordinate={getPropertyCoords(item.id)}
-                    onPress={() => {
-                      state.setSelectedMapProp(item)
-                      state.setSelectedMapProj(null)
-                    }}
-                  >
-                    <View className="bg-primary px-2.5 py-1 rounded-full shadow-lg border border-white items-center">
-                      <Text className="text-[9px] font-bold text-white">
-                        {formatMonthlyRent(item.priceMonthly)}
-                      </Text>
-                    </View>
-                  </Marker>
-                ))
-              : state.filteredProjects.map(item => (
-                  <Marker
-                    key={item.id}
-                    coordinate={getProjectCoords(item.id)}
-                    onPress={() => {
-                      state.setSelectedMapProj(item)
-                      state.setSelectedMapProp(null)
-                    }}
-                  >
-                    <View className="bg-accent px-2.5 py-1 rounded-full shadow-lg border border-white items-center">
-                      <Text
-                        className="text-[9px] font-bold text-fg"
-                        numberOfLines={1}
-                      >
-                        {item.title}
-                      </Text>
-                    </View>
-                  </Marker>
-                ))}
-          </MapView>
+          <ExploreMapView
+            mapRegion={state.mapRegion}
+            setMapRegion={region => state.setMapRegion(region)}
+            activeTab={state.activeTab}
+            filteredProperties={state.filtered}
+            filteredProjects={state.filteredProjects}
+            setSelectedMapProp={state.setSelectedMapProp}
+            setSelectedMapProj={state.setSelectedMapProj}
+          />
 
           {/* Selected Property Popup Card */}
           <PropertyPopup
