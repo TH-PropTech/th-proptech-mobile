@@ -81,22 +81,20 @@ export function CompareCharts({
   // Donut chart calculations
   const donutRentData = useMemo(() => {
     const total = safeProperties.reduce((sum, a) => sum + a.priceMonthly, 0)
-    let currentOffset = 0
+    let cumulativePct = 0
     return safeProperties.map((a, idx) => {
       const val = a.priceMonthly
       const pct = total > 0 ? val / total : 0
-      // Use string format for strokeDasharray to avoid JS array-to-native casting errors in react-native-svg
-      const strokeDash = `${(pct * 188.4).toFixed(2)}, 188.4`
-      // Keep strokeOffset positive and offset by -47.1 (rotate by -90deg so it starts at 12 o'clock)
-      const rawOffset = currentOffset - 47.1
-      const strokeOffset = ((rawOffset % 188.4) + 188.4) % 188.4
-      currentOffset -= pct * 188.4
+      const startAngle = -90 + cumulativePct * 360
+      cumulativePct += pct
+      // Use string space format for strokeDasharray to ensure compatibility with react-native-svg on both platforms
+      const strokeDash = `${(pct * 188.4).toFixed(2)} 188.4`
       return {
         title: a.projectName,
         val: `${val} Tr`,
         pctText: `${Math.round(pct * 100)}%`,
         strokeDash,
-        strokeOffset,
+        startAngle,
         pct,
         color: getColor(idx),
       }
@@ -105,22 +103,20 @@ export function CompareCharts({
 
   const donutAreaData = useMemo(() => {
     const total = safeProperties.reduce((sum, a) => sum + a.area, 0)
-    let currentOffset = 0
+    let cumulativePct = 0
     return safeProperties.map((a, idx) => {
       const val = a.area
       const pct = total > 0 ? val / total : 0
-      // Use string format for strokeDasharray to avoid JS array-to-native casting errors in react-native-svg
-      const strokeDash = `${(pct * 188.4).toFixed(2)}, 188.4`
-      // Keep strokeOffset positive and offset by -47.1 (rotate by -90deg so it starts at 12 o'clock)
-      const rawOffset = currentOffset - 47.1
-      const strokeOffset = ((rawOffset % 188.4) + 188.4) % 188.4
-      currentOffset -= pct * 188.4
+      const startAngle = -90 + cumulativePct * 360
+      cumulativePct += pct
+      // Use string space format for strokeDasharray to ensure compatibility with react-native-svg on both platforms
+      const strokeDash = `${(pct * 188.4).toFixed(2)} 188.4`
       return {
         title: a.projectName,
         val: `${val} m²`,
         pctText: `${Math.round(pct * 100)}%`,
         strokeDash,
-        strokeOffset,
+        startAngle,
         pct,
         color: getColor(idx),
       }
@@ -329,28 +325,29 @@ export function CompareCharts({
         </Text>
         <View className="flex-row justify-around items-center">
           <View className="items-center">
-            <Svg width="80" height="80" viewBox="0 0 80 80">
+            <Svg width={80} height={80} viewBox="0 0 80 80">
               <Circle
-                cx="40"
-                cy="40"
-                r="30"
+                cx={40}
+                cy={40}
+                r={30}
                 fill="transparent"
                 stroke="#E2E8F0"
-                strokeWidth="8"
+                strokeWidth={8}
               />
               {donutRentData.map((item, idx) => {
                 if (item.pct <= 0) return null
                 return (
                   <Circle
                     key={idx}
-                    cx="40"
-                    cy="40"
-                    r="30"
+                    cx={40}
+                    cy={40}
+                    r={30}
                     fill="transparent"
                     stroke={item.color.fill}
-                    strokeWidth="9"
+                    strokeWidth={9}
                     strokeDasharray={item.strokeDash}
-                    strokeDashoffset={item.strokeOffset}
+                    strokeDashoffset={0}
+                    transform={`rotate(${item.startAngle}, 40, 40)`}
                   />
                 )
               })}
@@ -361,28 +358,29 @@ export function CompareCharts({
           </View>
 
           <View className="items-center">
-            <Svg width="80" height="80" viewBox="0 0 80 80">
+            <Svg width={80} height={80} viewBox="0 0 80 80">
               <Circle
-                cx="40"
-                cy="40"
-                r="30"
+                cx={40}
+                cy={40}
+                r={30}
                 fill="transparent"
                 stroke="#E2E8F0"
-                strokeWidth="8"
+                strokeWidth={8}
               />
               {donutAreaData.map((item, idx) => {
                 if (item.pct <= 0) return null
                 return (
                   <Circle
                     key={idx}
-                    cx="40"
-                    cy="40"
-                    r="30"
+                    cx={40}
+                    cy={40}
+                    r={30}
                     fill="transparent"
                     stroke={item.color.fill}
-                    strokeWidth="9"
+                    strokeWidth={9}
                     strokeDasharray={item.strokeDash}
-                    strokeDashoffset={item.strokeOffset}
+                    strokeDashoffset={0}
+                    transform={`rotate(${item.startAngle}, 40, 40)`}
                   />
                 )
               })}
@@ -481,21 +479,25 @@ export function CompareCharts({
                 ))}
               </G>
             ))}
+            {[
+              { label: 'Giá rẻ', x: 30 },
+              { label: 'Rộng', x: 100 },
+              { label: 'Đáng tiền', x: 170 },
+              { label: 'Tin cậy', x: 240 },
+            ].map((col, i) => (
+              <SvgText
+                key={i}
+                x={col.x}
+                y={134}
+                textAnchor="middle"
+                fontSize="7.5"
+                fontWeight="bold"
+                fill="#8E7A6E"
+              >
+                {col.label.toUpperCase()}
+              </SvgText>
+            ))}
           </Svg>
-          <View className="flex-row justify-between px-3 mt-1.5">
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Giá rẻ
-            </Text>
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Rộng
-            </Text>
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Đáng tiền
-            </Text>
-            <Text className="text-[7.5px] font-bold text-muted uppercase">
-              Tin cậy
-            </Text>
-          </View>
         </View>
       </View>
 

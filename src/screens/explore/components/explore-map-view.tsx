@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useRef, useEffect } from 'react'
 import { View, Text } from 'react-native'
 import MapView, { Marker } from 'react-native-maps'
 import { getPropertyCoords, getProjectCoords } from '../lib/coords'
@@ -34,11 +34,37 @@ export function ExploreMapView({
   setSelectedMapProp,
   setSelectedMapProj,
 }: ExploreMapViewProps): React.ReactElement {
+  const mapRef = useRef<MapView>(null)
+  const lastCoords = useRef({
+    lat: mapRegion.latitude,
+    lng: mapRegion.longitude,
+  })
+
+  useEffect(() => {
+    // Only animate to the new region programmatically if it changed significantly
+    // (e.g. when changing the selected city from HCM to HN)
+    const latDiff = Math.abs(mapRegion.latitude - lastCoords.current.lat)
+    const lngDiff = Math.abs(mapRegion.longitude - lastCoords.current.lng)
+    if (latDiff > 0.01 || lngDiff > 0.01) {
+      lastCoords.current = { lat: mapRegion.latitude, lng: mapRegion.longitude }
+      mapRef.current?.animateToRegion(mapRegion, 800)
+    }
+  }, [mapRegion])
+
   return (
     <MapView
+      ref={mapRef}
       style={{ flex: 1 }}
-      region={mapRegion}
-      onRegionChangeComplete={setMapRegion}
+      initialRegion={mapRegion}
+      onRegionChangeComplete={region => {
+        // Prevent continuous updates from tiny rounding fluctuations
+        const latDiff = Math.abs(region.latitude - mapRegion.latitude)
+        const lngDiff = Math.abs(region.longitude - mapRegion.longitude)
+        if (latDiff > 0.001 || lngDiff > 0.001) {
+          lastCoords.current = { lat: region.latitude, lng: region.longitude }
+          setMapRegion(region)
+        }
+      }}
     >
       {activeTab === 'single'
         ? filteredProperties.map(item => (

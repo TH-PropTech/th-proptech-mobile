@@ -207,12 +207,15 @@ export function CommentsSectionMobile({
             <View key={comment.id} className="gap-1.5">
               <View className="bg-surface-muted/30 border border-border/40 p-3 rounded-2xl">
                 <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-1.5">
-                    <Text className="text-xs font-bold text-fg">
+                  <View className="flex-row items-center gap-1.5 flex-1 mr-2">
+                    <Text
+                      numberOfLines={1}
+                      className="text-xs font-bold text-fg max-w-[120px] shrink truncate"
+                    >
                       {comment.authorName}
                     </Text>
                     <View
-                      className={`px-1.5 py-0.5 rounded-md ${
+                      className={`px-1.5 py-0.5 rounded-md shrink-0 ${
                         comment.authorRole === 'staff'
                           ? 'bg-danger/10'
                           : comment.authorRole === 'landlord'
@@ -233,7 +236,7 @@ export function CommentsSectionMobile({
                       </Text>
                     </View>
                   </View>
-                  <Text className="text-[9px] text-muted">
+                  <Text className="text-[9px] text-muted shrink-0">
                     {comment.createdAt}
                   </Text>
                 </View>

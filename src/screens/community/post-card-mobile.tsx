@@ -50,18 +50,21 @@ export function PostCardMobile({
     <View className="bg-white border border-border rounded-2xl p-4 gap-3 shadow-sm">
       {/* Author */}
       <View className="flex-row items-center justify-between">
-        <View className="flex-row items-center gap-2.5">
+        <View className="flex-row items-center gap-2.5 flex-1 mr-2">
           <Image
             source={{ uri: post.authorAvatar }}
             className="h-9 w-9 rounded-full"
           />
-          <View>
-            <View className="flex-row items-center gap-1.5">
-              <Text className="font-bold text-xs text-fg">
+          <View className="flex-1">
+            <View className="flex-row items-center gap-1.5 flex-wrap">
+              <Text
+                numberOfLines={1}
+                className="font-bold text-xs text-fg max-w-[130px] shrink truncate"
+              >
                 {post.authorName}
               </Text>
               <View
-                className={`px-1.5 py-0.5 rounded-md ${
+                className={`px-1.5 py-0.5 rounded-md shrink-0 ${
                   post.authorRole === 'landlord'
                     ? 'bg-accent-soft'
                     : 'bg-primary-soft'
@@ -83,7 +86,7 @@ export function PostCardMobile({
             </Text>
           </View>
         </View>
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row items-center gap-2 shrink-0">
           {isStaffOrAdmin && (
             <Pressable
               onPress={() => {
@@ -160,14 +163,17 @@ export function PostCardMobile({
 
       {/* Footer */}
       <View className="flex-row items-center justify-between border-t border-border/60 pt-3.5 mt-1">
-        <View className="bg-surface-muted/40 border border-border/70 px-2.5 py-1 rounded-lg flex-row items-center gap-1.5">
+        <View className="bg-surface-muted/40 border border-border/70 px-2.5 py-1 rounded-lg flex-row items-center gap-1.5 max-w-[55%] shrink">
           <Ionicons name="business-outline" size={12} color="#7A6A61" />
-          <Text className="font-semibold text-[10px] text-muted">
+          <Text
+            numberOfLines={1}
+            className="font-semibold text-[10px] text-muted truncate"
+          >
             {post.projectName}
           </Text>
         </View>
 
-        <View className="flex-row items-center gap-4">
+        <View className="flex-row items-center gap-4 shrink-0">
           <Pressable
             onPress={() => {
               if (!isAuthenticated) {
