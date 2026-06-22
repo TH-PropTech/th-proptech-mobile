@@ -7,6 +7,7 @@ import { AppHeader } from '@/shared/ui/app-header'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { Button } from '@/shared/ui/button'
 import { useApp } from '@/hooks/use-app'
+import { TextField } from '@/shared/ui/text-field'
 
 const dates = [
   { label: 'Thứ Bảy, 13/06', value: '13/06/2026' },
@@ -18,24 +19,35 @@ const timeSlots = ['09:30', '11:00', '14:30', '16:00']
 
 export function BookingScreen(): React.ReactElement {
   const { id, title } = useLocalSearchParams<{ id: string; title: string }>()
-  const { createBooking } = useApp()
+  const { createBooking, authenticated } = useApp()
 
   const [selectedDate, setSelectedDate] = useState(dates[0]!)
   const [selectedTime, setSelectedTime] = useState(timeSlots[0]!)
   const [method, setMethod] = useState<'onsite' | 'video'>('onsite')
   const [loading, setLoading] = useState(false)
 
-  const handleBooking = (): void => {
+  const [fullName, setFullName] = useState('')
+  const [phone, setPhone] = useState('')
+
+  const handleBooking = async (): Promise<void> => {
     if (!id || !title) return
 
+    if (!authenticated) {
+      if (!fullName.trim() || !phone.trim()) {
+        Alert.alert('Lỗi', 'Vui lòng nhập Họ tên và Số điện thoại liên hệ')
+        return
+      }
+    }
+
     setLoading(true)
-    setTimeout(() => {
-      setLoading(false)
-      createBooking({
+    try {
+      await createBooking({
         propertyId: id,
         propertyTitle: title,
         visitAt: `${selectedTime}, ${selectedDate.value}`,
         method,
+        tenantName: !authenticated ? fullName.trim() : undefined,
+        tenantPhone: !authenticated ? phone.trim() : undefined,
       })
 
       Alert.alert(
@@ -50,7 +62,12 @@ export function BookingScreen(): React.ReactElement {
           },
         ]
       )
-    }, 600)
+    } catch (err) {
+      console.error('Failed to book:', err)
+      Alert.alert('Lỗi', 'Không thể đặt lịch hẹn. Vui lòng thử lại!')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -183,6 +200,28 @@ export function BookingScreen(): React.ReactElement {
               </Pressable>
             </View>
           </View>
+
+          {/* Guest Information if not authenticated */}
+          {!authenticated && (
+            <View className="gap-4 bg-surface border border-border rounded-2xl p-4">
+              <Text className="font-display font-bold text-sm text-fg">
+                Thông tin liên hệ
+              </Text>
+              <TextField
+                label="Họ và tên"
+                placeholder="Nguyễn Văn A"
+                value={fullName}
+                onChangeText={setFullName}
+              />
+              <TextField
+                label="Số điện thoại"
+                placeholder="0901234567"
+                keyboardType="phone-pad"
+                value={phone}
+                onChangeText={setPhone}
+              />
+            </View>
+          )}
 
           {/* Warning note */}
           <View className="flex-row gap-3 bg-surface-muted/30 border border-border rounded-xl p-3.5 items-start">

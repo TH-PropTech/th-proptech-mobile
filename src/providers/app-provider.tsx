@@ -1,4 +1,4 @@
-import { createContext, useMemo, useState } from 'react'
+import { createContext, useMemo, useState, useEffect, useCallback } from 'react'
 import type { ReactNode } from 'react'
 import { Alert } from 'react-native'
 import type { Booking, NotificationItem, UserProfile } from '@/domain/types'
@@ -7,12 +7,26 @@ import {
   initialNotifications,
   profile,
 } from '@/data/rental'
+import { apiClient } from '@/shared/api/api-client'
 
 interface BookingDraft {
   propertyId: string
   propertyTitle: string
   visitAt: string
   method: Booking['method']
+  tenantName?: string | undefined
+  tenantPhone?: string | undefined
+}
+
+interface ApiBookingItem {
+  _id?: string
+  id?: string
+  apartmentId?: string
+  apartmentTitle?: string
+  visitAt?: string
+  method?: Booking['method']
+  status?: Booking['status']
+  consultantId?: string
 }
 
 export interface ToastState {
@@ -31,7 +45,7 @@ export interface AppContextValue {
   signIn: (profileData?: UserProfile) => void
   signOut: () => void
   toggleFavorite: (propertyId: string, propertyTitle?: string) => void
-  createBooking: (draft: BookingDraft) => Booking
+  createBooking: (draft: BookingDraft) => Promise<Booking>
   markAllNotificationsRead: () => void
   toast: ToastState
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void
@@ -58,6 +72,36 @@ export function AppProvider({
     visible: false,
     type: 'info',
   })
+
+  const syncBookings = useCallback(async () => {
+    try {
+      const data = await apiClient.get<{ items: ApiBookingItem[] }>(
+        '/bookings/my?limit=100'
+      )
+      if (data && data.items) {
+        const mapped: Booking[] = data.items.map((b: ApiBookingItem) => ({
+          id: b._id || b.id || '',
+          propertyId: b.apartmentId || '',
+          propertyTitle: b.apartmentTitle || 'Căn hộ',
+          visitAt: b.visitAt ? new Date(b.visitAt).toLocaleString('vi-VN') : '',
+          method: b.method || 'onsite',
+          status: b.status || 'pending',
+          consultant: b.consultantId || 'Đang phân công',
+        }))
+        setBookings(mapped)
+      }
+    } catch (err) {
+      console.warn('Failed to sync bookings from API, using local:', err)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (authenticated) {
+      syncBookings()
+    } else {
+      setBookings(initialBookings)
+    }
+  }, [authenticated, syncBookings])
 
   const value = useMemo<AppContextValue>(() => {
     const showToast = (
@@ -108,18 +152,45 @@ export function AppProvider({
       }
     }
 
-    const createBooking = (draft: BookingDraft): Booking => {
-      const booking: Booking = {
-        id: `BK-${Date.now()}`,
-        propertyId: draft.propertyId,
-        propertyTitle: draft.propertyTitle,
-        visitAt: draft.visitAt,
-        method: draft.method,
-        status: 'pending',
-        consultant: 'Đang phân công',
+    const createBooking = async (draft: BookingDraft): Promise<Booking> => {
+      try {
+        const body: Record<string, string> = {
+          apartmentId: draft.propertyId,
+          visitAt: new Date(draft.visitAt).toISOString(),
+          method: draft.method,
+        }
+        if (draft.tenantName) body.tenantName = draft.tenantName
+        if (draft.tenantPhone) body.tenantPhone = draft.tenantPhone
+
+        const res = await apiClient.post<ApiBookingItem>('/bookings', body)
+        const newBooking: Booking = {
+          id: res._id || res.id || `BK-${Date.now()}`,
+          propertyId: res.apartmentId || draft.propertyId,
+          propertyTitle: res.apartmentTitle || draft.propertyTitle,
+          visitAt: res.visitAt
+            ? new Date(res.visitAt).toLocaleString('vi-VN')
+            : draft.visitAt,
+          method: res.method || draft.method,
+          status: res.status || 'pending',
+          consultant: res.consultantId || 'Đang phân công',
+        }
+        setBookings(current => [newBooking, ...current])
+        return newBooking
+      } catch (err) {
+        console.error('Failed to create booking:', err)
+        // Fallback offline mock booking if API request fails
+        const mockBooking: Booking = {
+          id: `BK-${Date.now()}`,
+          propertyId: draft.propertyId,
+          propertyTitle: draft.propertyTitle,
+          visitAt: draft.visitAt,
+          method: draft.method,
+          status: 'pending',
+          consultant: 'Đang phân công',
+        }
+        setBookings(current => [mockBooking, ...current])
+        return mockBooking
       }
-      setBookings(current => [booking, ...current])
-      return booking
     }
 
     return {
