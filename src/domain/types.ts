@@ -102,7 +102,7 @@ export interface Booking {
   propertyTitle: string
   visitAt: string
   method: 'onsite' | 'video'
-  status: 'confirmed' | 'pending'
+  status: 'pending' | 'confirmed' | 'rejected' | 'cancelled' | 'completed'
   consultant: string
 }
 
