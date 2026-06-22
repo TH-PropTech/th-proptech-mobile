@@ -14,8 +14,8 @@ interface BookingDraft {
   propertyTitle: string
   visitAt: string
   method: Booking['method']
-  tenantName?: string
-  tenantPhone?: string
+  tenantName?: string | undefined
+  tenantPhone?: string | undefined
 }
 
 interface ApiBookingItem {
