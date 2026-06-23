@@ -17,6 +17,8 @@ const statusLabels = {
   available: { text: 'Còn trống', variant: 'success' as const },
   pending: { text: 'Đang chờ cọc', variant: 'warning' as const },
   updating: { text: 'Đang cập nhật', variant: 'muted' as const },
+  rejected: { text: 'Bị từ chối', variant: 'danger' as const },
+  expired: { text: 'Hết hạn', variant: 'muted' as const },
 }
 
 export function PropertyCard({

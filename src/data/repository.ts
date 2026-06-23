@@ -194,4 +194,39 @@ export const mobileRepository = {
       blockchainRecords: landlordBlockchainRecords,
     }),
   getProfile: (): Promise<UserProfile> => resolveAfter(profile),
+  getMyListings: async (): Promise<PropertyDetail[]> => {
+    try {
+      const data = await apiClient.get<PropertyDetail[]>(
+        '/apartments/my-listings'
+      )
+      return data || []
+    } catch (err) {
+      console.warn(
+        'Failed to fetch landlord listings, returning empty mock:',
+        err
+      )
+      return []
+    }
+  },
+  createApartment: async (
+    data: Record<string, unknown>
+  ): Promise<PropertyDetail> => {
+    return apiClient.post<PropertyDetail>('/apartments', data)
+  },
+  uploadApartmentImages: async (formData: FormData): Promise<string[]> => {
+    const res = await apiClient.post<{ urls: string[] }>(
+      '/apartments/upload',
+      formData
+    )
+    return res?.urls || []
+  },
+  renewApartment: async (id: string): Promise<PropertyDetail> => {
+    return apiClient.patch<PropertyDetail>(`/apartments/${id}/renew`, {})
+  },
+  resubmitApartment: async (
+    id: string,
+    data: Record<string, unknown>
+  ): Promise<PropertyDetail> => {
+    return apiClient.patch<PropertyDetail>(`/apartments/${id}/resubmit`, data)
+  },
 }

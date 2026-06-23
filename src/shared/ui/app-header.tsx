@@ -9,6 +9,7 @@ interface AppHeaderProps {
   showNotifications?: boolean
   notificationCount?: number
   showLogo?: boolean
+  onBack?: () => void
 }
 
 export function AppHeader({
@@ -18,6 +19,7 @@ export function AppHeader({
   showNotifications = false,
   notificationCount = 0,
   showLogo = false,
+  onBack,
 }: AppHeaderProps): React.ReactElement {
   return (
     <View className="min-h-16 flex-row items-center justify-between py-3">
@@ -27,7 +29,7 @@ export function AppHeader({
             accessibilityRole="button"
             accessibilityLabel="Quay lại"
             hitSlop={8}
-            onPress={() => router.back()}
+            onPress={onBack || (() => router.back())}
             className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
           >
             <Ionicons name="arrow-back" size={20} color="#2B211E" />
