@@ -1,4 +1,9 @@
-export type PropertyStatus = 'available' | 'pending' | 'updating'
+export type PropertyStatus =
+  | 'available'
+  | 'pending'
+  | 'updating'
+  | 'rejected'
+  | 'expired'
 
 export type AmenityKey =
   | 'pool'
@@ -41,6 +46,10 @@ export interface PropertyDetail extends PropertySummary {
   projectId?: string
   buildingId?: string
   buildingName?: string
+  rejectedReason?: string | null
+  submittedAt?: string | null
+  approvedAt?: string | null
+  expiresAt?: string | null
   landlord?: {
     id: string
     fullName: string

@@ -97,7 +97,7 @@ export class ApiClient {
 
     headers.set('Accept', 'application/json')
 
-    if (body !== undefined) {
+    if (body !== undefined && !(body instanceof FormData)) {
       headers.set('Content-Type', 'application/json')
     }
 
@@ -106,7 +106,7 @@ export class ApiClient {
     }
 
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 8000)
+    const timeoutId = setTimeout(() => controller.abort(), 15000) // Increase timeout to 15s for file uploads
 
     const init: RequestInit = {
       ...requestInit,
@@ -115,7 +115,12 @@ export class ApiClient {
     }
 
     if (body !== undefined) {
-      init.body = JSON.stringify(body)
+      if (body instanceof FormData) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        init.body = body as any
+      } else {
+        init.body = JSON.stringify(body)
+      }
     }
 
     const normalizedBase = this.baseUrl.endsWith('/')

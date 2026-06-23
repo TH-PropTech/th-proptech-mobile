@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Screen } from '@/shared/ui/screen'
 import { Button } from '@/shared/ui/button'
+import { router, type Href } from 'expo-router'
 import { useApp } from '@/hooks/use-app'
 import { ProfileHeader } from './profile-header'
 import { TabProgress } from './tab-progress'
@@ -93,6 +94,33 @@ export function ProfileScreen(): React.ReactElement {
             >
               <Text className="font-semibold text-xs text-fg">Chọn căn hộ</Text>
               <Ionicons name="chevron-down" size={14} color="#2B211E" />
+            </Pressable>
+          </View>
+        )}
+
+        {/* Landlord Listings Controls */}
+        {state.role === 'landlord' && (
+          <View className="bg-white border-b border-border px-4 pb-4 pt-1 flex-row gap-3">
+            <Pressable
+              onPress={() => router.push('/properties/new' as unknown as Href)}
+              className="flex-1 bg-primary px-3 py-2.5 rounded-xl flex-row items-center justify-center gap-2 active:bg-primary-pressed"
+            >
+              <Ionicons name="add-circle-outline" size={16} color="white" />
+              <Text className="font-semibold text-xs text-white">
+                Đăng tin mới
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() =>
+                router.push('/properties/my-listings' as unknown as Href)
+              }
+              className="flex-1 bg-surface border border-border px-3 py-2.5 rounded-xl flex-row items-center justify-center gap-2 active:bg-surface-muted"
+            >
+              <Ionicons name="list-outline" size={16} color="#2B211E" />
+              <Text className="font-semibold text-xs text-fg">
+                Quản lý tin đăng
+              </Text>
             </Pressable>
           </View>
         )}
