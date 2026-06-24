@@ -27,7 +27,15 @@ const DIRECTIONS = [
   'Tây Bắc',
 ]
 
-const FURNITURE_OPTIONS = ['Đầy đủ', 'Cơ bản', 'Không nội thất']
+const FURNITURE_OPTIONS = ['Đầy đủ', 'Cơ bản', 'Không nội thất', 'Cao cấp']
+const MOVE_IN_OPTIONS = [
+  'Dọn vào ngay',
+  'Trong tuần',
+  'Trong tháng',
+  'Thỏa thuận',
+]
+const UTILITIES_PRICING = ['Giá nhà nước', 'Giá kinh doanh', 'Tự thỏa thuận']
+const INTERNET_PRICING = ['Miễn phí', 'Cố định', 'Tự lắp']
 
 const AMENITIES = [
   { id: 'pool', label: 'Bể bơi' },
@@ -49,7 +57,12 @@ interface DetailsFormProps {
     bedrooms: string
     bathrooms: string
     direction: string
+    balconyDirection: string
     furniture: string
+    moveInTime: string
+    electricity: string
+    water: string
+    internet: string
     amenities: string[]
   }
   updateFormData: (data: Partial<DetailsFormProps['formData']>) => void
@@ -186,7 +199,7 @@ export function DetailsForm({
         {/* Direction */}
         <View className="gap-2">
           <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
-            Hướng ban công / cửa chính
+            Hướng cửa chính
           </Text>
           <View className="flex-row flex-wrap gap-2">
             {DIRECTIONS.map(dir => (
@@ -195,6 +208,23 @@ export function DetailsForm({
                 label={dir}
                 selected={formData.direction === dir}
                 onPress={() => updateFormData({ direction: dir })}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Balcony Direction */}
+        <View className="gap-2">
+          <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
+            Hướng ban công
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {DIRECTIONS.map(dir => (
+              <ChoiceChip
+                key={`bal-${dir}`}
+                label={dir}
+                selected={formData.balconyDirection === dir}
+                onPress={() => updateFormData({ balconyDirection: dir })}
               />
             ))}
           </View>
@@ -212,6 +242,74 @@ export function DetailsForm({
                 label={opt}
                 selected={formData.furniture === opt}
                 onPress={() => updateFormData({ furniture: opt })}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Move-in Time */}
+        <View className="gap-2">
+          <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
+            Thời gian dọn vào
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {MOVE_IN_OPTIONS.map(opt => (
+              <ChoiceChip
+                key={opt}
+                label={opt}
+                selected={formData.moveInTime === opt}
+                onPress={() => updateFormData({ moveInTime: opt })}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Electricity */}
+        <View className="gap-2">
+          <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
+            Đơn giá điện
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {UTILITIES_PRICING.map(opt => (
+              <ChoiceChip
+                key={`elec-${opt}`}
+                label={opt}
+                selected={formData.electricity === opt}
+                onPress={() => updateFormData({ electricity: opt })}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Water */}
+        <View className="gap-2">
+          <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
+            Đơn giá nước
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {UTILITIES_PRICING.map(opt => (
+              <ChoiceChip
+                key={`water-${opt}`}
+                label={opt}
+                selected={formData.water === opt}
+                onPress={() => updateFormData({ water: opt })}
+              />
+            ))}
+          </View>
+        </View>
+
+        {/* Internet */}
+        <View className="gap-2">
+          <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
+            Chi phí Internet
+          </Text>
+          <View className="flex-row flex-wrap gap-2">
+            {INTERNET_PRICING.map(opt => (
+              <ChoiceChip
+                key={`net-${opt}`}
+                label={opt}
+                selected={formData.internet === opt}
+                onPress={() => updateFormData({ internet: opt })}
               />
             ))}
           </View>

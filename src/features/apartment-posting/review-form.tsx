@@ -23,7 +23,12 @@ interface ReviewFormProps {
     bedrooms: string
     bathrooms: string
     direction: string
+    balconyDirection: string
     furniture: string
+    moveInTime: string
+    electricity: string
+    water: string
+    internet: string
     amenities: string[]
   }
   uploadedUrls: string[]
@@ -167,11 +172,51 @@ export function ReviewForm({
                 </Text>
               </View>
             ) : null}
+            {formData.balconyDirection ? (
+              <View className="w-[45%] flex-row items-center gap-2">
+                <Ionicons name="compass-outline" size={14} color="#A49389" />
+                <Text className="font-body text-xs text-fg">
+                  Ban công: {formData.balconyDirection}
+                </Text>
+              </View>
+            ) : null}
             {formData.furniture ? (
               <View className="w-[45%] flex-row items-center gap-2">
                 <Ionicons name="cube-outline" size={14} color="#A49389" />
                 <Text className="font-body text-xs text-fg">
                   Nội thất: {formData.furniture}
+                </Text>
+              </View>
+            ) : null}
+            {formData.moveInTime ? (
+              <View className="w-[45%] flex-row items-center gap-2">
+                <Ionicons name="time-outline" size={14} color="#A49389" />
+                <Text className="font-body text-xs text-fg">
+                  Dọn vào: {formData.moveInTime}
+                </Text>
+              </View>
+            ) : null}
+            {formData.electricity ? (
+              <View className="w-[45%] flex-row items-center gap-2">
+                <Ionicons name="flash-outline" size={14} color="#A49389" />
+                <Text className="font-body text-xs text-fg">
+                  Điện: {formData.electricity}
+                </Text>
+              </View>
+            ) : null}
+            {formData.water ? (
+              <View className="w-[45%] flex-row items-center gap-2">
+                <Ionicons name="water-outline" size={14} color="#A49389" />
+                <Text className="font-body text-xs text-fg">
+                  Nước: {formData.water}
+                </Text>
+              </View>
+            ) : null}
+            {formData.internet ? (
+              <View className="w-[45%] flex-row items-center gap-2">
+                <Ionicons name="wifi-outline" size={14} color="#A49389" />
+                <Text className="font-body text-xs text-fg">
+                  Internet: {formData.internet}
                 </Text>
               </View>
             ) : null}
