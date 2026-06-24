@@ -26,6 +26,8 @@ export function CreateListingScreen(): React.ReactElement {
     district: editItem?.district || '',
     ward: editItem?.ward || '',
     street: editItem?.street || '',
+    address: editItem?.address || '',
+    location: editItem?.location || '',
     projectName: editItem?.projectName || '',
     projectId: editItem?.projectId || '',
     buildingName: editItem?.buildingName || '',
@@ -38,7 +40,12 @@ export function CreateListingScreen(): React.ReactElement {
     bedrooms: editItem?.bedrooms ? String(editItem.bedrooms) : '1',
     bathrooms: editItem?.bathrooms ? String(editItem.bathrooms) : '1',
     direction: editItem?.direction || '',
+    balconyDirection: editItem?.balconyDirection || '',
     furniture: editItem?.furniture || 'Cơ bản',
+    moveInTime: editItem?.moveInTime || 'Dọn vào ngay',
+    electricity: editItem?.electricity || 'Giá nhà nước',
+    water: editItem?.water || 'Giá nhà nước',
+    internet: editItem?.internet || 'Cố định',
     amenities: editItem?.amenities || [],
   })
 
@@ -64,8 +71,16 @@ export function CreateListingScreen(): React.ReactElement {
   const handleSubmit = async (): Promise<void> => {
     setSubmitting(true)
     try {
+      // Auto-compute composite address and location fields
+      const fullAddress = formData.address || formData.street
+      const fullLocation =
+        formData.location ||
+        `${formData.street}, ${formData.ward}, ${formData.district}, ${formData.city}`
+
       const payload = {
         ...formData,
+        address: fullAddress,
+        location: fullLocation,
         priceMonthly: Number(formData.priceMonthly),
         area: Number(formData.area),
         bedrooms: Number(formData.bedrooms),
