@@ -418,6 +418,11 @@ export function CompareCharts({
         <Text className="font-display font-bold text-xs text-fg">
           Biểu Đồ Miền Tương Quan Chỉ Số
         </Text>
+        <Text className="font-body text-[10px] text-muted leading-relaxed -mt-1">
+          Chuẩn hoá 4 tiêu chí đánh giá thành thang điểm 0–100. Đường nào nằm
+          càng cao ở một trục nghĩa là căn hộ đó càng vượt trội ở tiêu chí tương
+          ứng.
+        </Text>
         <View className="bg-surface p-2 rounded-xl border border-border">
           <Svg width="280" height="140" viewBox="0 0 280 140">
             {[20, 50, 80, 110].map((y, i) => (
@@ -498,6 +503,46 @@ export function CompareCharts({
               </SvgText>
             ))}
           </Svg>
+        </View>
+
+        {/* Metric Descriptions */}
+        <View className="border-t border-border/50 pt-3 space-y-2">
+          <View className="flex-row gap-2">
+            <View className="flex-1 space-y-0.5">
+              <Text className="font-display font-bold text-[9px] text-emerald-600 uppercase">
+                ● Giá rẻ nhất
+              </Text>
+              <Text className="font-body text-[9px] text-muted leading-snug">
+                Giá thuê/tháng (Tr). Cao = thuê rẻ hơn.
+              </Text>
+            </View>
+            <View className="flex-1 space-y-0.5">
+              <Text className="font-display font-bold text-[9px] text-blue-600 uppercase">
+                ● Rộng nhất
+              </Text>
+              <Text className="font-body text-[9px] text-muted leading-snug">
+                Diện tích sử dụng (m²). Cao = rộng hơn.
+              </Text>
+            </View>
+          </View>
+          <View className="flex-row gap-2">
+            <View className="flex-1 space-y-0.5">
+              <Text className="font-display font-bold text-[9px] text-amber-600 uppercase">
+                ● Đáng tiền
+              </Text>
+              <Text className="font-body text-[9px] text-muted leading-snug">
+                Đơn giá/m² (đ/m²). Cao = hiệu quả kinh tế hơn.
+              </Text>
+            </View>
+            <View className="flex-1 space-y-0.5">
+              <Text className="font-display font-bold text-[9px] text-indigo-600 uppercase">
+                ● Tin cậy
+              </Text>
+              <Text className="font-body text-[9px] text-muted leading-snug">
+                Xác minh Blockchain (%). Cao = pháp lý minh bạch.
+              </Text>
+            </View>
+          </View>
         </View>
       </View>
 
