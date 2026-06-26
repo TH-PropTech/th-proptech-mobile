@@ -29,6 +29,19 @@ interface DetailScreenProps {
   id: string
 }
 
+const DB_TO_AMENITY_KEY: Record<string, AmenityKey> = {
+  'Bể bơi': 'pool',
+  'Hồ bơi': 'pool',
+  'Phòng gym': 'gym',
+  'Bãi đỗ xe': 'parking',
+  'Đỗ xe': 'parking',
+  'Thang máy': 'elevator',
+  'Bảo vệ 24/7': 'security',
+  'Cho nuôi thú cưng': 'pets',
+  'Thú cưng': 'pets',
+  'Công viên': 'park',
+}
+
 const amenityLabels: Record<
   AmenityKey,
   { label: string; icon: ComponentProps<typeof Ionicons>['name'] }
@@ -328,16 +341,19 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             </Text>
             <View className="flex-row flex-wrap gap-2.5">
               {property.amenities.map(key => {
-                const item = amenityLabels[key]
-                if (!item) return null
+                const normalizedKey =
+                  DB_TO_AMENITY_KEY[key] || (key as AmenityKey)
+                const item = amenityLabels[normalizedKey]
+                const label = item?.label || key
+                const iconName = item?.icon || 'checkmark-circle-outline'
                 return (
                   <View
                     key={key}
                     className="flex-row items-center gap-1.5 bg-surface border border-border rounded-full px-3.5 py-2"
                   >
-                    <Ionicons name={item.icon} size={15} color="#C65A3A" />
+                    <Ionicons name={iconName} size={15} color="#C65A3A" />
                     <Text className="font-semibold text-xs text-muted">
-                      {item.label}
+                      {label}
                     </Text>
                   </View>
                 )
