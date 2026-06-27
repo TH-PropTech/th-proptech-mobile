@@ -5,7 +5,6 @@ import {
   Pressable,
   FlatList,
   Alert,
-  Modal,
 } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -53,11 +52,7 @@ export function HomeScreen(): React.ReactElement {
     <Screen scroll={false} padded={false}>
       {/* Fixed App Header with margin padding */}
       <View className="px-5">
-        <AppHeader
-          title="TH PropTech"
-          showLogo
-          showNotifications
-        />
+        <AppHeader title="TH PropTech" showLogo showNotifications />
       </View>
 
       <ScrollView
