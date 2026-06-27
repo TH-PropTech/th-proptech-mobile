@@ -70,7 +70,11 @@ export function AppHeader({
             onPress={onInfoPress}
             className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
           >
-            <Ionicons name="information-circle-outline" size={21} color="#2B211E" />
+            <Ionicons
+              name="information-circle-outline"
+              size={21}
+              color="#2B211E"
+            />
           </Pressable>
         ) : null}
         {showNotifications ? (

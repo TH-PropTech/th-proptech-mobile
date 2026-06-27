@@ -299,7 +299,11 @@ export function LoginScreen(): React.ReactElement {
             onPress={() => setShowFeeModal(true)}
             className="flex-row items-center gap-1.5 min-h-11 justify-center"
           >
-            <Ionicons name="information-circle-outline" size={16} color="#C65A3A" />
+            <Ionicons
+              name="information-circle-outline"
+              size={16}
+              color="#C65A3A"
+            />
             <Text className="font-semibold text-xs text-primary">
               Tìm hiểu chính sách biểu phí & quy định
             </Text>
@@ -331,7 +335,8 @@ export function LoginScreen(): React.ReactElement {
                   Biểu phí giao dịch minh bạch
                 </Text>
                 <Text className="font-body text-[10px] text-muted text-center mt-1 px-4 leading-4">
-                  TH-PropTech cam kết cung cấp giải pháp đăng tin và giao dịch cho thuê chung cư với chi phí tối ưu nhất.
+                  TH-PropTech cam kết cung cấp giải pháp đăng tin và giao dịch
+                  cho thuê chung cư với chi phí tối ưu nhất.
                 </Text>
               </View>
 
@@ -345,7 +350,8 @@ export function LoginScreen(): React.ReactElement {
                       Đăng tin cho thuê — Miễn phí 100%
                     </Text>
                     <Text className="font-body text-[10px] text-muted mt-1 leading-4">
-                      Chủ nhà được phép đăng tin cho thuê căn hộ, block căn hộ, hình ảnh 360° VR và mô tả chi tiết hoàn toàn miễn phí.
+                      Chủ nhà được phép đăng tin cho thuê căn hộ, block căn hộ,
+                      hình ảnh 360° VR và mô tả chi tiết hoàn toàn miễn phí.
                     </Text>
                   </View>
                 </View>
@@ -359,7 +365,9 @@ export function LoginScreen(): React.ReactElement {
                       Thu phí dựa trên hợp đồng thuê
                     </Text>
                     <Text className="font-body text-[10px] text-muted mt-1 leading-4">
-                      Chúng tôi chỉ thực hiện thu phí dịch vụ khi có giao dịch thuê nhà thành công. Phí được tính toán trên hợp đồng thuê được ký kết chính thức.
+                      Chúng tôi chỉ thực hiện thu phí dịch vụ khi có giao dịch
+                      thuê nhà thành công. Phí được tính toán trên hợp đồng thuê
+                      được ký kết chính thức.
                     </Text>
                   </View>
                 </View>
@@ -373,12 +381,14 @@ export function LoginScreen(): React.ReactElement {
                       Thanh toán qua Smart Contract
                     </Text>
                     <Text className="font-body text-[10px] text-muted mt-1 leading-4">
-                      Hệ thống thu phí tự động hoặc cấn trừ qua giao dịch cọc/ký kết hợp đồng thông minh Blockchain, đảm bảo an toàn, bảo mật.
+                      Hệ thống thu phí tự động hoặc cấn trừ qua giao dịch cọc/ký
+                      kết hợp đồng thông minh Blockchain, đảm bảo an toàn, bảo
+                      mật.
                     </Text>
                   </View>
                 </View>
               </View>
-              
+
               <View className="h-6" />
             </ScrollView>
 
@@ -388,7 +398,9 @@ export function LoginScreen(): React.ReactElement {
                 onPress={() => setShowFeeModal(false)}
                 className="w-full bg-primary h-12 rounded-full items-center justify-center active:opacity-90"
               >
-                <Text className="font-display font-bold text-sm text-white">Đã hiểu quy định</Text>
+                <Text className="font-display font-bold text-sm text-white">
+                  Đã hiểu quy định
+                </Text>
               </Pressable>
             </View>
           </View>
