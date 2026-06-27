@@ -10,6 +10,8 @@ interface AppHeaderProps {
   notificationCount?: number
   showLogo?: boolean
   onBack?: () => void
+  showInfo?: boolean
+  onInfoPress?: () => void
 }
 
 export function AppHeader({
@@ -20,6 +22,8 @@ export function AppHeader({
   notificationCount = 0,
   showLogo = false,
   onBack,
+  showInfo = false,
+  onInfoPress,
 }: AppHeaderProps): React.ReactElement {
   return (
     <View className="min-h-16 flex-row items-center justify-between py-3">
@@ -58,23 +62,35 @@ export function AppHeader({
           ) : null}
         </View>
       </View>
-      {showNotifications ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Thông báo, ${notificationCount} chưa đọc`}
-          onPress={() => router.push('/notifications' as Href)}
-          className="relative h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
-        >
-          <Ionicons name="notifications-outline" size={21} color="#2B211E" />
-          {notificationCount > 0 ? (
-            <View className="absolute right-1.5 top-1.5 min-w-4 items-center rounded-full bg-primary px-1 py-0.5">
-              <Text className="font-bold text-[9px] text-white">
-                {notificationCount}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-      ) : null}
+      <View className="flex-row items-center gap-2">
+        {showInfo ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quy định thu phí"
+            onPress={onInfoPress}
+            className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
+          >
+            <Ionicons name="information-circle-outline" size={21} color="#2B211E" />
+          </Pressable>
+        ) : null}
+        {showNotifications ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Thông báo, ${notificationCount} chưa đọc`}
+            onPress={() => router.push('/notifications' as Href)}
+            className="relative h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
+          >
+            <Ionicons name="notifications-outline" size={21} color="#2B211E" />
+            {notificationCount > 0 ? (
+              <View className="absolute right-1.5 top-1.5 min-w-4 items-center rounded-full bg-primary px-1 py-0.5">
+                <Text className="font-bold text-[9px] text-white">
+                  {notificationCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }

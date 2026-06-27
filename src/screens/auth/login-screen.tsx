@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View, Modal, ScrollView } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { router } from 'expo-router'
 import { AuthShell } from '@/features/auth/auth-shell'
 import { Button } from '@/shared/ui/button'
@@ -49,6 +50,7 @@ export function LoginScreen(): React.ReactElement {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [twoFactorTempToken, setTwoFactorTempToken] = useState('')
   const [twoFactorCode, setTwoFactorCode] = useState('')
+  const [showFeeModal, setShowFeeModal] = useState(false)
 
   const handleLogin = async (): Promise<void> => {
     setErrors({})
@@ -290,7 +292,108 @@ export function LoginScreen(): React.ReactElement {
             <Text className="font-semibold text-sm text-primary">Đăng ký</Text>
           </Pressable>
         </View>
+
+        {/* Separator & Fee Policy Trigger */}
+        <View className="border-t border-border pt-4 mt-2 items-center">
+          <Pressable
+            onPress={() => setShowFeeModal(true)}
+            className="flex-row items-center gap-1.5 min-h-11 justify-center"
+          >
+            <Ionicons name="information-circle-outline" size={16} color="#C65A3A" />
+            <Text className="font-semibold text-xs text-primary">
+              Tìm hiểu chính sách biểu phí & quy định
+            </Text>
+          </Pressable>
+        </View>
       </View>
+
+      <Modal visible={showFeeModal} animationType="slide" transparent={true}>
+        <View className="flex-1 bg-black/60 justify-end">
+          <View className="bg-surface rounded-t-3xl h-[70%] flex-col">
+            {/* Header */}
+            <View className="px-5 py-4 border-b border-border flex-row justify-between items-center bg-surface rounded-t-3xl">
+              <Text className="font-display font-bold text-base text-fg">
+                Quy định thu phí dịch vụ
+              </Text>
+              <Pressable
+                onPress={() => setShowFeeModal(false)}
+                className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted border border-border"
+              >
+                <Ionicons name="close" size={18} color="#2B211E" />
+              </Pressable>
+            </View>
+
+            {/* Content */}
+            <ScrollView className="flex-1 p-5">
+              <View className="py-5 bg-primary/5 rounded-2xl border border-primary/10 items-center justify-center mb-5">
+                <Ionicons name="cash-outline" size={32} color="#C65A3A" />
+                <Text className="font-display font-bold text-sm text-primary mt-2 text-center">
+                  Biểu phí giao dịch minh bạch
+                </Text>
+                <Text className="font-body text-[10px] text-muted text-center mt-1 px-4 leading-4">
+                  TH-PropTech cam kết cung cấp giải pháp đăng tin và giao dịch cho thuê chung cư với chi phí tối ưu nhất.
+                </Text>
+              </View>
+
+              <View className="gap-4">
+                <View className="flex-row gap-3 p-4 rounded-xl border border-border bg-card">
+                  <View className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-emerald-500/10">
+                    <Ionicons name="checkmark" size={16} color="#4CAF50" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-display font-bold text-xs text-emerald-600 dark:text-emerald-400">
+                      Đăng tin cho thuê — Miễn phí 100%
+                    </Text>
+                    <Text className="font-body text-[10px] text-muted mt-1 leading-4">
+                      Chủ nhà được phép đăng tin cho thuê căn hộ, block căn hộ, hình ảnh 360° VR và mô tả chi tiết hoàn toàn miễn phí.
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="flex-row gap-3 p-4 rounded-xl border border-border bg-card">
+                  <View className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-primary/10">
+                    <Ionicons name="flash" size={16} color="#C65A3A" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-display font-bold text-xs text-primary">
+                      Thu phí dựa trên hợp đồng thuê
+                    </Text>
+                    <Text className="font-body text-[10px] text-muted mt-1 leading-4">
+                      Chúng tôi chỉ thực hiện thu phí dịch vụ khi có giao dịch thuê nhà thành công. Phí được tính toán trên hợp đồng thuê được ký kết chính thức.
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="flex-row gap-3 p-4 rounded-xl border border-border bg-card">
+                  <View className="flex-shrink-0 flex items-center justify-center w-8 h-8 rounded-full bg-blue-500/10">
+                    <Ionicons name="link" size={16} color="#2196F3" />
+                  </View>
+                  <View className="flex-1">
+                    <Text className="font-display font-bold text-xs text-blue-600 dark:text-blue-400">
+                      Thanh toán qua Smart Contract
+                    </Text>
+                    <Text className="font-body text-[10px] text-muted mt-1 leading-4">
+                      Hệ thống thu phí tự động hoặc cấn trừ qua giao dịch cọc/ký kết hợp đồng thông minh Blockchain, đảm bảo an toàn, bảo mật.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+              
+              <View className="h-6" />
+            </ScrollView>
+
+            {/* Footer Button */}
+            <View className="p-4 border-t border-border bg-surface">
+              <Pressable
+                onPress={() => setShowFeeModal(false)}
+                className="w-full bg-primary h-12 rounded-full items-center justify-center active:opacity-90"
+              >
+                <Text className="font-display font-bold text-sm text-white">Đã hiểu quy định</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </AuthShell>
   )
 }
