@@ -7,6 +7,7 @@ import { Notice } from '@/shared/ui/notice'
 import { TextField } from '@/shared/ui/text-field'
 import { validateRegistration } from '@/domain/validation'
 import { apiClient } from '@/shared/api/api-client'
+import * as SecureStore from 'expo-secure-store'
 
 const initialForm = {
   fullName: '',
@@ -76,12 +77,7 @@ export function RegisterScreen(): React.ReactElement {
       })
 
       setSuccess(true)
-      try {
-        const globalObj = globalThis as unknown as Record<string, unknown>
-        globalObj.showWelcomeModal = true
-      } catch {
-        // Ignored
-      }
+      SecureStore.setItemAsync('showWelcomeModal', 'true').catch(() => {})
       setTimeout(() => {
         router.back()
       }, 2000)
