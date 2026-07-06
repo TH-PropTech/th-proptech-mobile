@@ -2,7 +2,9 @@ import React, { useState, useEffect, useRef } from 'react'
 import { ScrollView, Text, View, Modal, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import * as Speech from 'expo-speech'
+import * as SecureStore from 'expo-secure-store'
 import { HandbookArticle } from '../handbook-data'
+import { AiMascot } from './ai-mascot'
 
 interface HandbookDetailModalProps {
   article: HandbookArticle | null
@@ -20,18 +22,232 @@ export function HandbookDetailModal({
   const [activeParagraphIndex, setActiveParagraphIndex] = useState<
     number | null
   >(null)
+
   const isSpeakingRef = useRef(false)
   const [speechRate, setSpeechRate] = useState<'slow' | 'medium' | 'fast'>(
     'medium'
   )
 
-  // Reset audio states when article changes
+  const [mascotArmState, setMascotArmState] = useState<
+    'idle' | 'greeting' | 'pointing' | 'thinking' | 'celebrating'
+  >('idle')
+  const [mascotEmotion, setMascotEmotion] = useState<
+    'neutral' | 'confused' | 'excited' | 'sleepy'
+  >('neutral')
+  const [mascotMouth, setMascotMouth] = useState<
+    'line' | 'smile' | 'open-o' | 'worried'
+  >('line')
+
+  // Bookmark / Resume states & refs
+  const scrollViewRef = useRef<ScrollView>(null)
+  const paragraphLayouts = useRef<Record<number, number>>({})
+  const [bookmarkedIndex, setBookmarkedIndex] = useState<number | null>(null)
+  const [hasSavedResume, setHasSavedResume] = useState(false)
+  const [resumeIndex, setResumeIndex] = useState<number | null>(null)
+  const [mascotText, setMascotText] = useState(
+    'Chào bạn! Nhấn nút loa để tôi đọc cẩm nang và hướng dẫn trực quan cho bạn nhé.'
+  )
+
+  // Reset audio states and layout refs when article changes
   useEffect(() => {
     Speech.stop()
     setIsAudioPlaying(false)
     isSpeakingRef.current = false
     setActiveParagraphIndex(null)
+    paragraphLayouts.current = {}
   }, [article])
+
+  const getGreeting = (): string => {
+    const hour = new Date().getHours()
+    if (hour >= 5 && hour < 12)
+      return 'Chào buổi sáng! Mình sẵn sàng hướng dẫn bạn nhé.'
+    if (hour >= 12 && hour < 18)
+      return 'Chào buổi chiều! Cùng tiếp tục quy trình thuê nhà nào.'
+    if (hour >= 18 && hour < 22)
+      return 'Chào buổi tối! Bạn cần mình hỗ trợ gì không?'
+    return 'Khuya rồi! Bạn làm việc khuya thật siêng năng. Mình ở đây hỗ trợ bạn.'
+  }
+
+  // Welcome mascot animation on article load
+  useEffect(() => {
+    if (article) {
+      const greeting = getGreeting()
+      setMascotText(greeting)
+      setMascotArmState('greeting')
+      setMascotEmotion('excited')
+      setMascotMouth('smile')
+      const timer = setTimeout(() => {
+        setMascotArmState('idle')
+        setMascotEmotion('neutral')
+        setMascotMouth('line')
+        setMascotText(
+          'Chào bạn! Nhấn nút loa để tôi đọc cẩm nang và hướng dẫn trực quan cho bạn nhé.'
+        )
+      }, 4000)
+      return () => clearTimeout(timer)
+    }
+  }, [article])
+
+  // Load bookmark on article load
+  useEffect(() => {
+    const loadBookmark = async () => {
+      if (!article) return
+      try {
+        const saved = await SecureStore.getItemAsync('handbook_bookmark')
+        if (saved) {
+          const parsed = JSON.parse(saved)
+          if (parsed && parsed.articleId === article.id) {
+            setBookmarkedIndex(parsed.paragraphIndex)
+            setHasSavedResume(true)
+            setResumeIndex(parsed.paragraphIndex)
+          } else {
+            setBookmarkedIndex(null)
+            setHasSavedResume(false)
+            setResumeIndex(null)
+          }
+        } else {
+          setBookmarkedIndex(null)
+          setHasSavedResume(false)
+          setResumeIndex(null)
+        }
+      } catch {
+        setBookmarkedIndex(null)
+        setHasSavedResume(false)
+        setResumeIndex(null)
+      }
+    }
+    loadBookmark()
+  }, [article])
+
+  // Talking mouth animation loop
+  useEffect(() => {
+    let talkInterval: NodeJS.Timeout
+    if (isAudioPlaying) {
+      talkInterval = setInterval(() => {
+        setMascotMouth(prev => {
+          if (prev === 'line') return 'open-o'
+          if (prev === 'open-o') return 'smile'
+          return 'line'
+        })
+      }, 200)
+    } else {
+      setMascotMouth('line')
+    }
+    return () => clearInterval(talkInterval)
+  }, [isAudioPlaying])
+
+  // Adjust mascot arm/emotion based on active paragraph
+  useEffect(() => {
+    if (isAudioPlaying && activeParagraphIndex !== null && article) {
+      const currentPara = article.content[activeParagraphIndex] || ''
+      const isNote = currentPara.startsWith('Lưu ý quan trọng:')
+      if (isNote) {
+        setMascotArmState('pointing')
+        setMascotEmotion('excited')
+      } else {
+        setMascotArmState('pointing')
+        setMascotEmotion('neutral')
+      }
+    } else if (!isAudioPlaying) {
+      setMascotArmState('idle')
+      setMascotEmotion('neutral')
+    }
+  }, [activeParagraphIndex, isAudioPlaying, article])
+
+  // Toggle bookmark function
+  const handleToggleBookmark = async (index: number) => {
+    if (!article) return
+    try {
+      if (bookmarkedIndex === index) {
+        await SecureStore.deleteItemAsync('handbook_bookmark')
+        setBookmarkedIndex(null)
+        setHasSavedResume(false)
+        setResumeIndex(null)
+      } else {
+        const bookmarkData = {
+          articleId: article.id,
+          paragraphIndex: index,
+          title: article.title,
+        }
+        await SecureStore.setItemAsync(
+          'handbook_bookmark',
+          JSON.stringify(bookmarkData)
+        )
+        setBookmarkedIndex(index)
+        setMascotArmState('celebrating')
+        setMascotEmotion('excited')
+        setMascotMouth('smile')
+        setTimeout(() => {
+          setMascotArmState('idle')
+          setMascotEmotion('neutral')
+          setMascotMouth('line')
+        }, 1500)
+      }
+    } catch (err) {
+      console.error('Failed to toggle bookmark:', err)
+    }
+  }
+
+  // Resume reading function
+  const handleResumeReading = (index: number) => {
+    setHasSavedResume(false)
+    setActiveParagraphIndex(index)
+    const yOffset = paragraphLayouts.current[index] || 0
+    scrollViewRef.current?.scrollTo({
+      y: Math.max(0, yOffset - 40),
+      animated: true,
+    })
+    isSpeakingRef.current = true
+    setIsAudioPlaying(true)
+    speakParagraph(index)
+  }
+
+  // Dismiss resume banner
+  const handleDismissResume = () => {
+    setHasSavedResume(false)
+  }
+
+  // Annotation Keyword click
+  const handleKeywordPress = (keyword: string) => {
+    scrollViewRef.current?.scrollTo({ y: 0, animated: true })
+    setMascotArmState('pointing')
+    setMascotEmotion('excited')
+    setMascotMouth('open-o')
+    setTimeout(() => {
+      setMascotArmState('idle')
+      setMascotEmotion('neutral')
+      setMascotMouth('line')
+    }, 2500)
+  }
+
+  // Annotated Text parser helper
+  const KEYWORDS = ['chữ ký số', 'smart contract', 'ký quỹ', 'eKYC', 'ekyc']
+  const renderAnnotatedText = (text: string, styleClass: string) => {
+    const regex = new RegExp(`(${KEYWORDS.join('|')})`, 'gi')
+    const parts = text.split(regex)
+
+    return (
+      <Text className={styleClass}>
+        {parts.map((part, i) => {
+          const isKeyword = KEYWORDS.some(
+            k => k.toLowerCase() === part.toLowerCase()
+          )
+          if (isKeyword) {
+            return (
+              <Text
+                key={i}
+                onPress={() => handleKeywordPress(part)}
+                className="text-primary font-bold underline decoration-primary"
+              >
+                {part}
+              </Text>
+            )
+          }
+          return <Text key={i}>{part}</Text>
+        })}
+      </Text>
+    )
+  }
 
   // Instantly apply rate change when speaking on mobile
   useEffect(() => {
@@ -56,10 +272,35 @@ export function HandbookDetailModal({
       setIsAudioPlaying(false)
       isSpeakingRef.current = false
       setActiveParagraphIndex(null)
+      // Celebrate completion!
+      setMascotArmState('celebrating')
+      setMascotEmotion('excited')
+      setMascotMouth('smile')
+      setTimeout(() => {
+        setMascotArmState('idle')
+        setMascotEmotion('neutral')
+        setMascotMouth('line')
+      }, 3000)
       return
     }
 
     setActiveParagraphIndex(index)
+
+    // Calculate progress percent
+    const progress = Math.round(((index + 1) / article.content.length) * 100)
+
+    // Trigger celebrations based on milestone reached
+    if (progress >= 25 && progress < 50) {
+      setMascotEmotion('excited')
+      setTimeout(() => setMascotEmotion('neutral'), 2000)
+    } else if (progress >= 50 && progress < 75) {
+      setMascotArmState('celebrating')
+      setMascotMouth('smile')
+      setTimeout(() => {
+        setMascotArmState('pointing')
+        setMascotMouth('line')
+      }, 1500)
+    }
 
     const prefix = index === 0 ? `${article.title}. ` : ''
     const paragraphText = article.content[index]
@@ -488,8 +729,65 @@ export function HandbookDetailModal({
             </View>
           )}
 
+          {/* AI Mascot Panel */}
+          <View className="flex-col gap-2 bg-primary-soft/45 border border-primary/10 rounded-2xl p-3">
+            <View className="flex-row items-center gap-3">
+              <AiMascot
+                armState={mascotArmState}
+                emotion={mascotEmotion}
+                mouthShape={mascotMouth}
+                scrollProgress={
+                  article && activeParagraphIndex !== null
+                    ? Math.round(
+                        ((activeParagraphIndex + 1) / article.content.length) *
+                          100
+                      )
+                    : 0
+                }
+                style={{ width: 44, height: 50 }}
+              />
+              <View className="flex-1">
+                <Text className="text-[9px] font-display font-bold text-primary uppercase tracking-wider">
+                  Trợ lý hướng dẫn AI
+                </Text>
+                <Text className="text-[11px] font-body text-fg leading-relaxed">
+                  {isAudioPlaying
+                    ? `Đang đọc thuyết minh cẩm nang: "${article?.title}"`
+                    : mascotText}
+                </Text>
+              </View>
+            </View>
+
+            {hasSavedResume && resumeIndex !== null && (
+              <View className="bg-white/80 border border-primary/20 rounded-xl p-2 mt-1 flex-row items-center justify-between">
+                <Text className="text-[10px] text-fg font-medium flex-1 mr-2">
+                  📍 Bạn đang đọc dở ở đoạn {resumeIndex + 1}. Đọc tiếp chứ?
+                </Text>
+                <View className="flex-row gap-1.5">
+                  <TouchableOpacity
+                    onPress={() => handleResumeReading(resumeIndex)}
+                    className="bg-primary px-2.5 py-1 rounded-md"
+                  >
+                    <Text className="text-[9px] font-bold text-white">
+                      Đọc tiếp
+                    </Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    onPress={handleDismissResume}
+                    className="border border-slate-300 px-2 py-1 rounded-md bg-white"
+                  >
+                    <Text className="text-[9px] font-bold text-slate-500">
+                      Bỏ qua
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+
           {/* Modal Content */}
           <ScrollView
+            ref={scrollViewRef}
             showsVerticalScrollIndicator={false}
             className="flex-1 mt-1"
           >
@@ -504,32 +802,77 @@ export function HandbookDetailModal({
                 const isActive = activeParagraphIndex === index
 
                 if (isNote) {
+                  const cleanedText = paragraph
+                    .replace('Lưu ý quan trọng:', '')
+                    .trim()
                   return (
                     <View
                       key={index}
-                      className={`border p-4 rounded-xl mt-2 ${
+                      onLayout={e => {
+                        paragraphLayouts.current[index] = e.nativeEvent.layout.y
+                      }}
+                      className={`border p-4 rounded-xl mt-2 flex-row items-start justify-between gap-2 ${
                         isActive
                           ? 'bg-primary/10 border-primary shadow-sm'
                           : 'bg-primary-soft/40 border-primary/20'
                       }`}
                     >
-                      <Text className={getNoteStyle()}>Lưu ý quan trọng:</Text>
-                      <Text className={getBodyStyle()}>
-                        {paragraph.replace('Lưu ý quan trọng:', '').trim()}
-                      </Text>
+                      <View className="flex-1">
+                        <Text className={getNoteStyle()}>
+                          Lưu ý quan trọng:
+                        </Text>
+                        {renderAnnotatedText(cleanedText, getBodyStyle())}
+                      </View>
+                      <TouchableOpacity
+                        onPress={() => handleToggleBookmark(index)}
+                        className="p-1"
+                      >
+                        <Ionicons
+                          name={
+                            bookmarkedIndex === index
+                              ? 'bookmark'
+                              : 'bookmark-outline'
+                          }
+                          size={14}
+                          color={
+                            bookmarkedIndex === index ? '#C65A3A' : '#A8968A'
+                          }
+                        />
+                      </TouchableOpacity>
                     </View>
                   )
                 }
                 return (
                   <View
                     key={index}
-                    className={`p-3 rounded-xl border ${
+                    onLayout={e => {
+                      paragraphLayouts.current[index] = e.nativeEvent.layout.y
+                    }}
+                    className={`p-3 rounded-xl border flex-row items-start justify-between gap-2 ${
                       isActive
                         ? 'bg-primary-soft/30 border-primary/40 shadow-sm'
                         : 'bg-transparent border-transparent'
                     }`}
                   >
-                    <Text className={getBodyStyle()}>{paragraph}</Text>
+                    <View className="flex-1">
+                      {renderAnnotatedText(paragraph, getBodyStyle())}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => handleToggleBookmark(index)}
+                      className="p-1"
+                    >
+                      <Ionicons
+                        name={
+                          bookmarkedIndex === index
+                            ? 'bookmark'
+                            : 'bookmark-outline'
+                        }
+                        size={14}
+                        color={
+                          bookmarkedIndex === index ? '#C65A3A' : '#A8968A'
+                        }
+                      />
+                    </TouchableOpacity>
                   </View>
                 )
               })}
