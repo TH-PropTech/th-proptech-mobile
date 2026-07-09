@@ -11,7 +11,7 @@ const getDevHostIp = (): string | null => {
 
 const devIp = getDevHostIp()
 
-const DEFAULT_API_URL =
+export const DEFAULT_API_URL =
   (devIp ? `http://${devIp}:3001/api/v1` : null) ||
   process.env.EXPO_PUBLIC_API_URL ||
   (Platform.select({
