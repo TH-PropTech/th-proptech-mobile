@@ -1,4 +1,10 @@
-import { Property, BlockchainLog, RentalBill, MaintenanceTicket } from './types'
+import {
+  Property,
+  BlockchainLog,
+  RentalBill,
+  MaintenanceTicket,
+  RecommendationItem,
+} from './types'
 import { ActiveSession, NotificationChannels } from './tab-security'
 
 export const INITIAL_PROPERTIES: Property[] = [
@@ -94,3 +100,50 @@ export const INITIAL_NOTIF_CHANNELS: NotificationChannels = {
   zalo: true,
   push: true,
 }
+
+export const FALLBACK_RECOMMENDATIONS: RecommendationItem[] = [
+  {
+    id: 1,
+    name: 'Vinhomes Central Park',
+    district: 'Bình Thạnh',
+    rent_price: 18000000,
+    rooms: 2,
+    has_gym: true,
+    has_parking: true,
+    match_score: 92,
+    confidence: '95.6%',
+    contributions: {
+      location: 95,
+      finance: 90,
+      amenities: 95,
+      demographics: 90,
+    },
+    reasons: [
+      'Khu vực Bình Thạnh đúng yêu cầu',
+      'Giá 18tr tối ưu cho thu nhập',
+      'Có Gym & Bãi đỗ xe',
+    ],
+  },
+  {
+    id: 2,
+    name: 'Masteri Thảo Điền',
+    district: 'Quận 2',
+    rent_price: 22000000,
+    rooms: 2,
+    has_gym: true,
+    has_parking: true,
+    match_score: 76,
+    confidence: '88.2%',
+    contributions: {
+      location: 60,
+      finance: 70,
+      amenities: 95,
+      demographics: 80,
+    },
+    reasons: [
+      'Khu vực Quận 2 lân cận',
+      'Giá thuê chiếm 88% ngân sách',
+      'Có Gym & Bãi đỗ xe',
+    ],
+  },
+]

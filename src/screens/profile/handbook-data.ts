@@ -142,6 +142,16 @@ export const HANDBOOK_DATA: HandbookCategory[] = [
           '• Đưa vào danh sách đen (Blacklist): Các hành vi gian lận cố tình chiếm đoạt tiền cọc sẽ bị lưu vết vĩnh viễn vào danh sách đen Blacklist trên Blockchain và tước quyền truy cập tài khoản vĩnh viễn.',
         ],
       },
+      {
+        id: 'policy-fees',
+        title: 'Chính sách biểu phí dịch vụ',
+        content: [
+          'Chính sách biểu phí giao dịch minh bạch của TH-PropTech áp dụng cho các hoạt động đăng tin và thuê căn hộ chung cư.',
+          '• Đăng tin cho thuê — Miễn phí 100%: Chủ nhà có thể tự do đăng tin cho thuê căn hộ, tải lên hình ảnh 360° VR, thông số tiện ích và giá cả hoàn toàn miễn phí.',
+          '• Phí dịch vụ giao dịch: Hệ thống chỉ thu phí dịch vụ khi có giao dịch thuê nhà thành công. Chi phí giao dịch được tính toán trực tiếp dựa trên hợp đồng thuê được ký kết chính thức.',
+          '• Thanh toán bảo mật: Hỗ trợ tự động khấu trừ hoặc thanh toán an toàn thông qua hợp đồng thông minh Blockchain Smart Contract cực kỳ nhanh chóng và an toàn.',
+        ],
+      },
     ],
   },
 ]

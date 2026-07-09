@@ -104,3 +104,22 @@ export interface UseProfileStateResult {
   handleSignOut: (signOutFn: () => void) => void
   handleToggleLogExpand: (id: string) => void
 }
+
+export interface RecommendationItem {
+  id: number
+  name: string
+  district: string
+  rent_price: number
+  rooms: number
+  has_gym: boolean
+  has_parking: boolean
+  match_score: number
+  confidence: string
+  contributions: {
+    location: number
+    finance: number
+    amenities: number
+    demographics: number
+  }
+  reasons: string[]
+}

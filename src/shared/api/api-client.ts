@@ -2,6 +2,7 @@ import { Platform } from 'react-native'
 
 import Constants from 'expo-constants'
 import type { ApiErrorBody, ApiResponse } from './api-response'
+import * as SecureStore from 'expo-secure-store'
 
 const getDevHostIp = (): string | null => {
   if (!__DEV__) return null
@@ -23,8 +24,26 @@ export const DEFAULT_API_URL =
 let authToken: string | null = null
 let refreshToken: string | null = null
 
+export async function initApiClient(): Promise<{
+  accessToken: string | null
+  refreshToken: string | null
+}> {
+  try {
+    authToken = await SecureStore.getItemAsync('accessToken')
+    refreshToken = await SecureStore.getItemAsync('refreshToken')
+  } catch (err) {
+    console.error('Failed to load persisted tokens:', err)
+  }
+  return { accessToken: authToken, refreshToken }
+}
+
 export function setAuthToken(token: string | null): void {
   authToken = token
+  if (token) {
+    SecureStore.setItemAsync('accessToken', token).catch(() => {})
+  } else {
+    SecureStore.deleteItemAsync('accessToken').catch(() => {})
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -33,6 +52,11 @@ export function getAuthToken(): string | null {
 
 export function setRefreshToken(token: string | null): void {
   refreshToken = token
+  if (token) {
+    SecureStore.setItemAsync('refreshToken', token).catch(() => {})
+  } else {
+    SecureStore.deleteItemAsync('refreshToken').catch(() => {})
+  }
 }
 
 export function getRefreshToken(): string | null {

@@ -7,7 +7,8 @@ import {
   initialNotifications,
   profile,
 } from '@/data/rental'
-import { apiClient } from '@/shared/api/api-client'
+import { apiClient, initApiClient } from '@/shared/api/api-client'
+import * as SecureStore from 'expo-secure-store'
 
 interface BookingDraft {
   propertyId: string
@@ -61,6 +62,7 @@ interface AppProviderProps {
 export function AppProvider({
   children,
 }: AppProviderProps): React.ReactElement {
+  const [isInitializing, setIsInitializing] = useState(true)
   const [authenticated, setAuthenticated] = useState(false)
   const [user, setUser] = useState<UserProfile>(profile)
   const [favorites, setFavorites] = useState<string[]>(['PROP-CAR-101'])
@@ -72,6 +74,24 @@ export function AppProvider({
     visible: false,
     type: 'info',
   })
+
+  useEffect(() => {
+    async function loadPersistedSession() {
+      try {
+        const { accessToken } = await initApiClient()
+        const storedUserProfile = await SecureStore.getItemAsync('userProfile')
+        if (accessToken && storedUserProfile) {
+          setUser(JSON.parse(storedUserProfile))
+          setAuthenticated(true)
+        }
+      } catch (err) {
+        console.warn('Failed to restore session:', err)
+      } finally {
+        setIsInitializing(false)
+      }
+    }
+    loadPersistedSession()
+  }, [])
 
   const syncBookings = useCallback(async () => {
     try {
@@ -206,12 +226,19 @@ export function AppProvider({
       signIn: (profileData?: UserProfile): void => {
         if (profileData) {
           setUser(profileData)
+          SecureStore.setItemAsync(
+            'userProfile',
+            JSON.stringify(profileData)
+          ).catch(() => {})
         }
         setAuthenticated(true)
       },
       signOut: (): void => {
         setUser(profile)
         setAuthenticated(false)
+        SecureStore.deleteItemAsync('userProfile').catch(() => {})
+        SecureStore.deleteItemAsync('accessToken').catch(() => {})
+        SecureStore.deleteItemAsync('refreshToken').catch(() => {})
       },
       toggleFavorite,
       createBooking,
@@ -222,6 +249,10 @@ export function AppProvider({
       },
     }
   }, [authenticated, bookings, favorites, notifications, user, toast])
+
+  if (isInitializing) {
+    return <></>
+  }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>
 }

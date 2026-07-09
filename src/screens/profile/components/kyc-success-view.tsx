@@ -101,7 +101,7 @@ export function KYCSuccessView({
             >
               {isTop1 && (
                 <Text className="text-[10px] font-bold text-primary mb-2">
-                  🏆 TOP 1 GỢI Ý
+                  TOP 1 GỢI Ý
                 </Text>
               )}
 

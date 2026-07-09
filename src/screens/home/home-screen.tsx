@@ -6,6 +6,7 @@ import {
   FlatList,
   Alert,
 } from 'react-native'
+import * as SecureStore from 'expo-secure-store'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
@@ -37,15 +38,18 @@ export function HomeScreen(): React.ReactElement {
   }, [])
 
   useEffect(() => {
-    const globalObj = globalThis as unknown as Record<string, unknown>
-    if (globalObj.showWelcomeModal) {
-      globalObj.showWelcomeModal = false
-      Alert.alert(
-        ' Chào mừng thành viên mới!',
-        `Chào mừng ${user?.fullName || 'bạn'} đến với TH PropTech.\n\nTài khoản của bạn đã được kích hoạt thành công. Hãy bắt đầu trải nghiệm bằng cách xác thực định danh (eKYC) và liên kết ví Blockchain bảo mật nhé!`,
-        [{ text: 'Bắt đầu ngay', style: 'default' }]
-      )
-    }
+    SecureStore.getItemAsync('showWelcomeModal')
+      .then(val => {
+        if (val === 'true') {
+          SecureStore.deleteItemAsync('showWelcomeModal').catch(() => {})
+          Alert.alert(
+            ' Chào mừng thành viên mới!',
+            `Chào mừng ${user?.fullName || 'bạn'} đến với TH PropTech.\n\nTài khoản của bạn đã được kích hoạt thành công. Hãy bắt đầu trải nghiệm bằng cách xác thực định danh (eKYC) và liên kết ví Blockchain bảo mật nhé!`,
+            [{ text: 'Bắt đầu ngay', style: 'default' }]
+          )
+        }
+      })
+      .catch(() => {})
   }, [user])
 
   return (
