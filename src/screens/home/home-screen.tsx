@@ -12,7 +12,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
-import { PropertyCard } from '@/features/properties/property-card'
 import { ProjectCard } from '@/features/properties/project-card'
 import { StatsStrip } from '@/features/home/stats-strip'
 import { PlatformFeatures } from '@/features/home/platform-features'
@@ -20,18 +19,43 @@ import { RentalSteps } from '@/features/home/rental-steps'
 import { TrustReasons } from '@/features/home/trust-reasons'
 import { TestimonialsSlider } from '@/features/home/testimonials-slider'
 import { mobileRepository } from '@/data/repository'
-import type { PropertyDetail, ProjectDetail } from '@/domain/types'
+import type { ProjectDetail } from '@/domain/types'
 import { useApp } from '@/hooks/use-app'
+import {
+  RecommendationModal,
+  useRecommendation,
+  AIRecommendationSection,
+} from '@/features/ai-recommendation'
 
 export function HomeScreen(): React.ReactElement {
-  const { user } = useApp()
-  const [featuredProps, setFeaturedProps] = useState<PropertyDetail[]>([])
+  const { user, authenticated } = useApp()
   const [featuredProjects, setFeaturedProjects] = useState<ProjectDetail[]>([])
+  const [isRecOpen, setIsRecOpen] = useState(false)
+
+  const recommendation = useRecommendation()
+
+  const handleOpenSurvey = (): void => {
+    if (authenticated) {
+      setIsRecOpen(true)
+    } else {
+      Alert.alert(
+        'Yêu cầu đăng nhập',
+        'Vui lòng đăng nhập để thực hiện khảo sát căn hộ.\n\nHệ thống AI cần liên kết thông tin khảo sát với tài khoản của bạn để đề xuất và lưu trữ danh sách phù hợp nhất.',
+        [
+          { text: 'Để sau', style: 'cancel' },
+          {
+            text: 'Đăng nhập',
+            style: 'default',
+            onPress: (): void => {
+              router.push('/(auth)/login' as Href)
+            },
+          },
+        ]
+      )
+    }
+  }
 
   useEffect(() => {
-    void mobileRepository.listProperties().then(data => {
-      setFeaturedProps(data.filter(p => p.status === 'available'))
-    })
     void mobileRepository.listProjects().then(data => {
       setFeaturedProjects(data)
     })
@@ -65,7 +89,7 @@ export function HomeScreen(): React.ReactElement {
         className="flex-1 bg-transparent"
       >
         {/* KYC Verification Alert Banner */}
-        {user && user.kycStatus !== 'verified' && (
+        {authenticated && user && user.kycStatus !== 'verified' && (
           <View className="mx-5 mt-3 bg-red-50 border border-red-200/50 rounded-2xl p-4 flex-row items-center justify-between shadow-sm">
             <View className="flex-1 flex-row items-center gap-3">
               <View className="h-8 w-8 bg-red-100/50 rounded-full items-center justify-center">
@@ -96,30 +120,50 @@ export function HomeScreen(): React.ReactElement {
             <View className="flex-row items-center justify-between">
               <View>
                 <Text className="font-body text-xs text-muted">
-                  Chào mừng trở lại,
+                  {authenticated ? 'Chào mừng trở lại,' : 'Chào mừng đến với'}
                 </Text>
                 <Text className="font-display text-xl font-bold text-fg mt-0.5">
-                  {user.fullName}
+                  {authenticated ? user.fullName : 'TH PropTech'}
                 </Text>
               </View>
-              {user.kycStatus === 'verified' ? (
-                <Pressable
-                  onPress={() => router.push('/(tabs)/profile')}
-                  className="flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
-                >
-                  <Ionicons name="shield-checkmark" size={12} color="#4CAF50" />
-                  <Text className="font-semibold text-[10px] uppercase text-success">
-                    Đã định danh KYC
-                  </Text>
-                </Pressable>
+              {authenticated ? (
+                user.kycStatus === 'verified' ? (
+                  <Pressable
+                    onPress={() => router.push('/(tabs)/profile')}
+                    className="flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
+                  >
+                    <Ionicons
+                      name="shield-checkmark"
+                      size={12}
+                      color="#4CAF50"
+                    />
+                    <Text className="font-semibold text-[10px] uppercase text-success">
+                      Đã định danh KYC
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Pressable
+                    onPress={() => router.push('/(tabs)/profile')}
+                    className="flex-row items-center gap-1 bg-red-100/80 border border-red-200 rounded-full px-2.5 py-1"
+                  >
+                    <Ionicons
+                      name="warning-outline"
+                      size={12}
+                      color="#C65A3A"
+                    />
+                    <Text className="font-semibold text-[10px] uppercase text-[#C65A3A]">
+                      Chưa KYC
+                    </Text>
+                  </Pressable>
+                )
               ) : (
                 <Pressable
-                  onPress={() => router.push('/(tabs)/profile')}
-                  className="flex-row items-center gap-1 bg-red-100/80 border border-red-200 rounded-full px-2.5 py-1"
+                  onPress={() => router.push('/(auth)/login' as Href)}
+                  className="flex-row items-center gap-1 bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1"
                 >
-                  <Ionicons name="warning-outline" size={12} color="#C65A3A" />
-                  <Text className="font-semibold text-[10px] uppercase text-[#C65A3A]">
-                    Chưa KYC
+                  <Ionicons name="log-in-outline" size={12} color="#C65A3A" />
+                  <Text className="font-semibold text-[10px] uppercase text-primary">
+                    Đăng nhập
                   </Text>
                 </Pressable>
               )}
@@ -238,38 +282,46 @@ export function HomeScreen(): React.ReactElement {
           </View>
         </View>
 
+        {/* AI Recommendation Banner */}
+        <View className="mx-5 my-3 bg-[#FFFDF9] border border-[#E3D8D0] rounded-3xl p-5 shadow-sm overflow-hidden relative">
+          <View className="absolute right-0 top-0 -mr-8 -mt-8 w-32 h-32 bg-[#C65A3A]/5 rounded-full blur-xl" />
+          <View className="gap-3">
+            <View className="flex-row items-center gap-1.5 bg-[#6B8E4E]/10 border border-[#6B8E4E]/20 rounded-full px-2.5 py-1 self-start">
+              <Ionicons name="sparkles" size={10} color="#6B8E4E" />
+              <Text className="font-mono text-[9px] font-bold uppercase text-[#6B8E4E]">
+                AI-Powered Matching
+              </Text>
+            </View>
+            <Text className="font-display text-base font-bold text-fg">
+              Tìm căn hộ phù hợp bằng AI
+            </Text>
+            <Text className="font-body text-xs text-[#7A6A61] leading-relaxed">
+              Khảo sát nhu cầu tài chính, khu vực và tiện ích của bạn để máy học
+              Bayes tìm ra căn hộ hoàn hảo khớp 99%.
+            </Text>
+            <Pressable
+              onPress={handleOpenSurvey}
+              className="bg-[#9F3F2A] py-2.5 rounded-full items-center justify-center mt-1 active:opacity-90 flex-row gap-1.5"
+            >
+              <Ionicons name="sparkles-outline" size={13} color="#FFF" />
+              <Text className="font-bold text-xs text-white">
+                Khảo sát ngay
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
         {/* Stats Strip */}
         <View className="py-4">
           <StatsStrip />
         </View>
 
-        {/* Recommended Slider */}
+        {/* Recommended Slider / AI Recommendation */}
         <View className="py-4 gap-4">
-          <View className="px-5 flex-row items-center justify-between">
-            <Text className="font-display text-base font-bold text-fg">
-              Căn hộ gợi ý cho bạn
-            </Text>
-            <Pressable onPress={() => router.push('/(tabs)/explore')}>
-              <Text className="font-semibold text-xs text-primary">
-                Xem tất cả
-              </Text>
-            </Pressable>
-          </View>
-
-          <FlatList
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            data={featuredProps}
-            keyExtractor={item => item.id}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}
-            renderItem={({ item }) => (
-              <View className="w-80">
-                <PropertyCard
-                  property={item}
-                  onPress={() => router.push(`/properties/${item.id}` as Href)}
-                />
-              </View>
-            )}
+          <AIRecommendationSection
+            authenticated={authenticated}
+            recommendation={recommendation}
+            onOpenSurvey={() => setIsRecOpen(true)}
           />
         </View>
 
@@ -323,6 +375,13 @@ export function HomeScreen(): React.ReactElement {
           <TestimonialsSlider />
         </View>
       </ScrollView>
+
+      {/* AI Recommendation Modal */}
+      <RecommendationModal
+        visible={isRecOpen}
+        onClose={() => setIsRecOpen(false)}
+        recommendation={recommendation}
+      />
     </Screen>
   )
 }
