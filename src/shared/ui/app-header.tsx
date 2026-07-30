@@ -9,6 +9,9 @@ interface AppHeaderProps {
   showNotifications?: boolean
   notificationCount?: number
   showLogo?: boolean
+  showOnlineDot?: boolean
+  showDelete?: boolean
+  onDeletePress?: () => void
   onBack?: () => void
   showInfo?: boolean
   onInfoPress?: () => void
@@ -21,6 +24,9 @@ export function AppHeader({
   showNotifications = false,
   notificationCount = 0,
   showLogo = false,
+  showOnlineDot = false,
+  showDelete = false,
+  onDeletePress,
   onBack,
   showInfo = false,
   onInfoPress,
@@ -40,11 +46,16 @@ export function AppHeader({
           </Pressable>
         ) : null}
         {showLogo ? (
-          <Image
-            source={require('../../../public/logo.png')}
-            className="h-8 w-8"
-            resizeMode="contain"
-          />
+          <View className="relative">
+            <Image
+              source={require('../../../public/logo.png')}
+              className="h-8 w-8"
+              resizeMode="contain"
+            />
+            {showOnlineDot ? (
+              <View className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 border border-white" />
+            ) : null}
+          </View>
         ) : null}
         <View className="flex-1">
           {title ? (
@@ -63,6 +74,16 @@ export function AppHeader({
         </View>
       </View>
       <View className="flex-row items-center gap-2">
+        {showDelete ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Xóa lịch sử chat"
+            onPress={onDeletePress}
+            className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
+          >
+            <Ionicons name="trash-outline" size={20} color="#C65A3A" />
+          </Pressable>
+        ) : null}
         {showInfo ? (
           <Pressable
             accessibilityRole="button"
