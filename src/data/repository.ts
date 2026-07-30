@@ -9,6 +9,9 @@ import type {
   UserProfile,
   BuildingDetail,
   PropertyFilters,
+  SurveyState,
+  RecommendationResult,
+  FeedbackResponse,
 } from '@/domain/types'
 import { getProjectById, projects } from './projects'
 import { getPropertyById, properties } from './properties'
@@ -228,5 +231,21 @@ export const mobileRepository = {
     data: Record<string, unknown>
   ): Promise<PropertyDetail> => {
     return apiClient.patch<PropertyDetail>(`/apartments/${id}/resubmit`, data)
+  },
+  getRecommendations: async (
+    survey: SurveyState
+  ): Promise<RecommendationResult[]> => {
+    return apiClient.post<RecommendationResult[]>(
+      '/recommendations/recommend',
+      survey
+    )
+  },
+  sendFeedback: async (
+    feedback: Record<string, unknown>
+  ): Promise<FeedbackResponse> => {
+    return apiClient.post<FeedbackResponse>(
+      '/recommendations/feedback',
+      feedback
+    )
   },
 }
