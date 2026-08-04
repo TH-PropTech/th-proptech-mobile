@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { Text, View, Pressable, Animated } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
+import { themeColors } from '@/shared/config/theme'
 
 export function Toast(): React.ReactElement | null {
   const { toast, hideToast } = useApp()
@@ -13,6 +14,24 @@ export function Toast(): React.ReactElement | null {
 
   const fadeAnim = useRef(new Animated.Value(0)).current
   const translateY = useRef(new Animated.Value(-20)).current
+
+  const handleDismiss = useCallback((): void => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: -20,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setLocalVisible(false)
+      hideToast()
+    })
+  }, [fadeAnim, hideToast, translateY])
 
   useEffect(() => {
     if (toast.visible) {
@@ -46,25 +65,14 @@ export function Toast(): React.ReactElement | null {
         clearTimeout(timer)
       }
     }
-  }, [toast.visible, toast.message, toast.type])
-
-  const handleDismiss = (): void => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.timing(translateY, {
-        toValue: -20,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      setLocalVisible(false)
-      hideToast()
-    })
-  }
+  }, [
+    fadeAnim,
+    handleDismiss,
+    toast.message,
+    toast.type,
+    toast.visible,
+    translateY,
+  ])
 
   if (!localVisible) return null
 
@@ -97,7 +105,13 @@ export function Toast(): React.ReactElement | null {
                 : 'information-circle'
           }
           size={18}
-          color={isSuccess ? '#6B8E4E' : isError ? '#D9534F' : '#7A6A61'}
+          color={
+            isSuccess
+              ? themeColors.success
+              : isError
+                ? themeColors.danger
+                : themeColors.muted
+          }
         />
       </View>
       <View className="flex-1">
@@ -112,7 +126,7 @@ export function Toast(): React.ReactElement | null {
         onPress={handleDismiss}
         className="h-6 w-6 items-center justify-center rounded-full active:bg-surface-muted"
       >
-        <Ionicons name="close" size={16} color="#7A6A61" />
+        <Ionicons name="close" size={16} color={themeColors.muted} />
       </Pressable>
     </Animated.View>
   )
