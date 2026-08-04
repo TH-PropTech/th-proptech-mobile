@@ -16,6 +16,8 @@ import { ModalContract } from './modal-contract'
 import { ModalHandover } from './modal-handover'
 import { ModalHandoverArchive } from './modal-handover-archive'
 import { useProfileState } from './use-profile-state'
+import { PROFILE_FEATURE_LINKS } from './profile-feature-links'
+import { themeColors } from '@/shared/config/theme'
 
 // Inline fallback for Ionicons if not imported or used directly
 import { Ionicons as _Ionicons } from '@expo/vector-icons'
@@ -93,10 +95,38 @@ export function ProfileScreen(): React.ReactElement {
               className="bg-surface border border-border px-3 py-1.5 rounded-xl flex-row items-center gap-1.5 active:bg-surface-muted"
             >
               <Text className="font-semibold text-xs text-fg">Chọn căn hộ</Text>
-              <Ionicons name="chevron-down" size={14} color="#2B211E" />
+              <Ionicons name="chevron-down" size={14} color={themeColors.fg} />
             </Pressable>
           </View>
         )}
+
+        <View className="border-b border-border bg-surface px-4 py-4">
+          <Text className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
+            Tiện ích thuê nhà
+          </Text>
+          <View className="flex-row flex-wrap gap-3">
+            {PROFILE_FEATURE_LINKS.map(feature => (
+              <Pressable
+                key={String(feature.href)}
+                accessibilityRole="button"
+                onPress={() => router.push(feature.href as Href)}
+                className="w-[47%] rounded-2xl border border-border bg-surface-muted p-3 active:opacity-80"
+              >
+                <Ionicons
+                  name={feature.icon}
+                  size={20}
+                  color={themeColors.primary}
+                />
+                <Text className="mt-2 text-xs font-bold text-fg">
+                  {feature.label}
+                </Text>
+                <Text className="mt-1 text-[10px] leading-4 text-muted">
+                  {feature.description}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
 
         {/* Landlord Listings Controls */}
         {state.role === 'landlord' && (
@@ -117,7 +147,7 @@ export function ProfileScreen(): React.ReactElement {
               }
               className="flex-1 bg-surface border border-border px-3 py-2.5 rounded-xl flex-row items-center justify-center gap-2 active:bg-surface-muted"
             >
-              <Ionicons name="list-outline" size={16} color="#2B211E" />
+              <Ionicons name="list-outline" size={16} color={themeColors.fg} />
               <Text className="font-semibold text-xs text-fg">
                 Quản lý tin đăng
               </Text>

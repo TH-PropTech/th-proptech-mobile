@@ -24,6 +24,9 @@ import { LandlordChatModal } from './components/landlord-chat-modal'
 import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
 import { PropertySpecifications } from './components/property-specifications'
 import { PropertyReviews } from './components/property-reviews'
+import { CostCalculatorSheet } from '@/features/living-cost/components/CostCalculatorSheet'
+import { ReportFormModal } from '@/features/safety-reports/components/ReportFormModal'
+import { themeColors } from '@/shared/config/theme'
 
 interface DetailScreenProps {
   id: string
@@ -77,6 +80,8 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
   // Direct landlord chat states
   const [showChat, setShowChat] = useState(false)
+  const [showCostCalculator, setShowCostCalculator] = useState(false)
+  const [showSafetyReport, setShowSafetyReport] = useState(false)
   const [chatMessages, setChatMessages] = useState<
     { sender: 'user' | 'landlord'; text: string }[]
   >([])
@@ -161,7 +166,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           onPress={() => router.back()}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
         >
-          <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
+          <Ionicons name="arrow-back" size={20} color={themeColors.onPrimary} />
         </Pressable>
         <Pressable
           onPress={() => toggleFavorite(property.id, property.title)}
@@ -170,7 +175,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           <Ionicons
             name={favorite ? 'heart' : 'heart-outline'}
             size={20}
-            color={favorite ? '#D64545' : '#FFFFFF'}
+            color={favorite ? themeColors.danger : themeColors.onPrimary}
           />
         </Pressable>
       </View>
@@ -232,7 +237,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               <Badge variant="success">Còn trống</Badge>
               {property.verified && (
                 <View className="flex-row items-center gap-1 bg-primary-soft rounded-full px-2.5 py-1">
-                  <Ionicons name="checkmark-circle" size={14} color="#C65A3A" />
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={14}
+                    color={themeColors.primary}
+                  />
                   <Text className="font-semibold text-[10px] text-primary">
                     ĐÃ XÁC MINH
                   </Text>
@@ -246,7 +255,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               onPress={handleOpenMap}
               className="flex-row items-center gap-1.5 active:opacity-60 py-1"
             >
-              <Ionicons name="location" size={16} color="#C65A3A" />
+              <Ionicons name="location" size={16} color={themeColors.primary} />
               <Text
                 className="font-body text-sm text-primary underline flex-1"
                 numberOfLines={2}
@@ -316,7 +325,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 </Text>
               </View>
               <View className="h-10 w-10 rounded-full bg-primary items-center justify-center shadow-lg shadow-primary/20">
-                <Ionicons name="compass-outline" size={20} color="#FFFFFF" />
+                <Ionicons
+                  name="compass-outline"
+                  size={20}
+                  color={themeColors.onPrimary}
+                />
               </View>
             </Pressable>
           )}
@@ -351,7 +364,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                     key={key}
                     className="flex-row items-center gap-1.5 bg-surface border border-border rounded-full px-3.5 py-2"
                   >
-                    <Ionicons name={iconName} size={15} color="#C65A3A" />
+                    <Ionicons
+                      name={iconName}
+                      size={15}
+                      color={themeColors.primary}
+                    />
                     <Text className="font-semibold text-xs text-muted">
                       {label}
                     </Text>
@@ -401,13 +418,21 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
                 <View className="border-t border-border/40 pt-3 gap-2">
                   <View className="flex-row items-center gap-2">
-                    <Ionicons name="call-outline" size={14} color="#C65A3A" />
+                    <Ionicons
+                      name="call-outline"
+                      size={14}
+                      color={themeColors.primary}
+                    />
                     <Text className="font-mono text-xs text-fg">
                       {property.landlord.phone}
                     </Text>
                   </View>
                   <View className="flex-row items-center gap-2">
-                    <Ionicons name="mail-outline" size={14} color="#C65A3A" />
+                    <Ionicons
+                      name="mail-outline"
+                      size={14}
+                      color={themeColors.primary}
+                    />
                     <Text className="font-body text-xs text-fg">
                       {property.landlord.email}
                     </Text>
@@ -416,6 +441,42 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               </View>
             </View>
           )}
+
+          <View className="rounded-2xl border border-border bg-surface p-4">
+            <Text className="text-sm font-bold text-fg">
+              Đánh giá trước khi thuê
+            </Text>
+            <Text className="mb-3 mt-1 text-xs leading-5 text-muted">
+              Ước tính tổng chi phí hoặc báo cáo dấu hiệu bất thường của tin
+              đăng.
+            </Text>
+            <View className="flex-row gap-3">
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowCostCalculator(true)}
+                className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface-muted px-3 py-3"
+              >
+                <Ionicons
+                  name="calculator-outline"
+                  size={17}
+                  color={themeColors.primary}
+                />
+                <Text className="text-xs font-bold text-fg">Tính chi phí</Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setShowSafetyReport(true)}
+                className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface-muted px-3 py-3"
+              >
+                <Ionicons
+                  name="shield-outline"
+                  size={17}
+                  color={themeColors.primary}
+                />
+                <Text className="text-xs font-bold text-fg">Báo cáo</Text>
+              </Pressable>
+            </View>
+          </View>
 
           {/* Reviews Section */}
           <PropertyReviews />
@@ -434,7 +495,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           <Ionicons
             name="chatbubble-ellipses-outline"
             size={22}
-            color="#C65A3A"
+            color={themeColors.primary}
           />
         </Pressable>
 
@@ -449,7 +510,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             })
           }
         >
-          <Ionicons name="videocam-outline" size={16} color="#C65A3A" />
+          <Ionicons
+            name="videocam-outline"
+            size={16}
+            color={themeColors.primary}
+          />
           <Text className="text-primary font-semibold ml-2">Xem VR 360°</Text>
         </Button>
         <Button
@@ -484,6 +549,18 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         lightboxIndex={lightboxIndex}
         setLightboxIndex={setLightboxIndex}
         labels={LABELS}
+      />
+      <CostCalculatorSheet
+        visible={showCostCalculator}
+        initialRent={property.priceMonthly}
+        onClose={() => setShowCostCalculator(false)}
+      />
+      <ReportFormModal
+        visible={showSafetyReport}
+        targetType="listing"
+        targetId={property.id}
+        targetTitle={property.title}
+        onClose={() => setShowSafetyReport(false)}
       />
     </Screen>
   )
