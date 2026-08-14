@@ -414,8 +414,19 @@ export function AssistantScreen(): React.ReactElement {
                   {item.bookingRequest && (
                     <BookingRequestCardMobile
                       request={item.bookingRequest}
-                      onConfirm={(date, time) => {
-                        const formattedMessage = `Đặt lịch xem căn hộ "${item.bookingRequest?.apartmentTitle || 'căn hộ'}" vào lúc ${time} ngày ${date}`
+                      onConfirm={({ date, time, method, fullName, phone }) => {
+                        const methodText =
+                          method === 'video'
+                            ? ' [Video Call]'
+                            : ' [Xem trực tiếp]'
+                        const contactParts: string[] = []
+                        if (fullName) contactParts.push(`Khách: ${fullName}`)
+                        if (phone) contactParts.push(`SĐT: ${phone}`)
+                        const contactText =
+                          contactParts.length > 0
+                            ? ` - ${contactParts.join(', ')}`
+                            : ''
+                        const formattedMessage = `Đặt lịch xem căn hộ "${item.bookingRequest?.apartmentTitle || 'căn hộ'}" vào lúc ${time} ngày ${date}${methodText}${contactText}`
                         handleSend(formattedMessage)
                       }}
                     />
@@ -517,25 +528,26 @@ export function AssistantScreen(): React.ReactElement {
   )
 }
 
+interface BookingConfirmPayload {
+  date: string
+  time: string
+  method: 'onsite' | 'video'
+  fullName?: string | null | undefined
+  phone?: string | null | undefined
+}
+
 interface BookingRequestCardMobileProps {
   request: {
     apartmentId: string
     apartmentTitle: string
   }
-  onConfirm: (date: string, time: string) => void
+  onConfirm: (payload: BookingConfirmPayload) => void
 }
 
 function BookingRequestCardMobile({
   request,
   onConfirm,
 }: BookingRequestCardMobileProps): React.ReactElement {
-  const [selectedMethod, setSelectedMethod] = useState<'onsite' | 'video'>(
-    'onsite'
-  )
-  const [selectedDate, setSelectedDate] = useState<string>('')
-  const [selectedTime, setSelectedTime] = useState<string>('')
-  const [isSubmitted, setIsSubmitted] = useState(false)
-
   const dates = React.useMemo(() => {
     const today = new Date()
     const tomorrow = new Date(today)
@@ -575,179 +587,350 @@ function BookingRequestCardMobile({
     ]
   }, [])
 
+  const [selectedMethod, setSelectedMethod] = useState<'onsite' | 'video'>(
+    'onsite'
+  )
+  const [selectedDate, setSelectedDate] = useState<string>(
+    () => dates[0]?.value || ''
+  )
+  const [selectedTime, setSelectedTime] = useState<string>('')
+  const [fullName, setFullName] = useState<string>('')
+  const [phone, setPhone] = useState<string>('')
+  const [isSubmitted, setIsSubmitted] = useState(false)
+
   const times = ['09:00', '10:30', '14:00', '15:30', '17:00']
+
+  const isValidPhone = (p: string) => {
+    const cleaned = p.replace(/\D/g, '')
+    return /^0\d{9}$/.test(cleaned)
+  }
+
+  const isPhoneValid = phone.trim() === '' || isValidPhone(phone.trim())
 
   const handleSubmit = () => {
     if (selectedDate && selectedTime) {
+      if (phone.trim() && !isValidPhone(phone.trim())) {
+        return
+      }
       setIsSubmitted(true)
-      const methodText =
-        selectedMethod === 'video' ? ' [Video Call]' : ' [Xem trực tiếp]'
-      onConfirm(selectedDate, selectedTime + methodText)
+      onConfirm({
+        date: selectedDate,
+        time: selectedTime,
+        method: selectedMethod,
+        fullName: fullName.trim() || undefined,
+        phone: phone.trim() || undefined,
+      })
     }
   }
 
-  return (
-    <View className="bg-surface border border-border rounded-2xl p-4 mt-2 gap-3 max-w-[280px] shadow-sm">
-      <View className="gap-1">
-        <View className="flex-row items-center gap-1.5">
-          <View className="h-2 w-2 rounded-full bg-primary" />
-          <Text className="font-display font-semibold text-xs text-fg">
-            Lên lịch xem căn hộ
-          </Text>
-        </View>
-        <Text
-          numberOfLines={1}
-          className="font-body text-[10px] text-muted leading-relaxed"
-        >
-          {request.apartmentTitle}
-        </Text>
-      </View>
-
-      {isSubmitted ? (
-        <View className="items-center py-2.5 px-3 bg-surface-muted border border-primary/30 rounded-xl gap-1">
-          <View className="flex-row items-center gap-1">
-            <Ionicons name="checkmark-circle" size={14} color="#C65A3A" />
-            <Text className="font-body text-[11px] text-primary font-semibold">
-              Đã gửi yêu cầu đặt lịch xem phòng
+  if (isSubmitted) {
+    return (
+      <View className="bg-surface border border-border rounded-2xl overflow-hidden mt-2 max-w-[280px] shadow-sm">
+        {/* Ticket Header Ribbon */}
+        <View className="bg-surface-muted px-3.5 py-2.5 border-b border-border flex-row items-center justify-between">
+          <View className="flex-row items-center gap-1.5">
+            <View className="h-5 w-5 rounded-full bg-success-soft items-center justify-center">
+              <Ionicons name="checkmark-circle" size={14} color="#6B8E4E" />
+            </View>
+            <Text className="font-display font-bold text-[11px] text-fg">
+              Phiếu hẹn xem phòng
             </Text>
           </View>
-          <Text className="font-body text-[10px] text-fg font-medium">
-            {selectedDate} lúc {selectedTime} (
-            {selectedMethod === 'video' ? 'Video Call' : 'Trực tiếp'})
-          </Text>
-        </View>
-      ) : (
-        <>
-          {/* Method Selector */}
-          <View className="gap-1.5">
-            <Text className="font-body text-[10px] text-muted">
-              Hình thức xem phòng:
+          <View className="bg-success-soft border border-success/30 px-2 py-0.5 rounded-full flex-row items-center gap-1">
+            <View className="h-1.5 w-1.5 rounded-full bg-success" />
+            <Text className="font-body text-[9px] font-semibold text-success">
+              Chờ xác nhận
             </Text>
-            <View className="flex-row gap-1.5">
-              <Pressable
-                onPress={() => setSelectedMethod('onsite')}
-                className={`flex-1 py-1.5 rounded-lg border flex-row items-center justify-center gap-1 ${
-                  selectedMethod === 'onsite'
-                    ? 'bg-primary/10 border-primary'
-                    : 'bg-surface border-border'
-                }`}
-              >
-                <Ionicons
-                  name="business-outline"
-                  size={12}
-                  color={selectedMethod === 'onsite' ? '#C65A3A' : '#7A6A61'}
-                />
-                <Text
-                  className={`font-body text-[9px] ${
-                    selectedMethod === 'onsite'
-                      ? 'text-primary font-semibold'
-                      : 'text-muted'
-                  }`}
-                >
-                  Xem trực tiếp
-                </Text>
-              </Pressable>
+          </View>
+        </View>
 
-              <Pressable
-                onPress={() => setSelectedMethod('video')}
-                className={`flex-1 py-1.5 rounded-lg border flex-row items-center justify-center gap-1 ${
-                  selectedMethod === 'video'
-                    ? 'bg-primary/10 border-primary'
-                    : 'bg-surface border-border'
-                }`}
-              >
-                <Ionicons
-                  name="videocam-outline"
-                  size={12}
-                  color={selectedMethod === 'video' ? '#C65A3A' : '#7A6A61'}
-                />
-                <Text
-                  className={`font-body text-[9px] ${
-                    selectedMethod === 'video'
-                      ? 'text-primary font-semibold'
-                      : 'text-muted'
-                  }`}
-                >
-                  Video Call
+        {/* Ticket Body */}
+        <View className="p-3.5 gap-3">
+          <View>
+            <Text className="font-body text-[9px] uppercase font-semibold text-subtle">
+              Căn hộ
+            </Text>
+            <Text
+              numberOfLines={1}
+              className="font-display font-bold text-xs text-fg mt-0.5"
+            >
+              {request.apartmentTitle}
+            </Text>
+          </View>
+
+          <View className="bg-surface-muted p-2.5 rounded-xl border border-border flex-row justify-between">
+            <View className="gap-0.5">
+              <View className="flex-row items-center gap-1">
+                <Ionicons name="calendar-outline" size={10} color="#7A6A61" />
+                <Text className="font-body text-[9px] text-muted">
+                  Thời gian
                 </Text>
-              </Pressable>
+              </View>
+              <Text className="font-display font-bold text-[11px] text-fg">
+                {selectedTime} • {selectedDate.slice(0, 5)}
+              </Text>
+            </View>
+            <View className="gap-0.5">
+              <View className="flex-row items-center gap-1">
+                <Ionicons
+                  name={
+                    selectedMethod === 'video'
+                      ? 'videocam-outline'
+                      : 'business-outline'
+                  }
+                  size={10}
+                  color="#C65A3A"
+                />
+                <Text className="font-body text-[9px] text-muted">
+                  Hình thức
+                </Text>
+              </View>
+              <Text className="font-display font-bold text-[11px] text-fg">
+                {selectedMethod === 'video' ? 'Video Call' : 'Xem trực tiếp'}
+              </Text>
             </View>
           </View>
 
-          {/* Date Selector */}
-          <View className="gap-1.5">
-            <Text className="font-body text-[10px] text-muted">Chọn ngày:</Text>
-            <View className="flex-row gap-1.5 flex-wrap">
-              {dates.map(d => (
+          {(fullName.trim() || phone.trim()) && (
+            <View className="flex-row items-center justify-between pt-2 border-t border-dashed border-border">
+              <View className="flex-row items-center gap-1">
+                <Ionicons name="person-outline" size={12} color="#A49389" />
+                <Text className="font-body text-[10px] text-muted font-medium">
+                  {fullName.trim() || 'Khách xem'}
+                </Text>
+              </View>
+              {phone.trim() && (
+                <View className="flex-row items-center gap-1">
+                  <Ionicons name="call-outline" size={10} color="#A49389" />
+                  <Text className="font-body font-semibold text-[10px] text-fg">
+                    {phone.trim()}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          <Text className="font-body text-[9px] text-center text-muted italic">
+            Chủ nhà sẽ liên hệ trước giờ hẹn để xác nhận với bạn.
+          </Text>
+        </View>
+      </View>
+    )
+  }
+
+  return (
+    <View className="bg-surface border border-border rounded-2xl overflow-hidden mt-2 max-w-[280px] shadow-sm">
+      {/* Header */}
+      <View className="px-3.5 py-2.5 bg-surface-muted border-b border-border flex-row items-center gap-2">
+        <View className="h-6 w-6 rounded-lg bg-primary-soft items-center justify-center">
+          <Ionicons name="calendar-outline" size={14} color="#C65A3A" />
+        </View>
+        <View className="flex-1">
+          <Text className="font-display font-bold text-xs text-fg">
+            Lên lịch xem phòng
+          </Text>
+          <Text
+            numberOfLines={1}
+            className="font-body text-[10px] text-muted font-medium"
+          >
+            {request.apartmentTitle}
+          </Text>
+        </View>
+      </View>
+
+      <View className="p-3.5 gap-3">
+        {/* Method Switcher - Segmented Control */}
+        <View className="gap-1">
+          <Text className="font-body font-semibold text-[10px] text-muted">
+            Hình thức xem phòng
+          </Text>
+          <View className="flex-row bg-surface-muted p-1 rounded-xl gap-1">
+            <Pressable
+              onPress={() => setSelectedMethod('onsite')}
+              className={`flex-1 py-1.5 rounded-lg flex-row items-center justify-center gap-1 ${
+                selectedMethod === 'onsite'
+                  ? 'bg-surface shadow-sm'
+                  : 'bg-transparent'
+              }`}
+            >
+              <Ionicons
+                name="business-outline"
+                size={12}
+                color={selectedMethod === 'onsite' ? '#C65A3A' : '#7A6A61'}
+              />
+              <Text
+                className={`font-body text-[10px] ${
+                  selectedMethod === 'onsite'
+                    ? 'text-primary font-bold'
+                    : 'text-muted font-medium'
+                }`}
+              >
+                Xem trực tiếp
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setSelectedMethod('video')}
+              className={`flex-1 py-1.5 rounded-lg flex-row items-center justify-center gap-1 ${
+                selectedMethod === 'video'
+                  ? 'bg-surface shadow-sm'
+                  : 'bg-transparent'
+              }`}
+            >
+              <Ionicons
+                name="videocam-outline"
+                size={12}
+                color={selectedMethod === 'video' ? '#C65A3A' : '#7A6A61'}
+              />
+              <Text
+                className={`font-body text-[10px] ${
+                  selectedMethod === 'video'
+                    ? 'text-primary font-bold'
+                    : 'text-muted font-medium'
+                }`}
+              >
+                Video Call
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Date Selector */}
+        <View className="gap-1">
+          <Text className="font-body font-semibold text-[10px] text-muted">
+            Chọn ngày
+          </Text>
+          <View className="flex-row gap-1.5">
+            {dates.map(d => {
+              const isSelected = selectedDate === d.value
+              return (
                 <Pressable
                   key={d.value}
                   onPress={() => setSelectedDate(d.value)}
-                  className={`px-2.5 py-1.5 rounded-lg border ${
-                    selectedDate === d.value
-                      ? 'bg-primary border-primary'
-                      : 'bg-surface border-border active:bg-surface-muted'
+                  className={`flex-1 py-1.5 px-1 rounded-xl border items-center ${
+                    isSelected
+                      ? 'bg-primary-soft border-primary'
+                      : 'bg-surface-muted border-border active:bg-surface'
                   }`}
                 >
                   <Text
-                    className={`font-body text-[9px] ${
-                      selectedDate === d.value
-                        ? 'text-white font-medium'
-                        : 'text-fg'
+                    className={`font-body text-[10px] ${
+                      isSelected
+                        ? 'text-primary font-bold'
+                        : 'text-fg font-medium'
                     }`}
                   >
-                    {d.label} ({d.shortDate})
+                    {d.label}
+                  </Text>
+                  <Text
+                    className={`font-body text-[9px] mt-0.5 ${
+                      isSelected ? 'text-primary' : 'text-muted'
+                    }`}
+                  >
+                    {d.shortDate}
                   </Text>
                 </Pressable>
-              ))}
-            </View>
+              )
+            })}
           </View>
+        </View>
 
-          {/* Time Selector */}
-          <View className="gap-1.5">
-            <Text className="font-body text-[10px] text-muted">Chọn giờ:</Text>
-            <View className="flex-row gap-1.5 flex-wrap">
-              {times.map(t => (
+        {/* Time Selector */}
+        <View className="gap-1">
+          <Text className="font-body font-semibold text-[10px] text-muted">
+            Chọn giờ
+          </Text>
+          <View className="flex-row gap-1.5 flex-wrap">
+            {times.map(t => {
+              const isSelected = selectedTime === t
+              return (
                 <Pressable
                   key={t}
                   onPress={() => setSelectedTime(t)}
-                  className={`px-2.5 py-1.5 rounded-lg border ${
-                    selectedTime === t
+                  className={`px-2.5 py-1 rounded-lg border ${
+                    isSelected
                       ? 'bg-primary border-primary'
-                      : 'bg-surface border-border active:bg-surface-muted'
+                      : 'bg-surface-muted border-border active:bg-surface'
                   }`}
                 >
                   <Text
-                    className={`font-body text-[9px] ${
-                      selectedTime === t ? 'text-white font-medium' : 'text-fg'
+                    className={`font-body text-[10px] ${
+                      isSelected
+                        ? 'text-white font-bold'
+                        : 'text-fg font-medium'
                     }`}
                   >
                     {t}
                   </Text>
                 </Pressable>
-              ))}
-            </View>
+              )
+            })}
           </View>
+        </View>
 
-          {/* Submit Button */}
-          <Pressable
-            onPress={handleSubmit}
-            disabled={!selectedDate || !selectedTime}
-            className={`w-full py-2.5 rounded-xl items-center justify-center ${
-              !selectedDate || !selectedTime
-                ? 'bg-border'
-                : 'bg-primary active:opacity-90'
-            }`}
-          >
-            <Text
-              className={`font-display font-semibold text-[10px] ${
-                !selectedDate || !selectedTime ? 'text-muted' : 'text-white'
+        {/* Contact Inputs */}
+        <View className="gap-1.5 pt-2 border-t border-border">
+          <Text className="font-body font-semibold text-[10px] text-muted">
+            Thông tin người xem
+          </Text>
+          <View className="gap-1.5">
+            <View className="flex-row items-center gap-2 bg-surface-muted border border-border rounded-xl px-2.5 py-1.5">
+              <Ionicons name="person-outline" size={12} color="#A49389" />
+              <TextInput
+                placeholder="Họ và tên (tùy chọn)"
+                placeholderTextColor="#A49389"
+                value={fullName}
+                onChangeText={setFullName}
+                className="flex-1 font-body text-[11px] text-fg p-0"
+              />
+            </View>
+
+            <View
+              className={`flex-row items-center gap-2 bg-surface-muted border rounded-xl px-2.5 py-1.5 ${
+                !isPhoneValid ? 'border-danger' : 'border-border'
               }`}
             >
-              Xác nhận đặt lịch xem phòng
-            </Text>
-          </Pressable>
-        </>
-      )}
+              <Ionicons name="call-outline" size={12} color="#A49389" />
+              <TextInput
+                placeholder="Số điện thoại liên hệ"
+                placeholderTextColor="#A49389"
+                value={phone}
+                onChangeText={setPhone}
+                keyboardType="phone-pad"
+                className="flex-1 font-body text-[11px] text-fg p-0"
+              />
+            </View>
+            {!isPhoneValid && (
+              <Text className="font-body text-[9px] text-danger font-medium px-1">
+                Số điện thoại phải gồm 10 chữ số (bắt đầu bằng 0)
+              </Text>
+            )}
+          </View>
+        </View>
+
+        {/* Submit Button */}
+        <Pressable
+          onPress={handleSubmit}
+          disabled={!selectedDate || !selectedTime || !isPhoneValid}
+          className={`w-full py-2.5 rounded-xl items-center justify-center flex-row gap-1.5 shadow-sm ${
+            !selectedDate || !selectedTime || !isPhoneValid
+              ? 'bg-border opacity-50'
+              : 'bg-primary active:opacity-90'
+          }`}
+        >
+          <Text
+            className={`font-display font-semibold text-xs ${
+              !selectedDate || !selectedTime || !isPhoneValid
+                ? 'text-muted'
+                : 'text-white'
+            }`}
+          >
+            Xác nhận lịch xem
+          </Text>
+          {selectedDate && selectedTime && isPhoneValid && (
+            <Ionicons name="arrow-forward" size={12} color="#FFFFFF" />
+          )}
+        </Pressable>
+      </View>
     </View>
   )
 }
