@@ -12,6 +12,7 @@ module.exports = {
           raised: '#FFFDF9',
         },
         fg: '#2B211E',
+        'on-primary': '#FFFDF9',
         muted: '#7A6A61',
         subtle: '#A49389',
         border: {

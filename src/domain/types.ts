@@ -34,6 +34,8 @@ export interface PropertyDetail extends PropertySummary {
   category: string
   description: string
   address: string
+  district?: string
+  ward?: string
   direction: string
   balconyDirection: string
   furniture: string

@@ -72,6 +72,7 @@ let refreshTokenPromise: Promise<RefreshResponseData | null> | null = null
 
 type RequestOptions = Omit<RequestInit, 'body'> & {
   body?: unknown
+  timeoutMs?: number
 }
 
 export class ApiClientError extends Error {
@@ -96,8 +97,12 @@ export class ApiClient {
     return this.request<TData>(path, { ...options, method: 'GET' })
   }
 
-  async post<TData>(path: string, body: unknown): Promise<TData> {
-    return this.request<TData>(path, { method: 'POST', body })
+  async post<TData>(
+    path: string,
+    body: unknown,
+    options: Omit<RequestOptions, 'body' | 'method'> = {}
+  ): Promise<TData> {
+    return this.request<TData>(path, { ...options, method: 'POST', body })
   }
 
   async patch<TData>(path: string, body: unknown): Promise<TData> {
@@ -115,7 +120,7 @@ export class ApiClient {
     path: string,
     options: RequestOptions
   ): Promise<TData> {
-    const { body, ...requestInit } = options
+    const { body, timeoutMs = 15000, ...requestInit } = options
     const token = getAuthToken()
     const headers = new Headers(options.headers)
 
@@ -130,7 +135,7 @@ export class ApiClient {
     }
 
     const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 15000) // Increase timeout to 15s for file uploads
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
 
     const init: RequestInit = {
       ...requestInit,
@@ -140,8 +145,7 @@ export class ApiClient {
 
     if (body !== undefined) {
       if (body instanceof FormData) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        init.body = body as any
+        init.body = body as unknown as BodyInit
       } else {
         init.body = JSON.stringify(body)
       }
