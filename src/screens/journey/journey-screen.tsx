@@ -14,6 +14,7 @@ import {
 import { useJourneyState, type ActiveTab } from './use-journey-state'
 import { TenantActionCards } from './components/tenant-action-cards'
 import { LandlordActionCards } from './components/landlord-action-cards'
+import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
@@ -174,6 +175,8 @@ export function JourneyScreen(): React.ReactElement {
                 onPayFirstRentConfirmed={state.setStepsAndTrigger}
               />
             )}
+
+            <RentalApplicationsPanel mode={state.roleTab} />
 
             {/* Steps Timeline Rail */}
             <View className="bg-surface border border-border rounded-2xl p-6">
