@@ -26,6 +26,8 @@ import { PropertySpecifications } from './components/property-specifications'
 import { PropertyReviews } from './components/property-reviews'
 import { CostCalculatorSheet } from '@/features/living-cost/components/CostCalculatorSheet'
 import { ReportFormModal } from '@/features/safety-reports/components/ReportFormModal'
+import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNoteSheet'
+import { PropertyP1Features } from './components/property-p1-features'
 import { themeColors } from '@/shared/config/theme'
 
 interface DetailScreenProps {
@@ -67,7 +69,7 @@ const LABELS = [
 
 export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
-  const { favorites, toggleFavorite } = useApp()
+  const { favorites, toggleFavorite, authenticated, user } = useApp()
   const [property, setProperty] = useState<PropertyDetail | undefined>(
     undefined
   )
@@ -82,6 +84,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const [showChat, setShowChat] = useState(false)
   const [showCostCalculator, setShowCostCalculator] = useState(false)
   const [showSafetyReport, setShowSafetyReport] = useState(false)
+  const [showViewingNotes, setShowViewingNotes] = useState(false)
   const [chatMessages, setChatMessages] = useState<
     { sender: 'user' | 'landlord'; text: string }[]
   >([])
@@ -378,6 +381,12 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             </View>
           </View>
 
+          <PropertyP1Features
+            property={property}
+            authenticated={authenticated}
+            user={user}
+          />
+
           {/* Property Analytics & Data Visualizations */}
           <PropertyAnalytics property={property} />
 
@@ -476,6 +485,20 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 <Text className="text-xs font-bold text-fg">Báo cáo</Text>
               </Pressable>
             </View>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowViewingNotes(true)}
+              className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface-muted px-3 py-3"
+            >
+              <Ionicons
+                name="document-text-outline"
+                size={17}
+                color={themeColors.primary}
+              />
+              <Text className="text-xs font-bold text-fg">
+                Ghi chú xem nhà riêng tư
+              </Text>
+            </Pressable>
           </View>
 
           {/* Reviews Section */}
@@ -561,6 +584,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         targetId={property.id}
         targetTitle={property.title}
         onClose={() => setShowSafetyReport(false)}
+      />
+      <ViewingNoteSheet
+        visible={showViewingNotes}
+        apartmentId={property.id}
+        onClose={() => setShowViewingNotes(false)}
       />
     </Screen>
   )
