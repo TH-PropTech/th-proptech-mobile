@@ -6,6 +6,14 @@ import { Screen } from '@/shared/ui/screen'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WebView } from 'react-native-webview'
 
+const DEFAULT_360_IMAGES = [
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+]
+
 export function VrTourScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams()
@@ -14,13 +22,31 @@ export function VrTourScreen(): React.ReactElement {
   const images360: string[] = useMemo(() => {
     try {
       if (params.images360) {
-        return JSON.parse(params.images360 as string) as string[]
+        if (Array.isArray(params.images360)) {
+          const list = params.images360.filter(Boolean)
+          if (list.length > 0) return list
+        }
+        if (typeof params.images360 === 'string') {
+          const raw = params.images360.trim()
+          if (raw.startsWith('[')) {
+            const parsed = JSON.parse(raw) as string[]
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed
+          } else if (raw.includes(',')) {
+            const split = raw
+              .split(',')
+              .map(s => s.trim())
+              .filter(Boolean)
+            if (split.length > 0) return split
+          } else if (raw.startsWith('http')) {
+            return [raw]
+          }
+        }
       }
     } catch (e) {
       // eslint-disable-next-line no-console
-      console.error('Failed to parse images360 from params', e)
+      console.warn('Failed to parse images360 from params, using defaults', e)
     }
-    return []
+    return DEFAULT_360_IMAGES
   }, [params.images360])
 
   // Construct HTML with embedded Three.js script
@@ -35,20 +61,31 @@ export function VrTourScreen(): React.ReactElement {
         <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
         <title>360 VR Tour</title>
         <style>
-          * { box-sizing: border-box; -webkit-user-select: none; user-select: none; }
-          body {
+          * { box-sizing: border-box; -webkit-user-select: none; user-select: none; margin: 0; padding: 0; }
+          html, body {
             margin: 0;
+            padding: 0;
             overflow: hidden;
             background-color: #000000;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            touch-action: none;
           }
           #canvas-container {
-            width: 100vw;
-            height: 100vh;
+            width: 100%;
+            height: 100%;
             position: absolute;
             top: 0;
             left: 0;
             z-index: 1;
+            touch-action: none;
+          }
+          canvas {
+            width: 100% !important;
+            height: 100% !important;
+            touch-action: none;
           }
           /* Hotspots container */
           #hotspots-container {
@@ -67,6 +104,7 @@ export function VrTourScreen(): React.ReactElement {
             display: flex;
             flex-direction: column;
             align-items: center;
+            cursor: pointer;
           }
           .hotspot-tooltip {
             background: rgba(0, 0, 0, 0.8);
@@ -118,77 +156,75 @@ export function VrTourScreen(): React.ReactElement {
             100% { transform: rotate(360deg); }
           }
           /* Loader */
-           #loader {
-             position: absolute;
-             top: 0; left: 0; right: 0; bottom: 0;
-             background-color: #000000;
-             display: flex;
-             flex-direction: column;
-             align-items: center;
-             justify-content: center;
-             z-index: 10;
-             opacity: 0;
-             pointer-events: none;
-             transition: opacity 0.3s ease;
-           }
+          #loader {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+          }
           #loader.visible {
             opacity: 1;
             pointer-events: auto;
           }
           .loader-spinner {
-            width: 40px;
-            height: 40px;
-            border: 4px solid rgba(198, 90, 58, 0.2);
-            border-top: 4px solid #c65a3a;
+            width: 36px;
+            height: 36px;
+            border: 3px solid rgba(198, 90, 58, 0.2);
+            border-top: 3px solid #c65a3a;
             border-radius: 50%;
-            animation: spin 1s infinite linear;
-            margin-bottom: 12px;
+            animation: spin 0.8s infinite linear;
+            margin-bottom: 10px;
           }
           .loader-text {
             color: #ffffff;
             font-size: 11px;
-            font-weight: bold;
+            font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 1.5px;
+            letter-spacing: 1.2px;
           }
           /* Room Selector Footer */
           #footer {
             position: absolute;
-            bottom: calc(20px + ${insets.bottom}px);
+            bottom: calc(16px + ${insets.bottom}px);
             left: 50%;
             transform: translateX(-50%);
             z-index: 5;
             background: rgba(0, 0, 0, 0.65);
-            backdrop-filter: blur(8px);
-            -webkit-backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             border-radius: 20px;
-            padding: 6px;
+            padding: 5px;
             display: flex;
-            gap: 6px;
-            max-width: 90vw;
+            gap: 4px;
+            max-width: 92vw;
             overflow-x: auto;
             scrollbar-width: none;
           }
           #footer::-webkit-scrollbar { display: none; }
           .room-tab {
-            padding: 8px 14px;
+            padding: 7px 12px;
             border-radius: 14px;
-            color: rgba(255, 255, 255, 0.6);
-            font-size: 10px;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 1px;
-            white-space: nowrap;
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 11px;
+            font-weight: 600;
             border: none;
             background: transparent;
-            outline: none;
+            cursor: pointer;
+            white-space: nowrap;
             transition: all 0.2s ease;
           }
           .room-tab.active {
             background-color: #c65a3a;
             color: #ffffff;
-            box-shadow: 0 4px 10px rgba(198, 90, 58, 0.3);
+            box-shadow: 0 2px 8px rgba(198, 90, 58, 0.4);
           }
         </style>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -226,124 +262,222 @@ export function VrTourScreen(): React.ReactElement {
             ]
           };
 
-           let currentRoomIndex = 0;
-           let scene, camera, renderer, sphere;
-           let isUserInteracting = false;
-           let onPointerDownPointerX = 0, onPointerDownPointerY = 0;
-           let onPointerDownLon = 0, onPointerDownLat = 0;
-           let lon = 0, lat = 0;
-           let phi = 0, theta = 0;
- 
-           const container = document.getElementById('canvas-container');
-           const hotspotsContainer = document.getElementById('hotspots-container');
-           const loader = document.getElementById('loader');
-           const footer = document.getElementById('footer');
- 
-           function init() {
-             // 1. Setup Scene & Camera
-             scene = new THREE.Scene();
-             camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 1, 1100);
- 
-             // 2. Setup WebGL Renderer
-             renderer = new THREE.WebGLRenderer({ antialias: true });
-             renderer.setPixelRatio(window.devicePixelRatio);
-             renderer.setSize(window.innerWidth, window.innerHeight);
-             renderer.outputEncoding = THREE.sRGBEncoding;
-             container.appendChild(renderer.domElement);
- 
-             // 3. Setup Sphere Geometry (inverted)
-             const geometry = new THREE.SphereGeometry(500, 60, 40);
-             geometry.scale(-1, 1, 1);
- 
-             // Load initial texture
-             loadTexture(images360[currentRoomIndex], (texture) => {
-               const material = new THREE.MeshBasicMaterial({ map: texture });
-               sphere = new THREE.Mesh(geometry, material);
-               scene.add(sphere);
-               hideLoader();
-               animate();
-             });
+          let currentRoomIndex = 0;
+          let scene, camera, renderer, sphere;
+          let isUserInteracting = false;
+          let onPointerDownPointerX = 0, onPointerDownPointerY = 0;
+          let onPointerDownLon = 0, onPointerDownLat = 0;
+          let lon = 0, lat = 0;
+          let phi = 0, theta = 0;
+          const textureCache = {};
 
-            // Create Footer tabs
-            images360.forEach((_, idx) => {
-              const btn = document.createElement('button');
-              btn.className = 'room-tab' + (idx === currentRoomIndex ? ' active' : '');
-              btn.innerText = ROOM_LABELS[idx] || ('Phòng ' + (idx + 1));
-              btn.onclick = () => switchRoom(idx);
-              footer.appendChild(btn);
+          const container = document.getElementById('canvas-container');
+          const hotspotsContainer = document.getElementById('hotspots-container');
+          const loader = document.getElementById('loader');
+          const footer = document.getElementById('footer');
+
+          function showLoader() {
+            if (loader) loader.classList.add('visible');
+          }
+
+          function hideLoader() {
+            if (loader) loader.classList.remove('visible');
+          }
+
+          function loadTexture(url, callback) {
+            if (textureCache[url]) {
+              hideLoader();
+              callback(textureCache[url]);
+              return;
+            }
+            showLoader();
+
+            const loaderObj = new THREE.TextureLoader();
+            loaderObj.setCrossOrigin('anonymous');
+            loaderObj.load(
+              url,
+              function(texture) {
+                texture.minFilter = THREE.LinearFilter;
+                texture.magFilter = THREE.LinearFilter;
+                texture.generateMipmaps = false;
+                if (renderer) {
+                  const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+                  texture.anisotropy = Math.min(maxAnisotropy, 8);
+                }
+                textureCache[url] = texture;
+                hideLoader();
+                callback(texture);
+              },
+              undefined,
+              function(err) {
+                console.error('Failed to load texture', err);
+                hideLoader();
+              }
+            );
+          }
+
+          function switchRoom(index) {
+            if (index === currentRoomIndex || index < 0 || index >= images360.length) return;
+            const prevInteracting = isUserInteracting;
+            isUserInteracting = true;
+
+            loadTexture(images360[index], function(texture) {
+              if (sphere && texture) {
+                sphere.material.map = texture;
+                sphere.material.needsUpdate = true;
+              }
+              currentRoomIndex = index;
+              lon = 0;
+              lat = 0;
+              updateFooterTabs();
+              createHotspots();
+              hideLoader();
+              isUserInteracting = prevInteracting;
+            });
+          }
+
+          function updateFooterTabs() {
+            const tabs = document.querySelectorAll('.room-tab');
+            tabs.forEach(function(tab, idx) {
+              if (idx === currentRoomIndex) {
+                tab.classList.add('active');
+              } else {
+                tab.classList.remove('active');
+              }
+            });
+          }
+
+          function createHotspots() {
+            if (!hotspotsContainer) return;
+            hotspotsContainer.innerHTML = '';
+            const spots = ROOM_HOTSPOTS[currentRoomIndex] || [];
+            spots.forEach(function(spot) {
+              const el = document.createElement('div');
+              el.className = 'hotspot';
+              el.innerHTML = '<div class="hotspot-tooltip">' + spot.label + '</div><div class="hotspot-btn"><div class="hotspot-icon"></div></div>';
+              el.onclick = function(e) {
+                e.stopPropagation();
+                switchRoom(spot.targetIndex);
+              };
+              el.dataset.yaw = spot.yaw;
+              el.dataset.pitch = spot.pitch;
+              hotspotsContainer.appendChild(el);
+            });
+          }
+
+          function updateHotspots() {
+            const spots = document.querySelectorAll('.hotspot');
+            spots.forEach(function(el) {
+              const yaw = parseFloat(el.dataset.yaw) || 0;
+              const pitch = parseFloat(el.dataset.pitch) || 0;
+              const phiSpot = THREE.MathUtils.degToRad(90 - pitch);
+              const thetaSpot = THREE.MathUtils.degToRad(yaw);
+
+              const pos = new THREE.Vector3(
+                500 * Math.sin(phiSpot) * Math.cos(thetaSpot),
+                500 * Math.cos(phiSpot),
+                500 * Math.sin(phiSpot) * Math.sin(thetaSpot)
+              );
+
+              pos.project(camera);
+
+              if (pos.z > 1) {
+                el.style.display = 'none';
+              } else {
+                el.style.display = 'flex';
+                const x = (pos.x * 0.5 + 0.5) * window.innerWidth;
+                const y = (-(pos.y * 0.5) + 0.5) * window.innerHeight;
+                el.style.left = x + 'px';
+                el.style.top = y + 'px';
+              }
+            });
+          }
+
+          function getPos(e) {
+            if (e.touches && e.touches.length > 0) {
+              return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            }
+            return { x: e.clientX, y: e.clientY };
+          }
+
+          function onDown(e) {
+            isUserInteracting = true;
+            const p = getPos(e);
+            onPointerDownPointerX = p.x;
+            onPointerDownPointerY = p.y;
+            onPointerDownLon = lon;
+            onPointerDownLat = lat;
+          }
+
+          function onMove(e) {
+            if (!isUserInteracting) return;
+            const p = getPos(e);
+            lon = (onPointerDownPointerX - p.x) * 0.2 + onPointerDownLon;
+            lat = (p.y - onPointerDownPointerY) * 0.2 + onPointerDownLat;
+          }
+
+          function onUp() {
+            isUserInteracting = false;
+          }
+
+          function onWindowResize() {
+            if (!camera || !renderer) return;
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+          }
+
+          function init() {
+            // 1. Setup Scene & Camera
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 1, 1100);
+
+            // 2. Setup WebGL Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            container.appendChild(renderer.domElement);
+
+            // 3. Setup Sphere Geometry (inverted)
+            const geometry = new THREE.SphereGeometry(500, 60, 40);
+            geometry.scale(-1, 1, 1);
+
+            // Load initial texture
+            loadTexture(images360[currentRoomIndex], function(texture) {
+              const material = new THREE.MeshBasicMaterial({ map: texture });
+              sphere = new THREE.Mesh(geometry, material);
+              scene.add(sphere);
+              hideLoader();
+              createHotspots();
+              animate();
             });
 
-            // Interactions
-            container.addEventListener('pointerdown', onPointerDown);
-            container.addEventListener('pointermove', onPointerMove);
-            container.addEventListener('pointerup', onPointerUp);
+            // Create Footer tabs
+            if (footer) {
+              images360.forEach(function(_, idx) {
+                const btn = document.createElement('button');
+                btn.className = 'room-tab' + (idx === currentRoomIndex ? ' active' : '');
+                btn.innerText = ROOM_LABELS[idx] || ('Phòng ' + (idx + 1));
+                btn.onclick = function() { switchRoom(idx); };
+                footer.appendChild(btn);
+              });
+            }
+
+            // Mobile Touch and Pointer Interactions
+            container.addEventListener('pointerdown', onDown, { passive: false });
+            container.addEventListener('pointermove', onMove, { passive: false });
+            container.addEventListener('pointerup', onUp, { passive: false });
+            container.addEventListener('touchstart', onDown, { passive: false });
+            container.addEventListener('touchmove', onMove, { passive: false });
+            container.addEventListener('touchend', onUp, { passive: false });
             window.addEventListener('resize', onWindowResize);
           }
 
-           function loadTexture(url, callback) {
-               showLoader();
-
-               const loaderObj = new THREE.TextureLoader();
-               loaderObj.load(url, (texture) => {
-                 // Quality settings to make image look less blurry
-                 texture.minFilter = THREE.LinearFilter;
-                 texture.magFilter = THREE.LinearFilter;
-                 texture.generateMipmaps = false;
-                 texture.encoding = THREE.sRGBEncoding;
-                 if (renderer) {
-                   const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
-                   texture.anisotropy = Math.min(maxAnisotropy, 16);
-                   renderer.initTexture(texture);
-                 }
-
-                 callback(texture);
-               }, undefined, (err) => {
-                 console.error('Failed to load texture', err);
-                 hideLoader();
-               });
-             }
-
-             function showLoader() {
-               loader.classList.add('visible');
-             }
-
-             function hideLoader() {
-               loader.classList.remove('visible');
-             }
-
-             function switchRoom(index) {
-               if (index === currentRoomIndex) return;
-               const prevInteracting = isUserInteracting;
-               isUserInteracting = true; // Lock interaction during transition
-
-               const startTime = Date.now();
-
-               loadTexture(images360[index], (texture) => {
-                 if (sphere) {
-                   const oldTexture = sphere.material.map;
-                   sphere.material.map = texture;
-                   sphere.material.needsUpdate = true;
-                   if (oldTexture) oldTexture.dispose();
-                 }
-                 currentRoomIndex = index;
-                 lon = 0;
-                 lat = 0;
-                 updateFooterTabs();
-
-                 const elapsed = Date.now() - startTime;
-                 const delay = Math.max(0, 2500 - elapsed);
-                 setTimeout(() => {
-                   hideLoader();
-                   isUserInteracting = prevInteracting;
-                 }, delay);
-               });
-             }
-
-           function animate() {
+          function animate() {
             requestAnimationFrame(animate);
 
             if (!isUserInteracting) {
-              lon += 0.06;
+              lon += 0.08; // Smooth auto rotation
             }
 
             lat = Math.max(-85, Math.min(85, lat));
@@ -360,7 +494,9 @@ export function VrTourScreen(): React.ReactElement {
             updateHotspots();
           }
 
-          init();
+          window.onload = function() {
+            init();
+          };
         </script>
       </body>
       </html>
@@ -384,15 +520,21 @@ export function VrTourScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Header Overlay */}
-      <View className="absolute left-5 top-14 z-20 flex-row items-center gap-3">
+      <View
+        style={{ top: Math.max(insets.top + 8, 20) }}
+        className="absolute left-5 right-5 z-20 flex-row items-center gap-3"
+      >
         <Pressable
           onPress={() => router.back()}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
         >
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
-        <View className="bg-black/45 px-3.5 py-2 rounded-full border border-white/10">
-          <Text className="font-display font-bold text-xs text-white">
+        <View className="bg-black/45 px-3.5 py-2 rounded-full border border-white/10 flex-1 flex-row items-center">
+          <Text
+            numberOfLines={1}
+            className="font-display font-bold text-xs text-white"
+          >
             VR 360° Tour - {title}
           </Text>
         </View>

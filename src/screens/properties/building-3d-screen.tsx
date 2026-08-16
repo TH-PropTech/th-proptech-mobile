@@ -2,10 +2,12 @@ import { Pressable, Text, View, ActivityIndicator } from 'react-native'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WebView, WebViewMessageEvent } from 'react-native-webview'
 import { BUILDING_3D_HTML } from './html-assets/building-3d-html'
 
 export function Building3dScreen(): React.ReactElement {
+  const insets = useSafeAreaInsets()
   const params = useLocalSearchParams()
 
   const title = (params.title as string) || 'Sa bàn 3D Tòa nhà'
@@ -45,15 +47,21 @@ export function Building3dScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Header Overlay */}
-      <View className="absolute left-5 top-14 z-20 flex-row items-center gap-3">
+      <View
+        style={{ top: Math.max(insets.top + 8, 20) }}
+        className="absolute left-5 right-5 z-20 flex-row items-center gap-3"
+      >
         <Pressable
           onPress={() => router.back()}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
         >
           <Ionicons name="arrow-back" size={20} color="#FFFFFF" />
         </Pressable>
-        <View className="bg-black/45 px-3.5 py-2 rounded-full border border-white/10">
-          <Text className="font-display font-bold text-xs text-white">
+        <View className="bg-black/45 px-3.5 py-2 rounded-full border border-white/10 flex-1 flex-row items-center">
+          <Text
+            numberOfLines={1}
+            className="font-display font-bold text-xs text-white"
+          >
             {title}
           </Text>
         </View>

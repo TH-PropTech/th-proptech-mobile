@@ -14,6 +14,38 @@ const images = {
   mini: 'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=85',
 }
 
+const images360_vinhomes2pn = [
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+]
+
+const images360_masteriStudio = [
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536062/khach360_fbbffh.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536055/ngu360_xrhtua.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536056/wc360_jdfqtz.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536060/bep360_wjj1wh.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536058/bancong360_yohcri.jpg',
+]
+
+const images360_3pn = [
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573592/khach360_ibwwrn.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573593/ngu360_jgy5gv.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573594/wc360_qaposf.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573593/bep360_stclk9.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573592/bancong360_m3kk7y.jpg',
+]
+
+const images360_masteri2pn = [
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573926/khach360_dnj22r.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573930/ngu360_jfrqe9.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573928/wc360_ulm1s7.png',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573924/bep360_jzvxtv.jpg',
+  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573925/bancong360_az2nc6.jpg',
+]
+
 export const properties: PropertyDetail[] = [
   {
     id: 'PROP-CAR-101',
@@ -30,6 +62,7 @@ export const properties: PropertyDetail[] = [
     verified: true,
     image: images.river,
     gallery: [images.river, images.studio, images.sunrise],
+    images360: images360_vinhomes2pn,
     category: 'Căn hộ chung cư',
     description:
       'Căn tầng cao nhìn ra sông Sài Gòn và công viên 14 ha, nội thất đầy đủ, phù hợp gia đình trẻ cần không gian sống tiện nghi.',
@@ -66,6 +99,7 @@ export const properties: PropertyDetail[] = [
     verified: true,
     image: images.studio,
     gallery: [images.studio, images.river],
+    images360: images360_masteriStudio,
     category: 'Căn hộ chung cư',
     description:
       'Studio gọn gàng, kết nối trực tiếp ga Metro An Phú, phù hợp chuyên gia làm việc tại trung tâm thành phố.',
@@ -94,6 +128,7 @@ export const properties: PropertyDetail[] = [
     verified: false,
     image: images.sunrise,
     gallery: [images.sunrise, images.penthouse],
+    images360: images360_3pn,
     category: 'Căn hộ chung cư',
     description:
       'Căn hộ đối diện Lotte Mart, tầng cao thoáng mát và có khu sinh hoạt chung rộng cho gia đình.',
@@ -148,6 +183,7 @@ export const properties: PropertyDetail[] = [
     verified: true,
     image: images.smart,
     gallery: [images.smart, images.mini],
+    images360: images360_masteri2pn,
     category: 'Căn hộ chung cư',
     description:
       'Căn mới bàn giao, ban công Đông Bắc và hệ tiện ích thể thao quy mô lớn.',
