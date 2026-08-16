@@ -84,11 +84,27 @@ export const mobileRepository = {
   },
   getProperty: async (id: string): Promise<PropertyDetail | undefined> => {
     try {
-      const data = await apiClient.get<PropertyDetail>(
-        `/apartments/${id}?format=mobile`
-      )
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await apiClient.get<any>(`/apartments/${id}?format=mobile`)
       if (data) {
-        return data
+        const mockFallback = getPropertyById(id)
+        const images360 =
+          data.images360 &&
+          Array.isArray(data.images360) &&
+          data.images360.length > 0
+            ? data.images360
+            : mockFallback?.images360 || [
+                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
+                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
+                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
+                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
+                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+              ]
+
+        return {
+          ...data,
+          images360,
+        }
       }
       return getPropertyById(id)
     } catch (err) {

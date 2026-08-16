@@ -8,6 +8,7 @@ import {
   FlatList,
   Linking,
   Platform,
+  useWindowDimensions,
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -69,6 +70,7 @@ const LABELS = [
 
 export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
+  const { width: screenWidth } = useWindowDimensions()
   const { favorites, toggleFavorite, authenticated, user } = useApp()
   const [property, setProperty] = useState<PropertyDetail | undefined>(
     undefined
@@ -164,7 +166,10 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Absolute Back & Header Action overlay */}
-      <View className="absolute left-0 right-0 top-14 px-5 z-20 flex-row justify-between items-center">
+      <View
+        style={{ top: Math.max(insets.top + 8, 20) }}
+        className="absolute left-0 right-0 px-5 z-20 flex-row justify-between items-center"
+      >
         <Pressable
           onPress={() => router.back()}
           className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
@@ -212,7 +217,8 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               >
                 <Image
                   source={{ uri: item }}
-                  className="h-72 w-screen bg-surface-muted"
+                  style={{ width: screenWidth, height: 288 }}
+                  className="bg-surface-muted"
                   resizeMode="cover"
                 />
               </Pressable>
@@ -299,43 +305,51 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           </View>
 
           {/* 360 Tour Banner */}
-          {property.images360 && property.images360.length > 0 && (
-            <Pressable
-              onPress={() =>
-                router.push({
-                  pathname: '/properties/vr-tour',
-                  params: {
-                    images360: JSON.stringify(property.images360 || []),
-                    title: property.title,
-                  },
-                })
-              }
-              className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex-row items-center justify-between active:bg-primary/10 transition-all"
-            >
-              <View className="flex-1 gap-1">
-                <View className="flex-row items-center gap-1.5">
-                  <View className="bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
-                    <Text className="font-bold text-[9px] text-primary uppercase tracking-wider">
-                      Mới
-                    </Text>
-                  </View>
-                  <Text className="font-display font-bold text-sm text-fg">
-                    Xem VR Tour 360°
+          <Pressable
+            onPress={() =>
+              router.push({
+                pathname: '/properties/vr-tour',
+                params: {
+                  images360: JSON.stringify(
+                    property.images360 && property.images360.length > 0
+                      ? property.images360
+                      : [
+                          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
+                          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
+                          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
+                          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
+                          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+                        ]
+                  ),
+                  title: property.title,
+                },
+              })
+            }
+            className="bg-primary/5 border border-primary/20 rounded-2xl p-4 flex-row items-center justify-between active:bg-primary/10"
+          >
+            <View className="flex-1 gap-1">
+              <View className="flex-row items-center gap-1.5">
+                <View className="bg-primary/10 border border-primary/20 px-2 py-0.5 rounded-full">
+                  <Text className="font-bold text-[9px] text-primary uppercase tracking-wider">
+                    Mới
                   </Text>
                 </View>
-                <Text className="font-body text-xs text-muted leading-4">
-                  Tham quan thực tế ảo toàn cảnh các phòng của căn hộ
+                <Text className="font-display font-bold text-sm text-fg">
+                  Xem VR Tour 360°
                 </Text>
               </View>
-              <View className="h-10 w-10 rounded-full bg-primary items-center justify-center shadow-lg shadow-primary/20">
-                <Ionicons
-                  name="compass-outline"
-                  size={20}
-                  color={themeColors.onPrimary}
-                />
-              </View>
-            </Pressable>
-          )}
+              <Text className="font-body text-xs text-muted leading-4">
+                Tham quan thực tế ảo toàn cảnh các phòng của căn hộ
+              </Text>
+            </View>
+            <View className="h-10 w-10 rounded-full bg-primary items-center justify-center shadow-lg shadow-primary/20">
+              <Ionicons
+                name="compass-outline"
+                size={20}
+                color={themeColors.onPrimary}
+              />
+            </View>
+          </Pressable>
 
           {/* Description */}
           <View className="gap-2.5">
@@ -509,11 +523,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       {/* Pinned Bottom CTAs Bar */}
       <View
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-4 pb-4 flex-row gap-3 items-center"
+        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-3 flex-row gap-2.5 items-center"
       >
         <Pressable
           onPress={() => setShowChat(true)}
-          className="h-[52px] w-[52px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
+          className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
         >
           <Ionicons
             name="chatbubble-ellipses-outline"
@@ -523,22 +537,36 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         </Pressable>
 
         <Button
-          className="flex-1 bg-surface border border-primary text-primary"
+          className="flex-1 bg-surface border border-primary"
           variant="secondary"
           onPress={() =>
             router.push({
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              pathname: '/properties/vr-tour' as any,
-              params: { id: property.id },
+              pathname: '/properties/vr-tour',
+              params: {
+                images360: JSON.stringify(
+                  property.images360 && property.images360.length > 0
+                    ? property.images360
+                    : [
+                        'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
+                        'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
+                        'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
+                        'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
+                        'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+                      ]
+                ),
+                title: property.title,
+              },
             })
           }
         >
-          <Ionicons
-            name="videocam-outline"
-            size={16}
-            color={themeColors.primary}
-          />
-          <Text className="text-primary font-semibold ml-2">Xem VR 360°</Text>
+          <View className="flex-row items-center justify-center gap-1.5">
+            <Ionicons
+              name="videocam-outline"
+              size={16}
+              color={themeColors.primary}
+            />
+            <Text className="text-primary font-semibold text-xs">Xem VR</Text>
+          </View>
         </Button>
         <Button
           className="flex-1"
@@ -550,7 +578,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             })
           }
         >
-          Đặt lịch xem nhà
+          <Text className="text-white font-semibold text-xs">Đặt lịch xem</Text>
         </Button>
       </View>
       {/* Landlord Chat Modal */}
