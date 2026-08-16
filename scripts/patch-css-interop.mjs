@@ -100,7 +100,8 @@ function createAnimatedComponent(Component) {
 }`
 
   // Replace any existing createAnimatedComponent definition
-  const createAnimRegex = /function createAnimatedComponent\(Component\)[\s\S]*?return AnimatedComponent;\s*\}/
+  const createAnimRegex =
+    /function createAnimatedComponent\(Component\)[\s\S]*?return AnimatedComponent;\s*\}/
   if (createAnimRegex.test(src)) {
     src = src.replace(createAnimRegex, safeCreateAnimated)
   }
@@ -164,7 +165,9 @@ if (existsSync(nativeInteropTarget)) {
   let interopSrc = readFileSync(nativeInteropTarget, 'utf-8')
 
   if (!interopSrc.includes('/* PATCHED: safe-reanimated */')) {
-    interopSrc = '/* PATCHED: safe-reanimated */\nfunction _safeReanimated() { return {}; }\n' + interopSrc
+    interopSrc =
+      '/* PATCHED: safe-reanimated */\nfunction _safeReanimated() { return {}; }\n' +
+      interopSrc
   }
 
   interopSrc = interopSrc.replace(
