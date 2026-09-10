@@ -22,6 +22,7 @@ interface RecommendationItem {
 }
 
 interface KYCSuccessViewProps {
+  status: 'pending' | 'verified'
   form: {
     fullName: string
     cccdNumber: string
@@ -31,7 +32,6 @@ interface KYCSuccessViewProps {
     nationality: string
     placeOfOrigin: string
   }
-  txHash: string
   recommendations: RecommendationItem[]
   feedbackGiven: Record<number, 'like' | 'dislike'>
   handleFeedback: (buildingId: number, type: 'like' | 'dislike') => void
@@ -40,8 +40,8 @@ interface KYCSuccessViewProps {
 }
 
 export function KYCSuccessView({
+  status,
   form,
-  txHash,
   recommendations,
   feedbackGiven,
   handleFeedback,
@@ -55,7 +55,9 @@ export function KYCSuccessView({
           <Ionicons name="checkmark-circle" size={36} color="#6B8E4E" />
         </View>
         <Text className="font-display font-bold text-lg text-success text-center">
-          Xác minh KYC thành công
+          {status === 'verified'
+            ? 'KYC đã được xác minh'
+            : 'Hồ sơ KYC đã được gửi'}
         </Text>
         <View className="w-full border-t border-border pt-4 gap-2">
           <View className="flex-row justify-between">
@@ -74,12 +76,11 @@ export function KYCSuccessView({
             <Text className="font-body text-xs text-muted">Giới tính:</Text>
             <Text className="font-semibold text-xs text-fg">{form.gender}</Text>
           </View>
-          <View className="flex-row justify-between">
-            <Text className="font-body text-xs text-muted">Mã xác thực:</Text>
-            <Text className="font-mono text-[9px] text-primary truncate max-w-[180px]">
-              {txHash}
-            </Text>
-          </View>
+          <Text className="font-body text-xs text-muted text-center">
+            {status === 'verified'
+              ? 'Danh tính của bạn đã được nhân viên phê duyệt.'
+              : 'Hồ sơ đang chờ nhân viên kiểm tra và phê duyệt.'}
+          </Text>
         </View>
       </View>
 

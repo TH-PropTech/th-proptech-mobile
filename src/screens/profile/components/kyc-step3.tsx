@@ -56,7 +56,7 @@ export function KycStep3({
         </Text>
         <Text className="font-body text-xs text-muted leading-5">
           Vui lòng xác nhận các thông tin trích xuất OCR trùng khớp trước khi
-          nộp lưu trữ Blockchain.
+          gửi hồ sơ chờ nhân viên phê duyệt.
         </Text>
       </View>
 

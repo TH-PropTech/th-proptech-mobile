@@ -5,7 +5,6 @@ import {
   ScrollView,
   Text,
   View,
-  Platform,
 } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -14,12 +13,19 @@ import { KYCSuccessView } from './components/kyc-success-view'
 import { KycStep1 } from './components/kyc-step1'
 import { KycStep2 } from './components/kyc-step2'
 import { KycStep3 } from './components/kyc-step3'
-import { apiClient, getAuthToken } from '@/shared/api/api-client'
 import { cn } from '@/shared/lib/cn'
 import { RecommendationItem } from './types'
 import { FALLBACK_RECOMMENDATIONS } from './mock-data'
 
 import Constants from 'expo-constants'
+import * as ImagePicker from 'expo-image-picker'
+import {
+  extractKycCards,
+  getMyKyc,
+  imageUpload,
+  submitKyc,
+  verifyKycFace,
+} from './api/kyc-api'
 
 const getDevHostIp = (): string | null => {
   if (!__DEV__) return null
@@ -29,18 +35,11 @@ const getDevHostIp = (): string | null => {
 
 const devIp = getDevHostIp()
 
-const API_HOST =
-  (devIp ? `http://${devIp}:3001/api/v1` : null) ||
-  process.env.EXPO_PUBLIC_API_URL ||
-  (Platform.OS === 'android'
-    ? 'http://10.0.2.2:3001/api/v1'
-    : 'http://localhost:3001/api/v1')
-
 export function KYCScreen(): React.ReactElement {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
   const [isProcessing, setIsProcessing] = useState(false)
   const [kycDone, setKycDone] = useState(false)
-  const [txHash, setTxHash] = useState('')
+  const [kycStatus, setKycStatus] = useState<'pending' | 'verified'>('pending')
 
   const [form, setForm] = useState({
     fullName: '',
@@ -64,8 +63,7 @@ export function KYCScreen(): React.ReactElement {
     verified: false,
     faceMatch: false,
     liveness: false,
-    spoofScore: 0,
-    ocrMatchRate: 0,
+    realConfidence: null as number | null,
   })
 
   // Preferences for recommendations
@@ -80,6 +78,27 @@ export function KYCScreen(): React.ReactElement {
   const [feedbackGiven, setFeedbackGiven] = useState<
     Record<number, 'like' | 'dislike'>
   >({})
+
+  useEffect(() => {
+    void getMyKyc()
+      .then(record => {
+        if (!record || record.status === 'rejected') return
+        setKycStatus(record.status)
+        setForm({
+          fullName: record.fullName ?? '',
+          cccdNumber: record.idCardNumber,
+          dob: record.dateOfBirth ?? '',
+          address: record.placeOfResidence ?? '',
+          gender: record.gender ?? '',
+          nationality: record.nationality ?? '',
+          placeOfOrigin: record.placeOfOrigin ?? '',
+          issueDate: record.issueDate ?? '',
+          placeOfIssue: record.placeOfIssue ?? '',
+        })
+        setKycDone(true)
+      })
+      .catch(() => setKycDone(false))
+  }, [])
 
   useEffect(() => {
     if (form.address) {
@@ -108,108 +127,59 @@ export function KYCScreen(): React.ReactElement {
       .replace('₫', 'đ')
   }
 
-  const simulateCapture = (type: 1 | 2 | 3): void => {
-    const mockImages = {
-      1: 'https://viscomsolution.com/wp-content/uploads/2020/07/facemon2.jpg',
-      2: 'https://viscomsolution.com/wp-content/uploads/2020/07/facemon2.jpg',
-      3: 'https://viscomsolution.com/wp-content/uploads/2020/07/facemon2.jpg',
+  const simulateCapture = async (type: 1 | 2 | 3): Promise<void> => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    if (!permission.granted) {
+      alert('Vui lòng cấp quyền truy cập thư viện ảnh')
+      return
     }
-    if (type === 1) setFrontPreview(mockImages[1])
-    else if (type === 2) setBackPreview(mockImages[2])
-    else setSelfiePreview(mockImages[3])
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.9,
+    })
+    const uri = result.assets?.[0]?.uri
+    if (!result.canceled && uri) {
+      if (type === 1) setFrontPreview(uri)
+      else if (type === 2) setBackPreview(uri)
+      else setSelfiePreview(uri)
+    }
   }
 
   const handleExtractOcr = async (): Promise<void> => {
-    if (!frontPreview) {
-      alert('Vui lòng chụp hoặc tải ảnh mặt trước CCCD!')
+    if (!frontPreview || !backPreview) {
+      alert('Vui lòng chọn đủ ảnh mặt trước và mặt sau CCCD!')
       return
     }
 
     setIsProcessing(true)
     try {
-      const token = getAuthToken()
-
-      // Call front OCR API
-      const formData = new FormData()
-      formData.append('frontID', {
-        uri: frontPreview,
-        name: 'front.jpg',
-        type: 'image/jpeg',
-      } as unknown as Blob)
-
-      const frontRes = await fetch(`${API_HOST}/kyc/ocr-front`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      })
-
-      if (!frontRes.ok) throw new Error('OCR mặt trước thất bại')
-      const frontData = await frontRes.json()
-      const ocrResult = frontData?.result || {}
-
-      let ocrBackResult: {
-        issue_date?: string
-        init_date?: string
-        place_of_birth?: string
-        place?: string
-      } = {}
-      if (backPreview) {
-        const backFormData = new FormData()
-        backFormData.append('backID', {
-          uri: backPreview,
-          name: 'back.jpg',
-          type: 'image/jpeg',
-        } as unknown as Blob)
-
-        const backRes = await fetch(`${API_HOST}/kyc/ocr-back`, {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: backFormData,
-        })
-        if (backRes.ok) {
-          const backData = await backRes.json()
-          ocrBackResult = backData?.result?.data || {}
-        }
+      const [ocrResult, ocrBackResult] = await extractKycCards(
+        imageUpload(frontPreview, 'front.jpg'),
+        imageUpload(backPreview, 'back.jpg')
+      )
+      if (!ocrBackResult.success) {
+        throw new Error('Không thể trích xuất mặt sau CCCD')
       }
 
       setForm({
-        fullName: ocrResult.fullName || 'NGUYỄN VĂN A',
-        cccdNumber: ocrResult.idNumber || '038096001234',
-        dob: ocrResult.dob || '15/08/1996',
-        address:
-          ocrResult.address ||
-          '720A Điện Biên Phủ, Phường 22, Bình Thạnh, TP.HCM',
-        gender: ocrResult.gender || 'Nam',
-        nationality: ocrResult.nationality || 'Việt Nam',
-        placeOfOrigin: ocrResult.birthplace || 'Hải Phòng',
-        issueDate:
-          ocrBackResult.issue_date || ocrBackResult.init_date || '20/03/2021',
-        placeOfIssue:
-          ocrBackResult.place_of_birth ||
-          ocrBackResult.place ||
-          'CỤC CSQLHC VỀ TTXH',
+        fullName: ocrResult.fullName,
+        cccdNumber: ocrResult.idNumber,
+        dob: ocrResult.dob,
+        address: ocrResult.address ?? ocrBackResult.data?.address ?? '',
+        gender: ocrResult.gender,
+        nationality: ocrResult.nationality,
+        placeOfOrigin:
+          ocrResult.birthplace ?? ocrBackResult.data?.placeOfBirth ?? '',
+        issueDate: ocrBackResult.data?.issueDate ?? '',
+        placeOfIssue: '',
       })
 
       setCurrentStep(2)
-    } catch (err) {
-      console.error('Mobile OCR error:', err)
-      // Fallback for demo
-      setForm({
-        fullName: 'NGUYỄN VĂN A',
-        cccdNumber: '038096001234',
-        dob: '15/08/1996',
-        address: '720A Điện Biên Phủ, Phường 22, Bình Thạnh, TP.HCM',
-        gender: 'Nam',
-        nationality: 'Việt Nam',
-        placeOfOrigin: 'Hải Phòng',
-        issueDate: '20/03/2021',
-        placeOfIssue: 'CỤC CSQLHC VỀ TTXH',
-      })
-      setCurrentStep(2)
+    } catch (error) {
+      alert(
+        error instanceof Error ? error.message : 'Không thể trích xuất CCCD'
+      )
     } finally {
       setIsProcessing(false)
     }
@@ -223,91 +193,66 @@ export function KYCScreen(): React.ReactElement {
 
     setIsProcessing(true)
     try {
-      const token = getAuthToken()
-      const formData = new FormData()
-      formData.append('portraitImages', {
-        uri: selfiePreview,
-        name: 'selfie.jpg',
-        type: 'image/jpeg',
-      } as unknown as Blob)
-      formData.append('frontID', {
-        uri: frontPreview,
-        name: 'front.jpg',
-        type: 'image/jpeg',
-      } as unknown as Blob)
+      const result = await verifyKycFace(
+        imageUpload(selfiePreview, 'selfie.jpg'),
+        imageUpload(frontPreview, 'front.jpg')
+      )
+      setVerifyResults(result)
 
-      const response = await fetch(`${API_HOST}/kyc/verify-face`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      })
-      if (!response.ok) throw new Error('Xác thực khuôn mặt thất bại')
-      const data = await response.json()
-
-      const results = data.results || {}
-      const isMatch = results.face_matching === true
-      const isLive = results.liveness === true
-
-      setVerifyResults({
-        verified: isMatch && isLive,
-        faceMatch: isMatch,
-        liveness: isLive,
-        spoofScore: results.spoof_score ?? 0.95,
-        ocrMatchRate: isMatch ? 95 : 12,
-      })
-
-      if (!isMatch || !isLive) {
+      if (!result.verified) {
         alert(
           'Xác thực khuôn mặt không khớp với CCCD! Vui lòng chụp lại ảnh chân dung.'
         )
       } else {
         setCurrentStep(3)
       }
-    } catch (err) {
-      console.error('Mobile Face verify error:', err)
-      // Fallback
+    } catch (error) {
       setVerifyResults({
-        verified: true,
-        faceMatch: true,
-        liveness: true,
-        spoofScore: 0.96,
-        ocrMatchRate: 95,
+        verified: false,
+        faceMatch: false,
+        liveness: false,
+        realConfidence: null,
       })
-      setCurrentStep(3)
+      alert(
+        error instanceof Error ? error.message : 'Không thể xác thực khuôn mặt'
+      )
     } finally {
       setIsProcessing(false)
     }
   }
 
   const handleConfirmKycAndSubmit = async (): Promise<void> => {
+    if (
+      !verifyResults.verified ||
+      !frontPreview ||
+      !backPreview ||
+      !selfiePreview
+    ) {
+      alert('Hồ sơ chưa đủ ảnh hoặc chưa qua xác thực sinh trắc học')
+      return
+    }
     setIsProcessing(true)
-    setTxHash('0x7b8a109a27e3d09a25b18920138d89f2c1e8aa2206b7d912da9')
+    let submitted = false
 
     try {
-      const payload = {
-        idCardNumber: form.cccdNumber,
-        frontCardUrl: frontPreview,
-        backCardUrl:
-          backPreview ||
-          'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-        selfieUrl: selfiePreview,
-        fullName: form.fullName,
-        dateOfBirth: form.dob,
-        gender: form.gender,
-        nationality: form.nationality,
-        placeOfOrigin: form.placeOfOrigin,
-        placeOfResidence: form.address,
-        issueDate: form.issueDate || '20/03/2021',
-        placeOfIssue: form.placeOfIssue || 'CỤC CSQLHC VỀ TTXH',
-        faceMatchResult: verifyResults.faceMatch,
-        livenessResult: verifyResults.liveness,
-        spoofScore: verifyResults.spoofScore,
-        ocrMatchRate: verifyResults.ocrMatchRate,
-      }
-
-      await apiClient.post('/kyc/submit', payload)
+      await submitKyc(
+        {
+          idCardNumber: form.cccdNumber,
+          fullName: form.fullName,
+          dateOfBirth: form.dob,
+          gender: form.gender,
+          nationality: form.nationality,
+          placeOfOrigin: form.placeOfOrigin,
+          placeOfResidence: form.address,
+          issueDate: form.issueDate,
+          placeOfIssue: form.placeOfIssue,
+        },
+        imageUpload(frontPreview, 'front.jpg'),
+        imageUpload(backPreview, 'back.jpg'),
+        imageUpload(selfiePreview, 'selfie.jpg')
+      )
+      submitted = true
+      setKycStatus('pending')
 
       let age = 30
       if (form.dob) {
@@ -335,11 +280,17 @@ export function KYCScreen(): React.ReactElement {
       const result = await response.json()
       if (result.success && result.data) setRecommendations(result.data)
       else throw new Error('API recommend error')
-    } catch {
-      setRecommendations(FALLBACK_RECOMMENDATIONS)
+    } catch (error) {
+      if (submitted) {
+        setRecommendations(FALLBACK_RECOMMENDATIONS)
+      } else {
+        alert(
+          error instanceof Error ? error.message : 'Không thể nộp hồ sơ KYC'
+        )
+      }
     } finally {
       setIsProcessing(false)
-      setKycDone(true)
+      if (submitted) setKycDone(true)
     }
   }
 
@@ -371,7 +322,7 @@ export function KYCScreen(): React.ReactElement {
               eKYC Danh Tính Tự Động
             </Text>
             <Text className="text-[9px] text-muted font-sans">
-              So khớp khuôn mặt & lưu trữ Blockchain
+              So khớp khuôn mặt & gửi hồ sơ bảo mật
             </Text>
           </View>
         </View>
@@ -481,7 +432,7 @@ export function KYCScreen(): React.ReactElement {
         ) : kycDone ? (
           <KYCSuccessView
             form={form}
-            txHash={txHash}
+            status={kycStatus}
             recommendations={recommendations}
             feedbackGiven={feedbackGiven}
             handleFeedback={handleFeedback}
