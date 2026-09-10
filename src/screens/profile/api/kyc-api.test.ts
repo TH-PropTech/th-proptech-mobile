@@ -38,14 +38,27 @@ describe('mobile KYC API', () => {
     expect(body.get('frontID')).not.toBeNull()
   })
 
-  it('blocks card OCR network calls while demo maintenance mode is enabled', async () => {
+  it('runs both card OCR requests with the required multipart fields', async () => {
+    vi.mocked(apiClient.post)
+      .mockResolvedValueOnce({ idNumber: '079123456789' })
+      .mockResolvedValueOnce({ success: true })
     const image = imageUpload('file://photo', 'photo.jpg')
 
-    await expect(extractKycCards(image, image)).rejects.toThrow(
-      'eKYC đang tạm bảo trì'
-    )
+    await expect(extractKycCards(image, image)).resolves.toEqual([
+      { idNumber: '079123456789' },
+      { success: true },
+    ])
 
-    expect(apiClient.post).not.toHaveBeenCalled()
+    expect(apiClient.post).toHaveBeenNthCalledWith(
+      1,
+      '/kyc/ocr-front',
+      expect.any(FormData)
+    )
+    expect(apiClient.post).toHaveBeenNthCalledWith(
+      2,
+      '/kyc/ocr-back',
+      expect.any(FormData)
+    )
   })
 
   it('does not allow client-owned biometric results in submission fields', async () => {
