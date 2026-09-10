@@ -2,6 +2,8 @@ import { apiClient } from '@/shared/api/api-client'
 
 export interface MobileRentalApplicationInput {
   apartmentId: string
+  packageId?: string
+  packageVersion?: number
   occupants: number
   moveInDate: string
   leaseDurationMonths: number

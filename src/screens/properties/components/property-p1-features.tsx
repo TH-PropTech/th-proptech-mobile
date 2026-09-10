@@ -87,6 +87,7 @@ export function PropertyP1Features({
       <RentalApplicationSheet
         visible={showRentalApplication}
         apartmentId={property.id}
+        packages={property.rentalPackages}
         onClose={() => setShowRentalApplication(false)}
       />
     </View>

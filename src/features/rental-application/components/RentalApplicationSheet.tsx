@@ -12,32 +12,41 @@ import {
 } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
 import { createRentalApplicationMobile } from '../api/rental-application-api'
+import type { RentalPackage } from '@/domain/types'
 
 interface RentalApplicationSheetProps {
   visible: boolean
   apartmentId: string
+  packages?: RentalPackage[] | undefined
   onClose: () => void
 }
 
 export function RentalApplicationSheet({
   visible,
   apartmentId,
+  packages = [],
   onClose,
 }: RentalApplicationSheetProps): React.ReactElement {
   const [occupants, setOccupants] = useState(1)
   const [moveInDate, setMoveInDate] = useState('')
   const [leaseDurationMonths, setLeaseDurationMonths] = useState(12)
+  const [selectedPackageId, setSelectedPackageId] = useState('')
   const [occupation, setOccupation] = useState('')
   const [hasPets, setHasPets] = useState(false)
   const [notes, setNotes] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+  const activePackages = packages.filter(item => item.status === 'active')
+  const selectedPackage = activePackages.find(
+    item => item.packageId === selectedPackageId
+  )
   const canSubmit =
     occupation.trim().length > 0 &&
     /^\d{4}-\d{2}-\d{2}$/.test(moveInDate) &&
     occupants >= 1 &&
-    leaseDurationMonths >= 1
+    leaseDurationMonths >= 1 &&
+    (activePackages.length === 0 || selectedPackage !== undefined)
 
   useEffect(() => {
     if (!visible) {
@@ -53,9 +62,16 @@ export function RentalApplicationSheet({
     try {
       await createRentalApplicationMobile({
         apartmentId,
+        ...(selectedPackage
+          ? {
+              packageId: selectedPackage.packageId,
+              packageVersion: selectedPackage.version,
+            }
+          : {}),
         occupants,
         moveInDate,
-        leaseDurationMonths,
+        leaseDurationMonths:
+          selectedPackage?.durationMonths ?? leaseDurationMonths,
         occupation: occupation.trim(),
         hasPets,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
@@ -129,7 +145,15 @@ export function RentalApplicationSheet({
                 min={1}
                 max={60}
                 onChange={setLeaseDurationMonths}
+                hidden={activePackages.length > 0}
               />
+              {activePackages.length > 0 ? (
+                <RentalPackageSelector
+                  packages={activePackages}
+                  selectedPackageId={selectedPackageId}
+                  onSelect={setSelectedPackageId}
+                />
+              ) : null}
               <TextField
                 label="Nghề nghiệp"
                 value={occupation}
@@ -210,13 +234,16 @@ function NumberField({
   min,
   max,
   onChange,
+  hidden = false,
 }: {
   label: string
   value: number
   min: number
   max: number
   onChange: (value: number) => void
+  hidden?: boolean
 }): React.ReactElement {
+  if (hidden) return <View className="hidden" />
   return (
     <View className="gap-1.5">
       <Text className="text-xs font-semibold text-muted">{label}</Text>
@@ -243,4 +270,51 @@ function NumberField({
       </View>
     </View>
   )
+}
+
+function RentalPackageSelector({
+  packages,
+  selectedPackageId,
+  onSelect,
+}: {
+  packages: RentalPackage[]
+  selectedPackageId: string
+  onSelect: (packageId: string) => void
+}): React.ReactElement {
+  return (
+    <View className="gap-2">
+      <Text className="text-xs font-semibold text-muted">
+        Gói thuê đã duyệt
+      </Text>
+      {packages.map(item => {
+        const selected = item.packageId === selectedPackageId
+        return (
+          <Pressable
+            key={`${item.packageId}-${item.version}`}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            onPress={() => onSelect(item.packageId)}
+            className={`rounded-xl border p-3 ${
+              selected
+                ? 'border-primary bg-primary-soft'
+                : 'border-border bg-surface-muted'
+            }`}
+          >
+            <Text className="text-sm font-bold text-fg">
+              {item.durationMonths} tháng · {formatMoney(item.monthlyRent)}{' '}
+              đ/tháng
+            </Text>
+            <Text className="mt-1 text-xs text-muted">
+              Tiền cọc dự kiến {formatMoney(item.resolvedDepositAmount)} đ ·
+              phiên bản {item.version}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+function formatMoney(value: number): string {
+  return new Intl.NumberFormat('vi-VN').format(value)
 }

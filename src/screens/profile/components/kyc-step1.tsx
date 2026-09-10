@@ -89,11 +89,11 @@ export function KycStep1({
       </View>
 
       <Button
-        disabled={!frontPreview}
+        disabled={!frontPreview || !backPreview}
         onPress={handleExtractOcr}
         className={cn(
           'w-full py-3 rounded-xl',
-          frontPreview ? 'bg-[#9F3F2A]' : 'bg-slate-300'
+          frontPreview && backPreview ? 'bg-[#9F3F2A]' : 'bg-slate-300'
         )}
       >
         Tiếp tục trích xuất OCR

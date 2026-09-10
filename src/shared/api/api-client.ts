@@ -109,6 +109,40 @@ export class ApiClient {
     return this.request<TData>(path, { method: 'PATCH', body })
   }
 
+  async put<TData>(path: string, body: unknown): Promise<TData> {
+    return this.request<TData>(path, { method: 'PUT', body })
+  }
+
+  async getBlob(path: string): Promise<Blob> {
+    const token = getAuthToken()
+    const normalizedBase = this.baseUrl.endsWith('/')
+      ? this.baseUrl
+      : `${this.baseUrl}/`
+    const normalizedPath = path.startsWith('/') ? path.slice(1) : path
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 15000)
+    try {
+      const response = await fetch(`${normalizedBase}${normalizedPath}`, {
+        headers: {
+          Accept:
+            'application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        signal: controller.signal,
+      })
+      if (!response.ok) {
+        throw new ApiClientError(
+          'Không tải được tài liệu bảo vệ',
+          response.status,
+          null
+        )
+      }
+      return response.blob()
+    } finally {
+      clearTimeout(timeoutId)
+    }
+  }
+
   async delete<TData>(
     path: string,
     options: RequestOptions = {}

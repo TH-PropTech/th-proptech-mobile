@@ -14,6 +14,20 @@ export type AmenityKey =
   | 'pets'
   | 'park'
 
+export type RentalPackageDuration = 1 | 3 | 6 | 12
+
+export interface RentalPackage {
+  packageId: string
+  version: number
+  durationMonths: RentalPackageDuration
+  monthlyRent: number
+  depositPolicy:
+    | { type: 'MONTHS_OF_RENT'; months: number }
+    | { type: 'FIXED_AMOUNT'; amount: number }
+  resolvedDepositAmount: number
+  status: 'active' | 'inactive'
+}
+
 export interface PropertySummary {
   id: string
   title: string
@@ -60,6 +74,9 @@ export interface PropertyDetail extends PropertySummary {
     avatar: string
     kycStatus: string
   } | null
+  pricingMode?: 'packages' | 'legacy'
+  pricingRevision?: number
+  rentalPackages?: RentalPackage[]
 }
 
 export interface PropertyFilters {
