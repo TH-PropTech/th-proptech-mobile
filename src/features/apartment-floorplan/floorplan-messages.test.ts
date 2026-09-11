@@ -24,10 +24,15 @@ describe('mobile apartment floorplan messages', () => {
 
   it('rejects unknown or malformed native messages', () => {
     expect(
-      parseMobileFloorplanMessage(JSON.stringify({ version: 1, type: 'FLOORPLAN_READY' }))
+      parseMobileFloorplanMessage(
+        JSON.stringify({ version: 1, type: 'FLOORPLAN_READY' })
+      )
     ).toEqual({ version: 1, type: 'FLOORPLAN_READY' })
     expect(
-      parseMobileFloorplanMessage({ version: 1, type: 'FLOORPLAN_ROOM_SELECTED' })
+      parseMobileFloorplanMessage({
+        version: 1,
+        type: 'FLOORPLAN_ROOM_SELECTED',
+      })
     ).toBeNull()
     expect(
       parseMobileFloorplanMessage({ version: 1, type: 'EXECUTE_SCRIPT' })

@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, AppState, Pressable, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  Text,
+  View,
+} from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
@@ -128,7 +134,9 @@ export function ApartmentFloorplanScreen({
             onPress={() => router.back()}
             className="rounded-xl bg-primary px-4 py-3"
           >
-            <Text className="text-xs font-bold text-white">Quay lại căn hộ</Text>
+            <Text className="text-xs font-bold text-white">
+              Quay lại căn hộ
+            </Text>
           </Pressable>
         </View>
       </Screen>
@@ -140,7 +148,9 @@ export function ApartmentFloorplanScreen({
       <Screen scroll={false} padded>
         <View className="flex-1 items-center justify-center gap-3">
           <ActivityIndicator size="large" color={themeColors.primary} />
-          <Text className="text-sm font-semibold text-muted">Đang tải thông tin căn hộ...</Text>
+          <Text className="text-sm font-semibold text-muted">
+            Đang tải thông tin căn hộ...
+          </Text>
         </View>
       </Screen>
     )
@@ -183,7 +193,9 @@ export function ApartmentFloorplanScreen({
           renderLoading={() => (
             <View className="absolute inset-0 items-center justify-center bg-black">
               <ActivityIndicator size="large" color={themeColors.primary} />
-              <Text className="mt-3 text-xs text-white/60">Đang chuẩn bị sơ đồ 3D...</Text>
+              <Text className="mt-3 text-xs text-white/60">
+                Đang chuẩn bị sơ đồ 3D...
+              </Text>
             </View>
           )}
         />

@@ -9,6 +9,8 @@ describe('mobile apartment floorplan bundle', () => {
   })
 
   it('does not widen the embedded viewer navigation allowlist', () => {
-    expect(APARTMENT_FLOORPLAN_HTML).not.toContain("window.parent.postMessage(message, '*')")
+    expect(APARTMENT_FLOORPLAN_HTML).not.toContain(
+      "window.parent.postMessage(message, '*')"
+    )
   })
 })

@@ -362,7 +362,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface-muted p-4 active:bg-border/40"
           >
             <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10">
-              <Ionicons name="cube-outline" size={20} color={themeColors.primary} />
+              <Ionicons
+                name="cube-outline"
+                size={20}
+                color={themeColors.primary}
+              />
             </View>
             <View className="flex-1 gap-1">
               <Text className="font-display text-sm font-bold text-fg">
@@ -372,7 +376,11 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 Bố cục mô phỏng từ tin đăng, có thể khác hiện trạng thực tế.
               </Text>
             </View>
-            <Ionicons name="chevron-forward" size={18} color={themeColors.muted} />
+            <Ionicons
+              name="chevron-forward"
+              size={18}
+              color={themeColors.muted}
+            />
           </Pressable>
 
           {/* Description */}
