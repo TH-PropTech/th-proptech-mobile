@@ -1,0 +1,212 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  ActivityIndicator,
+  AppState,
+  Pressable,
+  Text,
+  View,
+} from 'react-native'
+import { router } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
+import { WebView, type WebViewMessageEvent } from 'react-native-webview'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { mobileRepository } from '@/data/repository'
+import type { PropertyDetail } from '@/domain/types'
+import { Screen } from '@/shared/ui/screen'
+import { themeColors } from '@/shared/config/theme'
+import { APARTMENT_FLOORPLAN_HTML } from './html-assets/apartment-floorplan-html'
+import {
+  createMobileFloorplanInit,
+  parseMobileFloorplanMessage,
+} from '@/features/apartment-floorplan/floorplan-messages'
+import { toMobileFloorplanConfig } from '@/features/apartment-floorplan/floorplan-config'
+
+interface ApartmentFloorplanScreenProps {
+  id: string
+}
+
+type ViewerStatus = 'loading' | 'ready' | 'error'
+
+export function ApartmentFloorplanScreen({
+  id,
+}: ApartmentFloorplanScreenProps): React.ReactElement {
+  const insets = useSafeAreaInsets()
+  const webViewRef = useRef<WebView>(null)
+  const appStateRef = useRef(AppState.currentState)
+  const [property, setProperty] = useState<PropertyDetail>()
+  const [status, setStatus] = useState<ViewerStatus>('loading')
+  const [errorCode, setErrorCode] = useState<string>()
+
+  useEffect(() => {
+    let active = true
+    if (!id) {
+      setStatus('error')
+      setErrorCode('MISSING_PROPERTY_ID')
+      return () => {
+        active = false
+      }
+    }
+    void mobileRepository
+      .getProperty(id)
+      .then(result => {
+        if (!active) return
+        if (!result) {
+          setStatus('error')
+          setErrorCode('PROPERTY_NOT_FOUND')
+          return
+        }
+        if (!toMobileFloorplanConfig(result)) {
+          setStatus('error')
+          setErrorCode('INVALID_PROPERTY_DATA')
+          return
+        }
+        setProperty(result)
+      })
+      .catch(() => {
+        if (!active) return
+        setStatus('error')
+        setErrorCode('PROPERTY_LOAD_FAILED')
+      })
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  const postToViewer = useCallback((message: unknown): void => {
+    webViewRef.current?.postMessage(JSON.stringify(message))
+  }, [])
+
+  const handleViewerMessage = (event: WebViewMessageEvent): void => {
+    const message = parseMobileFloorplanMessage(event.nativeEvent.data)
+    if (!message) {
+      setStatus('error')
+      setErrorCode('INVALID_VIEWER_MESSAGE')
+      return
+    }
+    if (message.type === 'FLOORPLAN_READY') {
+      const config = property ? toMobileFloorplanConfig(property) : null
+      if (!config) {
+        setStatus('error')
+        setErrorCode('INVALID_PROPERTY_DATA')
+        return
+      }
+      postToViewer(createMobileFloorplanInit(config))
+      if (appStateRef.current !== 'active') {
+        postToViewer({ version: 1, type: 'FLOORPLAN_PAUSE' })
+      }
+      setStatus('ready')
+      return
+    }
+    if (message.type === 'FLOORPLAN_ERROR') {
+      setStatus('error')
+      setErrorCode(message.payload.code)
+    }
+  }
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      appStateRef.current = nextState
+      postToViewer({
+        version: 1,
+        type: nextState === 'active' ? 'FLOORPLAN_RESUME' : 'FLOORPLAN_PAUSE',
+      })
+    })
+    return () => subscription.remove()
+  }, [postToViewer])
+
+  const handleViewerError = (): void => {
+    setStatus('error')
+    setErrorCode('WEBVIEW_LOAD_FAILED')
+  }
+
+  if (status === 'error') {
+    return (
+      <Screen scroll={false} padded>
+        <View className="flex-1 items-center justify-center gap-3">
+          <Text className="text-center text-base font-bold text-fg">
+            Không thể tải sơ đồ 3D minh hoạ.
+          </Text>
+          <Text className="text-center text-xs text-muted">
+            Mã lỗi: {errorCode ?? 'UNKNOWN'}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.back()}
+            className="rounded-xl bg-primary px-4 py-3"
+          >
+            <Text className="text-xs font-bold text-white">
+              Quay lại căn hộ
+            </Text>
+          </Pressable>
+        </View>
+      </Screen>
+    )
+  }
+
+  if (!property) {
+    return (
+      <Screen scroll={false} padded>
+        <View className="flex-1 items-center justify-center gap-3">
+          <ActivityIndicator size="large" color={themeColors.primary} />
+          <Text className="text-sm font-semibold text-muted">
+            Đang tải thông tin căn hộ...
+          </Text>
+        </View>
+      </Screen>
+    )
+  }
+
+  return (
+    <Screen scroll={false} padded={false}>
+      <View
+        style={{ paddingTop: Math.max(insets.top + 8, 20) }}
+        className="absolute left-5 right-5 z-20 flex-row items-center gap-3"
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Quay lại chi tiết căn hộ"
+          onPress={() => router.back()}
+          className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+        >
+          <Ionicons name="arrow-back" size={20} color={themeColors.onPrimary} />
+        </Pressable>
+        <View className="flex-1 rounded-full border border-white/10 bg-black/45 px-4 py-2">
+          <Text numberOfLines={1} className="text-xs font-bold text-white">
+            Sơ đồ 3D minh hoạ
+          </Text>
+        </View>
+      </View>
+      <View className="flex-1 bg-black">
+        <WebView
+          ref={webViewRef}
+          source={{ html: APARTMENT_FLOORPLAN_HTML }}
+          originWhitelist={['about:blank']}
+          onMessage={handleViewerMessage}
+          onError={handleViewerError}
+          accessibilityLabel="Sơ đồ 3D minh hoạ căn hộ"
+          javaScriptEnabled
+          domStorageEnabled={false}
+          allowsLinkPreview={false}
+          scrollEnabled={false}
+          bounces={false}
+          startInLoadingState
+          renderLoading={() => (
+            <View className="absolute inset-0 items-center justify-center bg-black">
+              <ActivityIndicator size="large" color={themeColors.primary} />
+              <Text className="mt-3 text-xs text-white/60">
+                Đang chuẩn bị sơ đồ 3D...
+              </Text>
+            </View>
+          )}
+        />
+      </View>
+      {status === 'loading' ? (
+        <View className="absolute bottom-8 left-5 right-5 rounded-xl bg-black/70 p-3">
+          <Text className="text-center text-[11px] text-white/80">
+            Bố cục chỉ mang tính minh hoạ và có thể khác hiện trạng thực tế.
+          </Text>
+        </View>
+      ) : null}
+    </Screen>
+  )
+}
