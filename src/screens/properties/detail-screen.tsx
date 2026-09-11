@@ -351,6 +351,30 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             </View>
           </Pressable>
 
+          <Pressable
+            accessibilityRole="button"
+            onPress={() =>
+              router.push({
+                pathname: '/properties/apartment-floorplan',
+                params: { id: property.id },
+              })
+            }
+            className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface-muted p-4 active:bg-border/40"
+          >
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+              <Ionicons name="cube-outline" size={20} color={themeColors.primary} />
+            </View>
+            <View className="flex-1 gap-1">
+              <Text className="font-display text-sm font-bold text-fg">
+                Xem sơ đồ 3D minh hoạ
+              </Text>
+              <Text className="font-body text-xs leading-4 text-muted">
+                Bố cục mô phỏng từ tin đăng, có thể khác hiện trạng thực tế.
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={themeColors.muted} />
+          </Pressable>
+
           {/* Description */}
           <View className="gap-2.5">
             <Text className="font-display font-bold text-base text-fg">
