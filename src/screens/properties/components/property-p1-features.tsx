@@ -68,7 +68,7 @@ export function PropertyP1Features({
           {viewerRoles.includes('tenant') ? (
             <FeatureButton
               icon="document-attach-outline"
-              label="Đăng ký thuê căn hộ"
+              label="Đặt thuê căn hộ"
               primary
               onPress={() => setShowRentalApplication(true)}
             />
@@ -87,7 +87,6 @@ export function PropertyP1Features({
       <RentalApplicationSheet
         visible={showRentalApplication}
         apartmentId={property.id}
-        packages={property.rentalPackages}
         onClose={() => setShowRentalApplication(false)}
       />
     </View>

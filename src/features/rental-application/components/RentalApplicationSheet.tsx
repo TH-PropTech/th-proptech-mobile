@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Modal,
@@ -11,77 +11,107 @@ import {
   View,
 } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
-import { createRentalApplicationMobile } from '../api/rental-application-api'
-import type { RentalPackage } from '@/domain/types'
+import {
+  createRentalApplicationMobile,
+  getRentalApplicationContextMobile,
+  type MobileRentalApplicationContext,
+} from '../api/rental-application-api'
 
 interface RentalApplicationSheetProps {
   visible: boolean
   apartmentId: string
-  packages?: RentalPackage[] | undefined
   onClose: () => void
 }
+
+type Step = 1 | 2 | 3
 
 export function RentalApplicationSheet({
   visible,
   apartmentId,
-  packages = [],
   onClose,
 }: RentalApplicationSheetProps): React.ReactElement {
+  const [context, setContext] = useState<MobileRentalApplicationContext | null>(
+    null
+  )
+  const [step, setStep] = useState<Step>(1)
   const [occupants, setOccupants] = useState(1)
   const [moveInDate, setMoveInDate] = useState('')
-  const [leaseDurationMonths, setLeaseDurationMonths] = useState(12)
-  const [selectedPackageId, setSelectedPackageId] = useState('')
   const [occupation, setOccupation] = useState('')
   const [hasPets, setHasPets] = useState(false)
   const [notes, setNotes] = useState('')
+  const [selectedPackageId, setSelectedPackageId] = useState('')
+  const [acknowledged, setAcknowledged] = useState<string[]>([])
+  const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
-  const activePackages = packages.filter(item => item.status === 'active')
-  const selectedPackage = activePackages.find(
-    item => item.packageId === selectedPackageId
-  )
-  const canSubmit =
-    occupation.trim().length > 0 &&
-    /^\d{4}-\d{2}-\d{2}$/.test(moveInDate) &&
-    occupants >= 1 &&
-    leaseDurationMonths >= 1 &&
-    (activePackages.length === 0 || selectedPackage !== undefined)
 
   useEffect(() => {
     if (!visible) {
       setSubmitted(false)
       setError(null)
+      return
     }
-  }, [visible])
+    setLoading(true)
+    setStep(1)
+    void getRentalApplicationContextMobile(apartmentId)
+      .then(result => {
+        setContext(result)
+        const first = result.packages.find(item => item.status === 'active')
+        setSelectedPackageId(first?.packageId ?? '')
+      })
+      .catch(loadError =>
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Không thể tải điều kiện thuê'
+        )
+      )
+      .finally(() => setLoading(false))
+  }, [apartmentId, visible])
+
+  const activePackages = useMemo(
+    () => context?.packages.filter(item => item.status === 'active') ?? [],
+    [context]
+  )
+  const selectedPackage = activePackages.find(
+    item => item.packageId === selectedPackageId
+  )
+  const requiredIds =
+    context?.disclosure.items
+      .filter(item => item.required)
+      .map(item => item.id) ?? []
+  const allAcknowledged = requiredIds.every(id => acknowledged.includes(id))
+  const canContinue = Boolean(
+    context?.eligible &&
+    selectedPackage &&
+    occupation.trim() &&
+    /^\d{4}-\d{2}-\d{2}$/.test(moveInDate)
+  )
 
   const submit = async (): Promise<void> => {
-    if (!canSubmit) return
+    if (!context || !selectedPackage || !canContinue || !allAcknowledged) return
     setSaving(true)
     setError(null)
     try {
       await createRentalApplicationMobile({
         apartmentId,
-        ...(selectedPackage
-          ? {
-              packageId: selectedPackage.packageId,
-              packageVersion: selectedPackage.version,
-            }
-          : {}),
+        packageId: selectedPackage.packageId,
+        packageVersion: selectedPackage.version,
         occupants,
         moveInDate,
-        leaseDurationMonths:
-          selectedPackage?.durationMonths ?? leaseDurationMonths,
         occupation: occupation.trim(),
         hasPets,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
+        disclosureVersion: context.disclosure.version,
+        acknowledgedDisclosureIds: acknowledged,
       })
       setSubmitted(true)
     } catch (submitError) {
       setError(
         submitError instanceof Error
           ? submitError.message
-          : 'Không thể gửi đơn thuê'
+          : 'Không thể gửi yêu cầu thuê'
       )
     } finally {
       setSaving(false)
@@ -99,17 +129,32 @@ export function RentalApplicationSheet({
         <View className="max-h-[90%] rounded-t-3xl bg-surface p-5">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="font-display text-lg font-bold text-fg">
-              Đăng ký thuê căn hộ
+              Đặt thuê căn hộ
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Đóng đơn đăng ký thuê"
+              accessibilityLabel="Đóng đặt thuê"
               onPress={onClose}
               className="h-11 w-11 items-center justify-center rounded-full bg-surface-muted"
             >
               <Ionicons name="close" size={22} color={themeColors.fg} />
             </Pressable>
           </View>
+          {loading ? <ActivityIndicator color={themeColors.primary} /> : null}
+          {error && !context ? (
+            <Text className="text-sm text-danger">{error}</Text>
+          ) : null}
+          {!loading &&
+          context &&
+          (!context.enabled ||
+            !context.eligible ||
+            activePackages.length === 0) ? (
+            <Text className="text-sm text-muted">
+              {!context.enabled
+                ? 'Luồng đặt thuê đang tạm bảo trì.'
+                : 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'}
+            </Text>
+          ) : null}
           {submitted ? (
             <View className="items-center gap-3 py-8">
               <Ionicons
@@ -118,82 +163,170 @@ export function RentalApplicationSheet({
                 color={themeColors.success}
               />
               <Text className="text-center text-base font-bold text-fg">
-                Đã gửi đơn cho chủ nhà
+                Đã gửi yêu cầu thuê
               </Text>
               <Text className="text-center text-sm text-muted">
-                Trạng thái ban đầu là đang chờ xử lý.
+                Chủ nhà sẽ xem xét trước khi tạo bản nháp hợp đồng.
               </Text>
             </View>
-          ) : (
+          ) : null}
+          {!loading &&
+          context?.eligible &&
+          activePackages.length > 0 &&
+          !submitted ? (
             <ScrollView contentContainerClassName="gap-4">
-              <NumberField
-                label="Số người ở"
-                value={occupants}
-                min={1}
-                max={20}
-                onChange={setOccupants}
-              />
-              <TextField
-                label="Ngày dự kiến chuyển vào"
-                value={moveInDate}
-                placeholder="YYYY-MM-DD"
-                onChange={setMoveInDate}
-              />
-              <NumberField
-                label="Thời hạn thuê (tháng)"
-                value={leaseDurationMonths}
-                min={1}
-                max={60}
-                onChange={setLeaseDurationMonths}
-                hidden={activePackages.length > 0}
-              />
-              {activePackages.length > 0 ? (
-                <RentalPackageSelector
-                  packages={activePackages}
-                  selectedPackageId={selectedPackageId}
-                  onSelect={setSelectedPackageId}
-                />
+              <Text className="text-xs font-semibold text-muted">
+                Bước {step}/3
+              </Text>
+              {step === 1 ? (
+                <>
+                  <NumberField
+                    label="Số người ở"
+                    value={occupants}
+                    min={1}
+                    max={20}
+                    onChange={setOccupants}
+                  />
+                  <TextField
+                    label="Ngày dự kiến chuyển vào"
+                    value={moveInDate}
+                    placeholder="YYYY-MM-DD"
+                    onChange={setMoveInDate}
+                  />
+                  <TextField
+                    label="Nghề nghiệp"
+                    value={occupation}
+                    placeholder="Nhập nghề nghiệp"
+                    onChange={setOccupation}
+                  />
+                  <View className="flex-row items-center justify-between rounded-xl border border-border p-3">
+                    <Text className="text-sm text-fg">Có vật nuôi</Text>
+                    <Switch
+                      value={hasPets}
+                      onValueChange={setHasPets}
+                      trackColor={{ true: themeColors.primary }}
+                    />
+                  </View>
+                  <TextField
+                    label="Ghi chú (không bắt buộc)"
+                    value={notes}
+                    placeholder="Thông tin cần trao đổi thêm"
+                    multiline
+                    onChange={setNotes}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={!canContinue}
+                    onPress={() => setStep(2)}
+                    className="min-h-12 items-center justify-center rounded-xl bg-primary px-4 disabled:opacity-50"
+                  >
+                    <Text className="font-bold text-on-primary">
+                      Tiếp tục chọn gói
+                    </Text>
+                  </Pressable>
+                </>
               ) : null}
-              <TextField
-                label="Nghề nghiệp"
-                value={occupation}
-                placeholder="Nhập nghề nghiệp"
-                onChange={setOccupation}
-              />
-              <View className="flex-row items-center justify-between rounded-xl border border-border p-3">
-                <Text className="text-sm text-fg">Có vật nuôi</Text>
-                <Switch
-                  value={hasPets}
-                  onValueChange={setHasPets}
-                  trackColor={{ true: themeColors.primary }}
-                />
-              </View>
-              <TextField
-                label="Ghi chú (không bắt buộc)"
-                value={notes}
-                placeholder="Thông tin cần trao đổi thêm"
-                multiline
-                onChange={setNotes}
-              />
-              {error ? (
-                <Text className="text-sm text-danger">{error}</Text>
+              {step === 2 ? (
+                <>
+                  <RentalPackageSelector
+                    packages={activePackages}
+                    selectedPackageId={selectedPackageId}
+                    onSelect={setSelectedPackageId}
+                  />
+                  <View className="flex-row gap-2">
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setStep(1)}
+                      className="min-h-12 flex-1 items-center justify-center rounded-xl border border-border"
+                    >
+                      <Text className="font-bold text-fg">Quay lại</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={!selectedPackage}
+                      onPress={() => setStep(3)}
+                      className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary disabled:opacity-50"
+                    >
+                      <Text className="font-bold text-on-primary">
+                        Xem điều khoản
+                      </Text>
+                    </Pressable>
+                  </View>
+                </>
               ) : null}
-              <Pressable
-                accessibilityRole="button"
-                disabled={!canSubmit || saving}
-                onPress={() => void submit()}
-                className="min-h-12 items-center justify-center rounded-xl bg-primary px-4 disabled:opacity-50"
-              >
-                {saving ? (
-                  <ActivityIndicator color={themeColors.onPrimary} />
-                ) : (
-                  <Text className="font-bold text-on-primary">
-                    Gửi đơn đăng ký
-                  </Text>
-                )}
-              </Pressable>
+              {step === 3 ? (
+                <>
+                  <View className="rounded-xl border border-border bg-surface-muted p-3">
+                    <Text className="text-sm font-bold text-fg">
+                      {selectedPackage?.durationMonths} tháng ·{' '}
+                      {formatMoney(selectedPackage?.monthlyRent ?? 0)} đ/tháng
+                    </Text>
+                    <Text className="mt-1 text-xs text-muted">
+                      Cọc dự kiến{' '}
+                      {formatMoney(selectedPackage?.resolvedDepositAmount ?? 0)}{' '}
+                      đ
+                    </Text>
+                  </View>
+                  {context.disclosure.items.map(item => (
+                    <Pressable
+                      key={item.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{
+                        checked: acknowledged.includes(item.id),
+                      }}
+                      onPress={() =>
+                        setAcknowledged(current =>
+                          current.includes(item.id)
+                            ? current.filter(id => id !== item.id)
+                            : [...current, item.id]
+                        )
+                      }
+                      className="flex-row gap-2"
+                    >
+                      <Ionicons
+                        name={
+                          acknowledged.includes(item.id)
+                            ? 'checkbox'
+                            : 'square-outline'
+                        }
+                        size={22}
+                        color={themeColors.primary}
+                      />
+                      <Text className="flex-1 text-sm text-fg">
+                        {item.title}: {item.body}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {error ? (
+                    <Text className="text-sm text-danger">{error}</Text>
+                  ) : null}
+                  <View className="flex-row gap-2">
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => setStep(2)}
+                      className="min-h-12 flex-1 items-center justify-center rounded-xl border border-border"
+                    >
+                      <Text className="font-bold text-fg">Quay lại</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={!allAcknowledged || saving}
+                      onPress={() => void submit()}
+                      className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary disabled:opacity-50"
+                    >
+                      {saving ? (
+                        <ActivityIndicator color={themeColors.onPrimary} />
+                      ) : (
+                        <Text className="font-bold text-on-primary">
+                          Gửi yêu cầu thuê
+                        </Text>
+                      )}
+                    </Pressable>
+                  </View>
+                </>
+              ) : null}
             </ScrollView>
-          )}
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -234,16 +367,13 @@ function NumberField({
   min,
   max,
   onChange,
-  hidden = false,
 }: {
   label: string
   value: number
   min: number
   max: number
   onChange: (value: number) => void
-  hidden?: boolean
 }): React.ReactElement {
-  if (hidden) return <View className="hidden" />
   return (
     <View className="gap-1.5">
       <Text className="text-xs font-semibold text-muted">{label}</Text>
@@ -277,14 +407,14 @@ function RentalPackageSelector({
   selectedPackageId,
   onSelect,
 }: {
-  packages: RentalPackage[]
+  packages: MobileRentalApplicationContext['packages']
   selectedPackageId: string
   onSelect: (packageId: string) => void
 }): React.ReactElement {
   return (
     <View className="gap-2">
       <Text className="text-xs font-semibold text-muted">
-        Gói thuê đã duyệt
+        Gói thuê đã công bố
       </Text>
       {packages.map(item => {
         const selected = item.packageId === selectedPackageId
@@ -294,11 +424,7 @@ function RentalPackageSelector({
             accessibilityRole="radio"
             accessibilityState={{ selected }}
             onPress={() => onSelect(item.packageId)}
-            className={`rounded-xl border p-3 ${
-              selected
-                ? 'border-primary bg-primary-soft'
-                : 'border-border bg-surface-muted'
-            }`}
+            className={`rounded-xl border p-3 ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface-muted'}`}
           >
             <Text className="text-sm font-bold text-fg">
               {item.durationMonths} tháng · {formatMoney(item.monthlyRent)}{' '}
