@@ -98,8 +98,9 @@ export function RentalApplicationsPanel({
             </Text>
           </View>
           <Text className="text-xs text-muted">
-            {item.occupants} người · {item.leaseDurationMonths} tháng · Chuyển
-            vào {new Date(item.moveInDate).toLocaleDateString('vi-VN')}
+            {item.occupants} người ·{' '}
+            {item.packageSnapshot?.durationMonths ?? '—'} tháng · Chuyển vào{' '}
+            {new Date(item.moveInDate).toLocaleDateString('vi-VN')}
           </Text>
           {mode === 'landlord' && item.status === 'pending' ? (
             <>
