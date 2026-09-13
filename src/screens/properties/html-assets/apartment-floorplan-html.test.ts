@@ -13,4 +13,12 @@ describe('mobile apartment floorplan bundle', () => {
       "window.parent.postMessage(message, '*')"
     )
   })
+
+  it('inlines every renderer script including walk mode', () => {
+    expect(APARTMENT_FLOORPLAN_HTML).not.toMatch(/<script src="\.\//)
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('window.FloorplanGeometry')
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('window.FloorplanWalkNavigation')
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('window.FloorplanWalk =')
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('id="walk-button"')
+  })
 })
