@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   FlatList,
   Text,
@@ -36,7 +36,7 @@ export function MyListingsScreen(): React.ReactElement {
   const [filter, setFilter] = useState<FilterType>('all')
   const [renewingId, setRenewingId] = useState<string | undefined>(undefined)
 
-  const fetchListings = useCallback(async (): Promise<void> => {
+  const fetchListings = async (): Promise<void> => {
     try {
       const data = await mobileRepository.getMyListings()
       setListings(data)
@@ -46,11 +46,11 @@ export function MyListingsScreen(): React.ReactElement {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [showToast])
+  }
 
   useEffect(() => {
-    void fetchListings()
-  }, [fetchListings])
+    fetchListings()
+  }, [])
 
   const handleRefresh = (): void => {
     setRefreshing(true)

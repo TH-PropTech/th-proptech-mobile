@@ -87,7 +87,7 @@ export function AssistantScreen(): React.ReactElement {
     wsRef.current = ws
 
     ws.onopen = () => {
-      // WebSocket connected
+      console.log('[AssistantScreen] WebSocket connected')
     }
 
     ws.onmessage = event => {
@@ -156,7 +156,7 @@ export function AssistantScreen(): React.ReactElement {
     }
 
     ws.onclose = () => {
-      // WebSocket closed
+      console.log('[AssistantScreen] WebSocket closed')
     }
 
     return () => {
