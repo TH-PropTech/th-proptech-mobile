@@ -24,7 +24,6 @@ export function HandbookDetailModal({
   >(null)
 
   const isSpeakingRef = useRef(false)
-  const speakParagraphRef = useRef<(index: number) => void>(() => {})
   const [speechRate, setSpeechRate] = useState<'slow' | 'medium' | 'fast'>(
     'medium'
   )
@@ -254,9 +253,9 @@ export function HandbookDetailModal({
   useEffect(() => {
     if (isSpeakingRef.current && activeParagraphIndex !== null) {
       Speech.stop()
-      speakParagraphRef.current(activeParagraphIndex)
+      speakParagraph(activeParagraphIndex)
     }
-  }, [speechRate, activeParagraphIndex])
+  }, [speechRate])
 
   // Stop TTS when component unmounts
   useEffect(() => {
@@ -332,7 +331,6 @@ export function HandbookDetailModal({
       },
     })
   }
-  speakParagraphRef.current = speakParagraph
 
   // Active Native Text-To-Speech Playback using the system's default Vietnamese voice
   const handleToggleAudio = (): void => {

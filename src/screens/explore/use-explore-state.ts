@@ -192,6 +192,7 @@ export function useExploreState(): UseExploreStateResult {
         }
       })
       .catch(err => {
+        // eslint-disable-next-line no-console
         console.warn('Failed to fetch buildings on mobile:', err)
       })
       .finally(() => {

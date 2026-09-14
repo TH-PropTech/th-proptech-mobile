@@ -43,6 +43,7 @@ export function VrTourScreen(): React.ReactElement {
         }
       }
     } catch (e) {
+      // eslint-disable-next-line no-console
       console.warn('Failed to parse images360 from params, using defaults', e)
     }
     return DEFAULT_360_IMAGES

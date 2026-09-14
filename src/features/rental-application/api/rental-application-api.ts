@@ -11,10 +11,6 @@ export interface MobileRentalApplicationInput {
   notes?: string
   disclosureVersion: string
   acknowledgedDisclosureIds: string[]
-  acceptedTermsVersion?: number
-  acceptedTermsHash?: string
-  flowProfileVersion?: number
-  flowProfileHash?: string
 }
 
 export interface MobileRentalApplicationContext {
@@ -30,7 +26,7 @@ export interface MobileRentalApplicationContext {
     landlordDisplayName: string | null
   }
   pricingRevision: number
-  packages: {
+  packages: Array<{
     packageId: string
     version: number
     durationMonths: 1 | 3 | 6 | 12
@@ -41,26 +37,12 @@ export interface MobileRentalApplicationContext {
     resolvedDepositAmount: number
     status: 'active' | 'inactive'
     currency: 'VND'
-  }[]
+  }>
   disclosure: {
     version: string
     hash: string
-    items: { id: string; title: string; body: string; required: boolean }[]
+    items: Array<{ id: string; title: string; body: string; required: boolean }>
   }
-  terms?: {
-    key: string
-    version: number
-    hash: string
-    url: string
-  } | null
-  flowProfile?: {
-    profileId: string
-    name: string
-    version: number
-    hash: string
-    precedence: string
-    steps: unknown
-  } | null
 }
 
 export interface MobileRentalApplication {
@@ -122,23 +104,5 @@ export async function respondRentalApplicationMobile(
   return apiClient.patch<MobileRentalApplication>(
     `/rental-applications/${id}/respond`,
     { status, reasonCode }
-  )
-}
-
-export function isRentalTermsStaleError(error: unknown): boolean {
-  if (!error || typeof error !== 'object') return false
-  const err = error as {
-    code?: string
-    message?: string
-    status?: number
-    response?: { status?: number; data?: { code?: string; message?: string } }
-  }
-  return (
-    err.code === 'TERMS_STALE' ||
-    err.status === 409 ||
-    err.response?.status === 409 ||
-    err.response?.data?.code === 'TERMS_STALE' ||
-    Boolean(err.message?.includes('TERMS_STALE')) ||
-    Boolean(err.response?.data?.message?.includes('TERMS_STALE'))
   )
 }

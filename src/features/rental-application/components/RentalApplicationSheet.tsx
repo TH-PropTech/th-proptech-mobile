@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  Linking,
   Modal,
   Pressable,
   ScrollView,
@@ -15,7 +14,6 @@ import { themeColors } from '@/shared/config/theme'
 import {
   createRentalApplicationMobile,
   getRentalApplicationContextMobile,
-  isRentalTermsStaleError,
   type MobileRentalApplicationContext,
 } from '../api/rental-application-api'
 
@@ -43,7 +41,6 @@ export function RentalApplicationSheet({
   const [notes, setNotes] = useState('')
   const [selectedPackageId, setSelectedPackageId] = useState('')
   const [acknowledged, setAcknowledged] = useState<string[]>([])
-  const [termsAccepted, setTermsAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -53,12 +50,10 @@ export function RentalApplicationSheet({
     if (!visible) {
       setSubmitted(false)
       setError(null)
-      setTermsAccepted(false)
       return
     }
     setLoading(true)
     setStep(1)
-    setTermsAccepted(false)
     void getRentalApplicationContextMobile(apartmentId)
       .then(result => {
         setContext(result)
@@ -87,7 +82,6 @@ export function RentalApplicationSheet({
       .filter(item => item.required)
       .map(item => item.id) ?? []
   const allAcknowledged = requiredIds.every(id => acknowledged.includes(id))
-  const isTermsSatisfied = !context?.terms || termsAccepted
   const canContinue = Boolean(
     context?.eligible &&
     selectedPackage &&
@@ -96,14 +90,7 @@ export function RentalApplicationSheet({
   )
 
   const submit = async (): Promise<void> => {
-    if (
-      !context ||
-      !selectedPackage ||
-      !canContinue ||
-      !allAcknowledged ||
-      !isTermsSatisfied
-    )
-      return
+    if (!context || !selectedPackage || !canContinue || !allAcknowledged) return
     setSaving(true)
     setError(null)
     try {
@@ -118,30 +105,14 @@ export function RentalApplicationSheet({
         ...(notes.trim() ? { notes: notes.trim() } : {}),
         disclosureVersion: context.disclosure.version,
         acknowledgedDisclosureIds: acknowledged,
-        ...(context.terms
-          ? {
-              acceptedTermsVersion: context.terms.version,
-              acceptedTermsHash: context.terms.hash,
-            }
-          : {}),
       })
       setSubmitted(true)
     } catch (submitError) {
-      if (isRentalTermsStaleError(submitError)) {
-        setError(
-          'Điều khoản dịch vụ vừa được cập nhật phiên bản mới. Vui lòng xem lại và xác nhận để tiếp tục.'
-        )
-        setTermsAccepted(false)
-        void getRentalApplicationContextMobile(apartmentId).then(refreshed => {
-          setContext(refreshed)
-        })
-      } else {
-        setError(
-          submitError instanceof Error
-            ? submitError.message
-            : 'Không thể gửi yêu cầu thuê'
-        )
-      }
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : 'Không thể gửi yêu cầu thuê'
+      )
     } finally {
       setSaving(false)
     }
@@ -196,11 +167,6 @@ export function RentalApplicationSheet({
               </Text>
               <Text className="text-center text-sm text-muted">
                 Chủ nhà sẽ xem xét trước khi tạo bản nháp hợp đồng.
-              </Text>
-              <Text className="text-center text-xs text-muted max-w-xs mt-1">
-                Cam kết điều khoản và chữ ký số được lưu giữ toàn vẹn và sẽ được
-                đồng bộ lên mạng lưới Hyperledger Fabric khi hợp đồng thuê chính
-                thức có hiệu lực.
               </Text>
             </View>
           ) : null}
@@ -331,59 +297,6 @@ export function RentalApplicationSheet({
                       </Text>
                     </Pressable>
                   ))}
-                  {context.terms ? (
-                    <View className="rounded-xl border border-border bg-surface-muted p-3.5 gap-2.5">
-                      <Pressable
-                        accessibilityRole="checkbox"
-                        accessibilityLabel="Xác nhận đồng ý điều khoản dịch vụ"
-                        accessibilityState={{ checked: termsAccepted }}
-                        onPress={() => setTermsAccepted(prev => !prev)}
-                        className="flex-row items-start gap-2.5"
-                      >
-                        <Ionicons
-                          name={termsAccepted ? 'checkbox' : 'square-outline'}
-                          size={22}
-                          color={themeColors.primary}
-                        />
-                        <View className="flex-1 gap-1">
-                          <Text className="text-xs text-fg leading-relaxed">
-                            Tôi đã đọc, hiểu rõ và đồng ý tuân thủ{' '}
-                            <Text className="font-bold text-primary">
-                              Quy định dịch vụ công và Điều khoản thuê căn hộ
-                              (phiên bản v{context.terms.version})
-                            </Text>{' '}
-                            được công bố theo Luật Nhà ở 2023, Luật Kinh doanh
-                            BĐS 2023.
-                          </Text>
-                          <Pressable
-                            accessibilityRole="link"
-                            accessibilityLabel="Mở liên kết xem điều khoản"
-                            onPress={() => {
-                              const targetUrl =
-                                context.terms?.url &&
-                                context.terms.url.startsWith('http')
-                                  ? context.terms.url
-                                  : 'https://th-proptech.vn/terms'
-                              void Linking.openURL(targetUrl)
-                            }}
-                            className="flex-row items-center gap-1 mt-0.5"
-                          >
-                            <Text className="text-xs font-semibold text-primary underline">
-                              Xem chi tiết điều khoản công bố
-                            </Text>
-                            <Ionicons
-                              name="open-outline"
-                              size={14}
-                              color={themeColors.primary}
-                            />
-                          </Pressable>
-                        </View>
-                      </Pressable>
-                      <Text className="font-mono text-[10px] text-muted pl-8">
-                        Mã xác thực: {context.terms.hash.slice(0, 16)}…
-                      </Text>
-                    </View>
-                  ) : null}
                   {error ? (
                     <Text className="text-sm text-danger">{error}</Text>
                   ) : null}
@@ -397,7 +310,7 @@ export function RentalApplicationSheet({
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      disabled={!allAcknowledged || !isTermsSatisfied || saving}
+                      disabled={!allAcknowledged || saving}
                       onPress={() => void submit()}
                       className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary disabled:opacity-50"
                     >

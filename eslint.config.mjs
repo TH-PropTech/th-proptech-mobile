@@ -7,9 +7,9 @@ export default defineConfig([
     files: ['**/*.{ts,tsx}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'error',
-      '@typescript-eslint/explicit-function-return-type': 'off',
+      '@typescript-eslint/explicit-function-return-type': 'warn',
       '@typescript-eslint/no-unused-vars': 'error',
-      'no-console': ['warn', { allow: ['warn', 'error'] }],
+      'no-console': 'warn',
     },
   },
   globalIgnores([

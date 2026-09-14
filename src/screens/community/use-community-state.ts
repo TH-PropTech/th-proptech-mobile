@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import { useState, useCallback, useMemo, useEffect } from 'react'
 import { Alert } from 'react-native'
 import { useApp } from '@/hooks/use-app'
@@ -120,6 +121,7 @@ function formatTimeAgo(dateStr: string): string {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useCommunityState() {
   const { user, authenticated } = useApp()
   const [posts, setPosts] = useState<CommunityPost[]>(SEED_POSTS)

@@ -74,6 +74,7 @@ export const mobileRepository = {
       }
       return properties
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.warn(
         'Failed to fetch mobile properties from API, using mock:',
         err
@@ -107,6 +108,7 @@ export const mobileRepository = {
       }
       return getPropertyById(id)
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.warn(
         `Failed to fetch mobile property ${id} from API, using mock:`,
         err
@@ -155,6 +157,7 @@ export const mobileRepository = {
       }
       return projects
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.warn('Failed to fetch mobile projects from API, using mock:', err)
       return projects
     }
@@ -174,6 +177,7 @@ export const mobileRepository = {
       }
       return []
     } catch (err) {
+      // eslint-disable-next-line no-console
       console.warn(`Failed to fetch buildings for project ${projectId}:`, err)
       return []
     }
