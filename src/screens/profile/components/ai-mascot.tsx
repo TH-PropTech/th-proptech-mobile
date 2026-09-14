@@ -83,7 +83,7 @@ export function AiMascot({
     )
     floatSequence.start()
     return () => floatSequence.stop()
-  }, [])
+  }, [floatAnim])
 
   // Auto blinking loop
   useEffect(() => {
@@ -178,7 +178,7 @@ export function AiMascot({
         }),
       ]).start()
     }
-  }, [armState, pointDirection])
+  }, [armState, pointDirection, leftArmAnim, rightArmAnim])
 
   // Render Mouth
   const renderMouth = () => {

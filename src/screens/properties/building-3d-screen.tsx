@@ -39,7 +39,6 @@ export function Building3dScreen(): React.ReactElement {
         } as Href)
       }
     } catch (error) {
-      // eslint-disable-next-line no-console
       console.warn('Failed to handle WebView message:', error)
     }
   }
