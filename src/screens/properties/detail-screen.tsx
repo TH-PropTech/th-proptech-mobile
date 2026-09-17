@@ -30,6 +30,7 @@ import { ReportFormModal } from '@/features/safety-reports/components/ReportForm
 import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNoteSheet'
 import { PropertyP1Features } from './components/property-p1-features'
 import { themeColors } from '@/shared/config/theme'
+import { getAvailabilityBadge } from './availability-badge'
 
 interface DetailScreenProps {
   id: string
@@ -243,7 +244,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           {/* Header section */}
           <View className="gap-2">
             <View className="flex-row items-center gap-2">
-              <Badge variant="success">Còn trống</Badge>
+              <Badge variant={getAvailabilityBadge(property).variant}>
+                {getAvailabilityBadge(property).label}
+              </Badge>
               {property.verified && (
                 <View className="flex-row items-center gap-1 bg-primary-soft rounded-full px-2.5 py-1">
                   <Ionicons

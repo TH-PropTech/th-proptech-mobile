@@ -21,10 +21,14 @@ export interface MobileContract {
   signedByLandlord: boolean
   contractHash: string | null
   blockchainAddress: string | null
+  ledgerStatus?: string | null
+  ledgerNetworkMode?: 'simulation' | 'fabric' | null
+  ledgerRecordedAt?: string | null
 }
 
 export interface MobileContractIntegrity {
-  isValid: boolean
+  isValid: boolean | null
+  verificationStatus?: 'valid' | 'invalid' | 'not-recorded' | 'unavailable'
   currentHash: string
   storedHash: string | null
   blockchainAddress: string | null
