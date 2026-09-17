@@ -33,7 +33,7 @@ export interface MobileRentalApplicationContext {
   packages: {
     packageId: string
     version: number
-    durationMonths: 1 | 3 | 6 | 12
+    durationMonths: 1 | 3 | 6 | 12 | 24
     monthlyRent: number
     depositPolicy:
       | { type: 'MONTHS_OF_RENT'; months: number }
@@ -78,7 +78,7 @@ export interface MobileRentalApplication {
   packageSnapshot?: {
     packageId: string
     version: number
-    durationMonths: 1 | 3 | 6 | 12
+    durationMonths: 1 | 3 | 6 | 12 | 24
     monthlyRent: number
     resolvedDepositAmount: number
   } | null

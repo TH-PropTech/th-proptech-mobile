@@ -14,7 +14,7 @@ export type AmenityKey =
   | 'pets'
   | 'park'
 
-export type RentalPackageDuration = 1 | 3 | 6 | 12
+export type RentalPackageDuration = 1 | 3 | 6 | 12 | 24
 
 export interface RentalPackage {
   packageId: string
@@ -77,6 +77,12 @@ export interface PropertyDetail extends PropertySummary {
   pricingMode?: 'packages' | 'legacy'
   pricingRevision?: number
   rentalPackages?: RentalPackage[]
+  rentalAvailabilityStatus?:
+    | 'available'
+    | 'reserved'
+    | 'deposit-paid'
+    | 'rented'
+  rentalAvailabilityLabel?: string
 }
 
 export interface PropertyFilters {
