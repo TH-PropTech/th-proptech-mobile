@@ -22,6 +22,29 @@ describe('mobile apartment floorplan bundle', () => {
     expect(APARTMENT_FLOORPLAN_HTML).toContain('id="walk-button"')
   })
 
+  it('keeps preview runtime, DOM and legacy runtime in dependency-safe order', () => {
+    expect(
+      APARTMENT_FLOORPLAN_HTML.match(/window\.FloorplanPreview =/g)
+    ).toHaveLength(1)
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('id="room-markers"')
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('id="overview-button"')
+    expect(
+      APARTMENT_FLOORPLAN_HTML.indexOf('window.FloorplanPreview =')
+    ).toBeLessThan(APARTMENT_FLOORPLAN_HTML.indexOf('window.FloorplanUi ='))
+    expect(
+      APARTMENT_FLOORPLAN_HTML.indexOf('window.FloorplanUi =')
+    ).toBeLessThan(APARTMENT_FLOORPLAN_HTML.indexOf('window.FloorplanWalk ='))
+    expect(
+      APARTMENT_FLOORPLAN_HTML.indexOf('window.FloorplanWalk =')
+    ).toBeLessThan(APARTMENT_FLOORPLAN_HTML.indexOf('var MESSAGE_VERSION = 1'))
+    expect(
+      APARTMENT_FLOORPLAN_HTML.match(/window\.ApartmentGenerator =/g)
+    ).toHaveLength(1)
+    expect(
+      APARTMENT_FLOORPLAN_HTML.match(/window\.FloorplanWalk =/g)
+    ).toHaveLength(1)
+  })
+
   it('includes the glare-reduced circulation palette and lighting', () => {
     expect(APARTMENT_FLOORPLAN_HTML).toContain(
       'floor: new L({ color: 0xcdbba9 })'
