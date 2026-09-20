@@ -32,7 +32,6 @@ interface ReviewFormProps {
     amenities: string[]
   }
   uploadedUrls: string[]
-  vrUrl: string
   onSubmit: () => Promise<void>
   onBack: () => void
   submitting: boolean
@@ -42,7 +41,6 @@ interface ReviewFormProps {
 export function ReviewForm({
   formData,
   uploadedUrls,
-  vrUrl,
   onSubmit,
   onBack,
   submitting,
@@ -217,17 +215,6 @@ export function ReviewForm({
                 <Ionicons name="wifi-outline" size={14} color="#A49389" />
                 <Text className="font-body text-xs text-fg">
                   Internet: {formData.internet}
-                </Text>
-              </View>
-            ) : null}
-            {vrUrl ? (
-              <View className="w-full flex-row items-center gap-2">
-                <Ionicons name="videocam-outline" size={14} color="#A49389" />
-                <Text
-                  className="font-body text-xs text-primary"
-                  numberOfLines={1}
-                >
-                  Link VR 3D: Có đính kèm
                 </Text>
               </View>
             ) : null}

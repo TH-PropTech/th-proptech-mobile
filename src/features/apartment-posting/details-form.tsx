@@ -4,17 +4,7 @@ import { TextField } from '@/shared/ui/text-field'
 import { Button } from '@/shared/ui/button'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { Ionicons } from '@expo/vector-icons'
-
-const CATEGORIES = [
-  'Căn hộ chung cư',
-  'Chung cư mini, căn hộ dịch vụ',
-  'Nhà riêng',
-  'Nhà biệt thự, liền kề',
-  'Nhà trọ, phòng trọ',
-  'Shophouse, nhà phố thương mại',
-  'Văn phòng',
-  'Bất động sản khác',
-]
+import { APARTMENT_CATEGORIES } from './apartment-categories'
 
 const DIRECTIONS = [
   'Đông',
@@ -141,7 +131,7 @@ export function DetailsForm({
             Loại bất động sản *
           </Text>
           <View className="flex-row flex-wrap gap-2">
-            {CATEGORIES.map(cat => (
+            {APARTMENT_CATEGORIES.map(cat => (
               <ChoiceChip
                 key={cat}
                 label={cat}

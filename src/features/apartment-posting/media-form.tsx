@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { ScrollView, Text, View, Pressable, Image } from 'react-native'
 import { Button } from '@/shared/ui/button'
-import { TextField } from '@/shared/ui/text-field'
 import { Ionicons } from '@expo/vector-icons'
 import type { SelectedImage } from '@/hooks/use-image-picker'
 import { useUploadImages } from '@/hooks/use-upload-images'
@@ -12,8 +11,6 @@ interface MediaFormProps {
   pickImage: () => Promise<void>
   takePhoto: () => Promise<void>
   removeImage: (index: number) => void
-  vrUrl: string
-  onChangeVrUrl: (url: string) => void
   onNext: (uploadedUrls: string[]) => void
   onBack: () => void
 }
@@ -23,8 +20,6 @@ export function MediaForm({
   pickImage,
   takePhoto,
   removeImage,
-  vrUrl,
-  onChangeVrUrl,
   onNext,
   onBack,
 }: MediaFormProps): React.ReactElement {
@@ -124,16 +119,6 @@ export function MediaForm({
           </View>
         </View>
       )}
-
-      {/* VR URL Input */}
-      <View className="mb-6">
-        <TextField
-          label="Đường dẫn Virtual Tour 3D (VR) nếu có"
-          placeholder="Ví dụ: https://my.matterport.com/show/?m=..."
-          value={vrUrl}
-          onChangeText={onChangeVrUrl}
-        />
-      </View>
 
       {/* Uploading progress indicator */}
       {uploading && (
