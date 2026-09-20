@@ -8,6 +8,7 @@ import { LocationForm } from '@/features/apartment-posting/location-form'
 import { DetailsForm } from '@/features/apartment-posting/details-form'
 import { MediaForm } from '@/features/apartment-posting/media-form'
 import { ReviewForm } from '@/features/apartment-posting/review-form'
+import { buildListingPayload } from '@/features/apartment-posting/build-listing-payload'
 import { mobileRepository } from '@/data/repository'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -53,7 +54,6 @@ export function CreateListingScreen(): React.ReactElement {
   const [uploadedUrls, setUploadedUrls] = useState<string[]>(
     editItem?.gallery || []
   )
-  const [vrUrl, setVrUrl] = useState(editItem?.vrUrl || '')
   const [submitting, setSubmitting] = useState(false)
 
   const updateFormData = (data: Partial<typeof formData>): void => {
@@ -71,24 +71,7 @@ export function CreateListingScreen(): React.ReactElement {
   const handleSubmit = async (): Promise<void> => {
     setSubmitting(true)
     try {
-      // Auto-compute composite address and location fields
-      const fullAddress = formData.address || formData.street
-      const fullLocation =
-        formData.location ||
-        `${formData.street}, ${formData.ward}, ${formData.district}, ${formData.city}`
-
-      const payload = {
-        ...formData,
-        address: fullAddress,
-        location: fullLocation,
-        priceMonthly: Number(formData.priceMonthly),
-        area: Number(formData.area),
-        bedrooms: Number(formData.bedrooms),
-        bathrooms: Number(formData.bathrooms),
-        gallery: uploadedUrls,
-        image: uploadedUrls[0] || '',
-        vrUrl: vrUrl || undefined,
-      }
+      const payload = buildListingPayload(formData, uploadedUrls)
 
       if (isEditMode && editItem?.id) {
         await mobileRepository.resubmitApartment(editItem.id, payload)
@@ -188,8 +171,6 @@ export function CreateListingScreen(): React.ReactElement {
               pickImage={pickImage}
               takePhoto={takePhoto}
               removeImage={removeImage}
-              vrUrl={vrUrl}
-              onChangeVrUrl={setVrUrl}
               onNext={handleMediaNext}
               onBack={handleBackStep}
             />
@@ -199,7 +180,6 @@ export function CreateListingScreen(): React.ReactElement {
             <ReviewForm
               formData={formData}
               uploadedUrls={uploadedUrls}
-              vrUrl={vrUrl}
               onSubmit={handleSubmit}
               onBack={handleBackStep}
               submitting={submitting}
