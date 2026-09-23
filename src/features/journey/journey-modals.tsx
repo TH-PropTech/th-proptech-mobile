@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 import { formatCurrency, shortenHash } from '@/shared/lib/format'
+import { MobileContractTrustPanel } from '@/features/contracts/components/contract-trust-panel'
 
 export interface TxData {
   id: string
@@ -135,6 +136,20 @@ export function TransactionDetailsModal({
                   </Text>
                 </Text>
               </View>
+              {/^[0-9a-f]{24}$/i.test(tx.data.id) ? (
+                <ScrollView className="max-h-72" showsVerticalScrollIndicator>
+                  <MobileContractTrustPanel
+                    contractId={tx.data.id}
+                    signerRole="tenant"
+                    onDownloadPdf={() =>
+                      Alert.alert(
+                        'Tải hợp đồng',
+                        'Đã nhận yêu cầu tải canonical PDF. Hãy kiểm tra thư mục tải xuống của thiết bị.'
+                      )
+                    }
+                  />
+                </ScrollView>
+              ) : null}
             </View>
           )}
 

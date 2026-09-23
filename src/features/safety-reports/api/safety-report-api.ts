@@ -1,4 +1,4 @@
-import { apiClient } from '../../../shared/api/api-client'
+import { apiClient } from '@/shared/api/api-client'
 
 export type SafetyReportCategory =
   | 'fake_listing'
@@ -19,7 +19,7 @@ export interface CreateReportPayload {
 
 export interface MobileSafetyReport extends CreateReportPayload {
   _id: string
-  status: 'pending' | 'investigating' | 'resolved' | 'rejected'
+  status: 'pending' | 'investigating' | 'resolved' | 'dismissed' | 'appealed'
   createdAt: string
 }
 

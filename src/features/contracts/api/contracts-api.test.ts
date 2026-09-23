@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/shared/api/api-client'
 import {
+  cancelMobileSmartCaSigningSession,
+  createMobileSmartCaSigningSession,
+  getMobileContractView,
   issueMobileSigningGrant,
+  pollMobileSmartCaSigningSession,
   signMobileContract,
   verifyMobileContract,
 } from './contracts-api'
@@ -35,5 +39,41 @@ describe('mobile contracts API', () => {
     expect(apiClient.put).toHaveBeenCalledWith('/contracts/contract-1/sign', {
       signingGrantId: 'grant-1',
     })
+  })
+
+  it('uses the canonical contract view and dedicated SmartCA session endpoints', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({
+      contract: {
+        id: 'contract-1',
+        code: 'HD-1',
+        status: 'awaiting-signature',
+      },
+    })
+    vi.mocked(apiClient.post).mockResolvedValue({
+      id: 'session-1',
+      status: 'pending-user-confirmation',
+    })
+
+    await getMobileContractView('contract-1')
+    await createMobileSmartCaSigningSession('contract-1')
+    await pollMobileSmartCaSigningSession('contract-1', 'session-1')
+    await cancelMobileSmartCaSigningSession('contract-1', 'session-1')
+
+    expect(apiClient.get).toHaveBeenCalledWith('/contracts/contract-1/view')
+    expect(apiClient.post).toHaveBeenNthCalledWith(
+      1,
+      '/contracts/contract-1/smartca/signing-sessions',
+      {}
+    )
+    expect(apiClient.post).toHaveBeenNthCalledWith(
+      2,
+      '/contracts/contract-1/smartca/signing-sessions/session-1/poll',
+      {}
+    )
+    expect(apiClient.post).toHaveBeenNthCalledWith(
+      3,
+      '/contracts/contract-1/smartca/signing-sessions/session-1/cancel',
+      {}
+    )
   })
 })

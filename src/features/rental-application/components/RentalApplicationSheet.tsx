@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   Modal,
@@ -13,9 +13,19 @@ import {
 import { themeColors } from '@/shared/config/theme'
 import {
   createRentalApplicationMobile,
+  getDefaultRentalExecutionPolicy,
+  getLegacyRentalPackages,
+  getMobileRentalApplicationContextMessage,
   getRentalApplicationContextMobile,
+  getRentalExecutionPolicies,
+  getRentalExecutionStrategyLabel,
+  getSelectableRentalPackages,
+  isCurrentRentalExecutionPolicySelection,
+  isCurrentRentalPackageSelection,
+  type MobileRentalExecutionPolicyRef,
   type MobileRentalApplicationContext,
 } from '../api/rental-application-api'
+import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
 
 interface RentalApplicationSheetProps {
   visible: boolean
@@ -40,26 +50,31 @@ export function RentalApplicationSheet({
   const [hasPets, setHasPets] = useState(false)
   const [notes, setNotes] = useState('')
   const [selectedPackageId, setSelectedPackageId] = useState('')
+  const [selectedExecutionPolicy, setSelectedExecutionPolicy] =
+    useState<MobileRentalExecutionPolicyRef | null>(null)
   const [acknowledged, setAcknowledged] = useState<string[]>([])
+  const [executionPolicyAccepted, setExecutionPolicyAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [submitted, setSubmitted] = useState(false)
+  const [submittedExecutionPolicy, setSubmittedExecutionPolicy] =
+    useState<MobileRentalExecutionPolicyRef | null>(null)
 
-  useEffect(() => {
-    if (!visible) {
-      setSubmitted(false)
-      setError(null)
-      return
-    }
+  const loadContext = useCallback(async (): Promise<void> => {
+    const result = await getRentalApplicationContextMobile(apartmentId)
+    setContext(result)
+    const first = getSelectableRentalPackages(result.packages)[0]
+    setSelectedPackageId(first?.packageId ?? '')
+    setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(first))
+    setExecutionPolicyAccepted(false)
+  }, [apartmentId])
+
+  const refreshContext = useCallback((): void => {
     setLoading(true)
+    setError(null)
     setStep(1)
-    void getRentalApplicationContextMobile(apartmentId)
-      .then(result => {
-        setContext(result)
-        const first = result.packages.find(item => item.status === 'active')
-        setSelectedPackageId(first?.packageId ?? '')
-      })
+    void loadContext()
       .catch(loadError =>
         setError(
           loadError instanceof Error
@@ -68,32 +83,119 @@ export function RentalApplicationSheet({
         )
       )
       .finally(() => setLoading(false))
-  }, [apartmentId, visible])
+  }, [loadContext])
+
+  useEffect(() => {
+    if (!visible) {
+      setSubmitted(false)
+      setSubmittedExecutionPolicy(null)
+      setError(null)
+      return
+    }
+    setLoading(true)
+    setStep(1)
+    void loadContext()
+      .catch(loadError =>
+        setError(
+          loadError instanceof Error
+            ? loadError.message
+            : 'Không thể tải điều kiện thuê'
+        )
+      )
+      .finally(() => setLoading(false))
+  }, [loadContext, visible])
 
   const activePackages = useMemo(
-    () => context?.packages.filter(item => item.status === 'active') ?? [],
+    () => getSelectableRentalPackages(context?.packages ?? []),
     [context]
   )
+  const legacyPackages = useMemo(
+    () => getLegacyRentalPackages(context?.packages ?? []),
+    [context]
+  )
+  const canApply =
+    getRentalApplicationSheetMode(context, activePackages.length) === 'ready'
   const selectedPackage = activePackages.find(
     item => item.packageId === selectedPackageId
   )
+  const executionPolicies = useMemo(
+    () => getRentalExecutionPolicies(selectedPackage),
+    [selectedPackage]
+  )
+  const policySelectionReady =
+    executionPolicies.length === 0 || selectedExecutionPolicy !== null
   const requiredIds =
     context?.disclosure.items
       .filter(item => item.required)
       .map(item => item.id) ?? []
   const allAcknowledged = requiredIds.every(id => acknowledged.includes(id))
   const canContinue = Boolean(
+    context?.enabled &&
     context?.eligible &&
     selectedPackage &&
     occupation.trim() &&
     /^\d{4}-\d{2}-\d{2}$/.test(moveInDate)
   )
 
+  const handlePackageSelect = useCallback(
+    (packageId: string): void => {
+      const nextPackage = activePackages.find(
+        item => item.packageId === packageId
+      )
+      setSelectedPackageId(packageId)
+      setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(nextPackage))
+      setExecutionPolicyAccepted(false)
+    },
+    [activePackages]
+  )
+
   const submit = async (): Promise<void> => {
-    if (!context || !selectedPackage || !canContinue || !allAcknowledged) return
+    if (
+      !context ||
+      !selectedPackage ||
+      !canContinue ||
+      !allAcknowledged ||
+      !policySelectionReady ||
+      (selectedExecutionPolicy !== null && !executionPolicyAccepted)
+    )
+      return
     setSaving(true)
     setError(null)
     try {
+      const latestContext = await getRentalApplicationContextMobile(apartmentId)
+      setContext(latestContext)
+      const latestPackage = getSelectableRentalPackages(
+        latestContext.packages
+      ).find(
+        item =>
+          item.packageId === selectedPackage.packageId &&
+          item.version === selectedPackage.version
+      )
+      if (
+        !isCurrentRentalPackageSelection(
+          latestContext,
+          selectedPackage.packageId,
+          selectedPackage.version
+        ) ||
+        !isCurrentRentalExecutionPolicySelection(
+          latestPackage,
+          selectedExecutionPolicy
+        )
+      ) {
+        const first = getSelectableRentalPackages(latestContext.packages)[0]
+        setSelectedPackageId(first?.packageId ?? '')
+        setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(first))
+        setExecutionPolicyAccepted(false)
+        setStep(2)
+        setError(
+          getMobileRentalApplicationContextMessage(
+            latestContext,
+            getSelectableRentalPackages(latestContext.packages).length,
+            getLegacyRentalPackages(latestContext.packages).length
+          )
+        )
+        return
+      }
       await createRentalApplicationMobile({
         apartmentId,
         packageId: selectedPackage.packageId,
@@ -103,10 +205,12 @@ export function RentalApplicationSheet({
         occupation: occupation.trim(),
         hasPets,
         ...(notes.trim() ? { notes: notes.trim() } : {}),
-        disclosureVersion: context.disclosure.version,
+        disclosureVersion: latestContext.disclosure.version,
         acknowledgedDisclosureIds: acknowledged,
+        ...(selectedExecutionPolicy ? { selectedExecutionPolicy } : {}),
       })
       setSubmitted(true)
+      setSubmittedExecutionPolicy(selectedExecutionPolicy)
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -142,7 +246,17 @@ export function RentalApplicationSheet({
           </View>
           {loading ? <ActivityIndicator color={themeColors.primary} /> : null}
           {error && !context ? (
-            <Text className="text-sm text-danger">{error}</Text>
+            <View accessibilityRole="alert" className="gap-2">
+              <Text className="text-sm text-danger">{error}</Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Thử lại tải điều kiện thuê"
+                onPress={refreshContext}
+                className="self-start rounded-lg border border-danger/30 px-3 py-2"
+              >
+                <Text className="text-xs font-bold text-danger">Thử lại</Text>
+              </Pressable>
+            </View>
           ) : null}
           {!loading &&
           context &&
@@ -154,6 +268,27 @@ export function RentalApplicationSheet({
                 ? 'Luồng đặt thuê đang tạm bảo trì.'
                 : 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'}
             </Text>
+          ) : null}
+          {legacyPackages.length > 0 ? (
+            <View
+              accessibilityLabel="Gói legacy một tháng chỉ đọc"
+              className="gap-2 rounded-xl border border-border bg-surface-muted p-3"
+            >
+              <View className="flex-row items-center gap-2">
+                <Ionicons
+                  name="information-circle-outline"
+                  size={18}
+                  color={themeColors.muted}
+                />
+                <Text className="flex-1 text-sm font-bold text-fg">
+                  Gói 1 tháng legacy
+                </Text>
+              </View>
+              <Text className="text-xs text-muted">
+                Gói lịch sử chỉ được xem để đối chiếu; không dùng cho đơn thuê
+                mới.
+              </Text>
+            </View>
           ) : null}
           {submitted ? (
             <View className="items-center gap-3 py-8">
@@ -170,10 +305,10 @@ export function RentalApplicationSheet({
               </Text>
             </View>
           ) : null}
-          {!loading &&
-          context?.eligible &&
-          activePackages.length > 0 &&
-          !submitted ? (
+          {submitted && submittedExecutionPolicy ? (
+            <ExecutionPolicySummary policy={submittedExecutionPolicy} />
+          ) : null}
+          {!loading && context && canApply && !submitted ? (
             <ScrollView contentContainerClassName="gap-4">
               <Text className="text-xs font-semibold text-muted">
                 Bước {step}/3
@@ -231,7 +366,15 @@ export function RentalApplicationSheet({
                   <RentalPackageSelector
                     packages={activePackages}
                     selectedPackageId={selectedPackageId}
-                    onSelect={setSelectedPackageId}
+                    onSelect={handlePackageSelect}
+                  />
+                  <RentalExecutionPolicySelector
+                    policies={executionPolicies}
+                    selectedPolicy={selectedExecutionPolicy}
+                    onSelect={policy => {
+                      setSelectedExecutionPolicy(policy)
+                      setExecutionPolicyAccepted(false)
+                    }}
                   />
                   <View className="flex-row gap-2">
                     <Pressable
@@ -243,7 +386,7 @@ export function RentalApplicationSheet({
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      disabled={!selectedPackage}
+                      disabled={!selectedPackage || !policySelectionReady}
                       onPress={() => setStep(3)}
                       className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary disabled:opacity-50"
                     >
@@ -267,6 +410,32 @@ export function RentalApplicationSheet({
                       đ
                     </Text>
                   </View>
+                  <ExecutionPolicySummary policy={selectedExecutionPolicy} />
+                  {selectedExecutionPolicy ? (
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityLabel="Xác nhận policy thực hiện hợp đồng"
+                      accessibilityState={{ checked: executionPolicyAccepted }}
+                      onPress={() =>
+                        setExecutionPolicyAccepted(current => !current)
+                      }
+                      className="flex-row gap-2"
+                    >
+                      <Ionicons
+                        name={
+                          executionPolicyAccepted
+                            ? 'checkbox'
+                            : 'square-outline'
+                        }
+                        size={22}
+                        color={themeColors.primary}
+                      />
+                      <Text className="flex-1 text-sm text-fg">
+                        Tôi xác nhận thứ tự cọc/ký, điều kiện hiệu lực và quy
+                        tắc hoàn/hủy theo policy đã chọn.
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   {context.disclosure.items.map(item => (
                     <Pressable
                       key={item.id}
@@ -310,7 +479,13 @@ export function RentalApplicationSheet({
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
-                      disabled={!allAcknowledged || saving}
+                      disabled={
+                        !allAcknowledged ||
+                        !policySelectionReady ||
+                        (selectedExecutionPolicy !== null &&
+                          !executionPolicyAccepted) ||
+                        saving
+                      }
                       onPress={() => void submit()}
                       className="min-h-12 flex-1 items-center justify-center rounded-xl bg-primary disabled:opacity-50"
                     >
@@ -402,6 +577,102 @@ function NumberField({
   )
 }
 
+function RentalExecutionPolicySelector({
+  policies,
+  selectedPolicy,
+  onSelect,
+}: {
+  policies: MobileRentalExecutionPolicyRef[]
+  selectedPolicy: MobileRentalExecutionPolicyRef | null
+  onSelect: (policy: MobileRentalExecutionPolicyRef) => void
+}): React.ReactElement {
+  if (policies.length === 0) {
+    return (
+      <View className="rounded-xl border border-border bg-surface-muted p-3">
+        <Text className="text-xs text-muted">
+          Policy thực hiện hợp đồng sẽ theo cấu hình đã công bố của gói thuê.
+        </Text>
+      </View>
+    )
+  }
+
+  return (
+    <View className="gap-2">
+      <Text className="text-xs font-semibold text-muted">
+        Chọn thứ tự thực hiện hợp đồng
+      </Text>
+      {policies.map(policy => {
+        const selected =
+          selectedPolicy?.policyId === policy.policyId &&
+          selectedPolicy.version === policy.version &&
+          selectedPolicy.contentHash === policy.contentHash
+        return (
+          <Pressable
+            key={`${policy.policyId}-${policy.version}`}
+            accessibilityRole="radio"
+            accessibilityLabel={`${getRentalExecutionStrategyLabel(policy.strategy)}, phiên bản ${policy.version}`}
+            accessibilityState={{ selected }}
+            onPress={() => onSelect(policy)}
+            className={`rounded-xl border p-3 ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface-muted'}`}
+          >
+            <View className="flex-row items-center gap-2">
+              <Ionicons
+                name={
+                  policy.strategy === 'DEPOSIT_FIRST'
+                    ? 'wallet-outline'
+                    : 'create-outline'
+                }
+                size={18}
+                color={themeColors.primary}
+              />
+              <Text className="flex-1 text-sm font-bold text-fg">
+                {getRentalExecutionStrategyLabel(policy.strategy)}
+              </Text>
+            </View>
+            <Text className="mt-1 text-xs text-muted">
+              Phiên bản {policy.version} · Mã policy {policy.policyId}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+function ExecutionPolicySummary({
+  policy,
+}: {
+  policy: MobileRentalExecutionPolicyRef | null
+}): React.ReactElement {
+  return (
+    <View
+      accessibilityLabel="Tóm tắt policy thực hiện hợp đồng chỉ đọc"
+      className="rounded-xl border border-primary/30 bg-primary-soft p-3 gap-1"
+    >
+      <View className="flex-row items-center gap-2">
+        <Ionicons
+          name="shield-checkmark-outline"
+          size={17}
+          color={themeColors.primary}
+        />
+        <Text className="flex-1 text-sm font-bold text-fg">
+          Policy thực hiện hợp đồng
+        </Text>
+      </View>
+      <Text className="text-xs text-muted">
+        {policy
+          ? `${getRentalExecutionStrategyLabel(policy.strategy)} · phiên bản ${policy.version}`
+          : 'Theo cấu hình đã công bố của gói thuê'}
+      </Text>
+      {policy ? (
+        <Text selectable className="font-mono text-[10px] text-muted">
+          Policy: {policy.policyId} · Hash: {policy.contentHash}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
 function RentalPackageSelector({
   packages,
   selectedPackageId,
@@ -422,6 +693,7 @@ function RentalPackageSelector({
           <Pressable
             key={`${item.packageId}-${item.version}`}
             accessibilityRole="radio"
+            accessibilityLabel={`${item.durationMonths} tháng, tiền thuê ${formatMoney(item.monthlyRent)} đồng mỗi tháng`}
             accessibilityState={{ selected }}
             onPress={() => onSelect(item.packageId)}
             className={`rounded-xl border p-3 ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface-muted'}`}

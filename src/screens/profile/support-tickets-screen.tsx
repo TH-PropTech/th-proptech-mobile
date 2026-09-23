@@ -109,6 +109,13 @@ export const SupportTicketsScreen: React.FC = () => {
       <TicketConversationModal
         ticketId={selectedTicketId}
         onClose={() => setSelectedTicketId(null)}
+        onClosed={updated =>
+          setTickets(current =>
+            current.map(ticket =>
+              ticket._id === updated._id ? { ...ticket, ...updated } : ticket
+            )
+          )
+        }
       />
     </View>
   )

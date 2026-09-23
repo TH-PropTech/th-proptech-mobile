@@ -9,6 +9,7 @@ interface KycStep1Props {
   backPreview: string
   simulateCapture: (type: 1 | 2) => void
   handleExtractOcr: () => void
+  maintenanceMode: boolean
 }
 
 export function KycStep1({
@@ -16,9 +17,22 @@ export function KycStep1({
   backPreview,
   simulateCapture,
   handleExtractOcr,
+  maintenanceMode,
 }: KycStep1Props): React.ReactElement {
   return (
     <View className="gap-5">
+      {maintenanceMode ? (
+        <View className="rounded-xl border border-warning/40 bg-warning-soft/20 p-4">
+          <Text className="text-sm font-semibold text-fg">
+            Dịch vụ eKYC đang tạm bảo trì.
+          </Text>
+          <Text className="mt-1 text-xs text-muted">
+            Các thao tác nhập CCCD và gửi OCR đã được khóa để không phát sinh
+            request giả.
+          </Text>
+        </View>
+      ) : null}
+
       <View className="gap-1.5">
         <Text className="font-display font-bold text-sm text-fg">
           Bước 1: Tải ảnh thẻ CCCD
@@ -51,6 +65,8 @@ export function KycStep1({
           </View>
           <Pressable
             onPress={() => simulateCapture(1)}
+            disabled={maintenanceMode}
+            accessibilityState={{ disabled: maintenanceMode }}
             className="flex-row items-center justify-center gap-1 py-1.5 rounded-lg border border-border bg-white active:bg-slate-50"
           >
             <Ionicons name="camera" size={11} color="#9F3F2A" />
@@ -78,6 +94,8 @@ export function KycStep1({
           </View>
           <Pressable
             onPress={() => simulateCapture(2)}
+            disabled={maintenanceMode}
+            accessibilityState={{ disabled: maintenanceMode }}
             className="flex-row items-center justify-center gap-1 py-1.5 rounded-lg border border-border bg-white active:bg-slate-50"
           >
             <Ionicons name="camera" size={11} color="#9F3F2A" />
@@ -89,7 +107,7 @@ export function KycStep1({
       </View>
 
       <Button
-        disabled={!frontPreview || !backPreview}
+        disabled={maintenanceMode || !frontPreview || !backPreview}
         onPress={handleExtractOcr}
         className={cn(
           'w-full py-3 rounded-xl',

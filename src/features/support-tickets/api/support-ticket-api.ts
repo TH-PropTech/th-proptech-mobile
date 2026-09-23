@@ -1,11 +1,18 @@
-import { apiClient } from '../../../shared/api/api-client'
+import { apiClient } from '@/shared/api/api-client'
 
 export interface MobileSupportTicket {
   _id: string
   subject: string
   category: string
   priority: 'low' | 'normal' | 'high' | 'urgent'
-  status: 'open' | 'waiting_staff' | 'waiting_user' | 'resolved' | 'closed'
+  status:
+    | 'open'
+    | 'in_progress'
+    | 'waiting_customer'
+    | 'waiting_staff'
+    | 'escalated'
+    | 'resolved'
+    | 'closed'
   slaDeadline: string
   createdAt: string
 }
@@ -51,5 +58,14 @@ export async function addTicketMessageMobile(
   return apiClient.post<MobileTicketMessage>(
     `/support-tickets/${ticketId}/messages`,
     { content }
+  )
+}
+
+export async function closeSupportTicketMobile(
+  ticketId: string
+): Promise<MobileSupportTicket> {
+  return apiClient.patch<MobileSupportTicket>(
+    `/support-tickets/${ticketId}/close`,
+    {}
   )
 }

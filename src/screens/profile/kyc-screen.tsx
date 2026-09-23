@@ -14,6 +14,8 @@ import { KycStep1 } from './components/kyc-step1'
 import { KycStep2 } from './components/kyc-step2'
 import { KycStep3 } from './components/kyc-step3'
 import { cn } from '@/shared/lib/cn'
+import { env } from '@/shared/config/env'
+import { KYC_MAINTENANCE_MESSAGE } from '@/shared/config/kyc-maintenance'
 import { RecommendationItem } from './types'
 import { FALLBACK_RECOMMENDATIONS } from './mock-data'
 
@@ -40,6 +42,7 @@ export function KYCScreen(): React.ReactElement {
   const [isProcessing, setIsProcessing] = useState(false)
   const [kycDone, setKycDone] = useState(false)
   const [kycStatus, setKycStatus] = useState<'pending' | 'verified'>('pending')
+  const kycDemoMaintenanceMode = env.kycDemoMaintenanceMode
 
   const [form, setForm] = useState({
     fullName: '',
@@ -128,6 +131,11 @@ export function KYCScreen(): React.ReactElement {
   }
 
   const simulateCapture = async (type: 1 | 2 | 3): Promise<void> => {
+    if (kycDemoMaintenanceMode) {
+      alert(KYC_MAINTENANCE_MESSAGE)
+      return
+    }
+
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (!permission.granted) {
       alert('Vui lòng cấp quyền truy cập thư viện ảnh')
@@ -147,6 +155,11 @@ export function KYCScreen(): React.ReactElement {
   }
 
   const handleExtractOcr = async (): Promise<void> => {
+    if (kycDemoMaintenanceMode) {
+      alert(KYC_MAINTENANCE_MESSAGE)
+      return
+    }
+
     if (!frontPreview || !backPreview) {
       alert('Vui lòng chọn đủ ảnh mặt trước và mặt sau CCCD!')
       return
@@ -186,6 +199,11 @@ export function KYCScreen(): React.ReactElement {
   }
 
   const handleVerifyFace = async (): Promise<void> => {
+    if (kycDemoMaintenanceMode) {
+      alert(KYC_MAINTENANCE_MESSAGE)
+      return
+    }
+
     if (!selfiePreview) {
       alert('Vui lòng chụp ảnh chân dung selfie của bạn!')
       return
@@ -222,6 +240,11 @@ export function KYCScreen(): React.ReactElement {
   }
 
   const handleConfirmKycAndSubmit = async (): Promise<void> => {
+    if (kycDemoMaintenanceMode) {
+      alert(KYC_MAINTENANCE_MESSAGE)
+      return
+    }
+
     if (
       !verifyResults.verified ||
       !frontPreview ||
@@ -447,6 +470,7 @@ export function KYCScreen(): React.ReactElement {
                 backPreview={backPreview}
                 simulateCapture={simulateCapture}
                 handleExtractOcr={handleExtractOcr}
+                maintenanceMode={kycDemoMaintenanceMode}
               />
             )}
 

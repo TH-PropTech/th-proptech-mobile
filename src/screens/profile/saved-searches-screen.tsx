@@ -11,6 +11,8 @@ import { Ionicons } from '@expo/vector-icons'
 import {
   getSavedSearchesMobile,
   getSearchAlertsMobile,
+  markAllSearchAlertsReadMobile,
+  markSearchAlertReadMobile,
   type MobileSavedSearch,
   type MobileSearchAlert,
 } from '../../features/saved-searches/api/saved-search-api'
@@ -55,6 +57,42 @@ export const SavedSearchesScreen: React.FC = () => {
   const onRefresh = (): void => {
     setRefreshing(true)
     fetchData()
+  }
+
+  const markAlertRead = async (alertId: string): Promise<void> => {
+    try {
+      await markSearchAlertReadMobile(alertId)
+      setAlerts(current =>
+        current.map(alert =>
+          alert._id === alertId ? { ...alert, isRead: true } : alert
+        )
+      )
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'KhÃ´ng thá»ƒ cáº­p nháº­t cáº£nh bÃ¡o',
+        'error'
+      )
+    }
+  }
+
+  const markAllAlertsRead = async (): Promise<void> => {
+    try {
+      await markAllSearchAlertsReadMobile()
+      setAlerts(current => current.map(alert => ({ ...alert, isRead: true })))
+      showToast(
+        'ÄÃ£ Ä‘Ã¡nh dáº¥u táº¥t cáº£ cáº£nh bÃ¡o lÃ  Ä‘Ã£ Ä‘á»c',
+        'success'
+      )
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'KhÃ´ng thá»ƒ cáº­p nháº­t cáº£nh bÃ¡o',
+        'error'
+      )
+    }
   }
 
   return (
@@ -106,8 +144,12 @@ export const SavedSearchesScreen: React.FC = () => {
                   Cảnh báo mới
                 </Text>
                 {alerts.map(alert => (
-                  <View
+                  <Pressable
                     key={alert._id}
+                    accessibilityRole="button"
+                    onPress={() =>
+                      !alert.isRead && void markAlertRead(alert._id)
+                    }
                     className="rounded-2xl border border-border bg-primary-soft p-3"
                   >
                     <Text
@@ -119,15 +161,34 @@ export const SavedSearchesScreen: React.FC = () => {
                     <Text className="mt-1 text-xs leading-5 text-muted">
                       {alert.matchReason}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
+                {alerts.some(alert => !alert.isRead) ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => void markAllAlertsRead()}
+                  >
+                    <Text className="text-xs font-bold text-primary">
+                      ÄÃ¡nh dáº¥u táº¥t cáº£ Ä‘Ã£ Ä‘á»c
+                    </Text>
+                  </Pressable>
+                ) : null}
                 <Text className="mt-2 text-xs font-bold uppercase tracking-wide text-muted">
                   Bộ lọc đã lưu
                 </Text>
               </View>
             ) : null
           }
-          renderItem={({ item }) => <SavedSearchCard item={item} />}
+          renderItem={({ item }) => (
+            <SavedSearchCard
+              item={item}
+              onDeleted={searchId =>
+                setSearches(current =>
+                  current.filter(search => search._id !== searchId)
+                )
+              }
+            />
+          )}
         />
       )}
       <CreateSavedSearchModal

@@ -10,6 +10,7 @@ import { PriceBenchmarkCard } from '@/features/price-benchmark/components/PriceB
 import { RentalApplicationSheet } from '@/features/rental-application/components/RentalApplicationSheet'
 import type { PropertyDetail, UserProfile } from '@/domain/types'
 import { themeColors } from '@/shared/config/theme'
+import { getAvailabilityBadge } from '../availability-badge'
 
 interface PropertyP1FeaturesProps {
   property: PropertyDetail
@@ -28,6 +29,7 @@ export function PropertyP1Features({
     () => user.roles ?? (user.role ? [user.role] : []),
     [user.role, user.roles]
   )
+  const availability = getAvailabilityBadge(property)
 
   return (
     <View className="gap-6">
@@ -68,8 +70,13 @@ export function PropertyP1Features({
           {viewerRoles.includes('tenant') ? (
             <FeatureButton
               icon="document-attach-outline"
-              label="Đặt thuê căn hộ"
+              label={
+                availability.isApplicationAllowed
+                  ? 'Đặt thuê căn hộ'
+                  : `Không thể đặt thuê · ${availability.label}`
+              }
               primary
+              disabled={!availability.isApplicationAllowed}
               onPress={() => setShowRentalApplication(true)}
             />
           ) : null}
@@ -97,20 +104,24 @@ function FeatureButton({
   icon,
   label,
   primary = false,
+  disabled = false,
   onPress,
 }: {
   icon: React.ComponentProps<typeof Ionicons>['name']
   label: string
   primary?: boolean
+  disabled?: boolean
   onPress: () => void
 }): React.ReactElement {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
       onPress={onPress}
       className={`min-h-12 flex-row items-center justify-center gap-2 rounded-xl px-3 ${
         primary ? 'bg-primary' : 'border border-border bg-surface-muted'
-      }`}
+      } ${disabled ? 'opacity-50' : ''}`}
     >
       <Ionicons
         name={icon}
