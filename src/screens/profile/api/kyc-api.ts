@@ -1,4 +1,6 @@
 import { apiClient } from '@/shared/api/api-client'
+import { env } from '../../../shared/config/env'
+import { assertKycAvailable } from '../../../shared/config/kyc-maintenance'
 
 export interface KycImageUpload {
   uri: string
@@ -56,6 +58,7 @@ function appendImage(
 export function extractKycFront(
   image: KycImageUpload
 ): Promise<KycOcrFrontResult> {
+  assertKycAvailable(env.kycDemoMaintenanceMode)
   const formData = new FormData()
   appendImage(formData, 'frontID', image)
   return apiClient.post('/kyc/ocr-front', formData)
@@ -64,6 +67,7 @@ export function extractKycFront(
 export function extractKycBack(
   image: KycImageUpload
 ): Promise<KycOcrBackResult> {
+  assertKycAvailable(env.kycDemoMaintenanceMode)
   const formData = new FormData()
   appendImage(formData, 'backID', image)
   return apiClient.post('/kyc/ocr-back', formData)
@@ -82,6 +86,7 @@ export function verifyKycFace(
   selfie: KycImageUpload,
   frontCard: KycImageUpload
 ): Promise<KycBiometricResult> {
+  assertKycAvailable(env.kycDemoMaintenanceMode)
   const formData = new FormData()
   appendImage(formData, 'portraitImages', selfie)
   appendImage(formData, 'frontID', frontCard)
@@ -94,6 +99,7 @@ export function submitKyc(
   backCard: KycImageUpload,
   selfie: KycImageUpload
 ): Promise<{ status: 'pending' }> {
+  assertKycAvailable(env.kycDemoMaintenanceMode)
   const formData = new FormData()
   Object.entries(fields).forEach(([key, value]) => formData.append(key, value))
   appendImage(formData, 'frontCard', frontCard)

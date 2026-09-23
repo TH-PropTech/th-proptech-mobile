@@ -34,13 +34,21 @@ const property = (
 
 describe('getAvailabilityBadge', () => {
   it('maps reservation lifecycle to user-facing tags', () => {
-    expect(getAvailabilityBadge(property('reserved')).label).toBe(
-      'Có người giữ chỗ'
-    )
-    expect(getAvailabilityBadge(property('deposit-paid')).label).toBe(
-      'Đã đặt cọc'
-    )
-    expect(getAvailabilityBadge(property('rented')).label).toBe('Đang cho thuê')
-    expect(getAvailabilityBadge(property('available')).label).toBe('Đang trống')
+    expect(getAvailabilityBadge(property('reserved'))).toMatchObject({
+      label: 'Có người giữ chỗ',
+      isApplicationAllowed: false,
+    })
+    expect(getAvailabilityBadge(property('deposit-paid'))).toMatchObject({
+      label: 'Đã đặt cọc',
+      isApplicationAllowed: false,
+    })
+    expect(getAvailabilityBadge(property('rented'))).toMatchObject({
+      label: 'Đang cho thuê',
+      isApplicationAllowed: false,
+    })
+    expect(getAvailabilityBadge(property('available'))).toMatchObject({
+      label: 'Đang trống',
+      isApplicationAllowed: true,
+    })
   })
 })

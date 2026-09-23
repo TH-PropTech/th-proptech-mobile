@@ -11,6 +11,35 @@ export interface MobileRentalApplicationInput {
   notes?: string
   disclosureVersion: string
   acknowledgedDisclosureIds: string[]
+  selectedExecutionPolicy?: MobileRentalExecutionPolicyRef
+}
+
+export type SelectableRentalPackageDuration = 3 | 6 | 12 | 24
+
+export type MobileRentalExecutionStrategy = 'DEPOSIT_FIRST' | 'SIGN_FIRST'
+
+export interface MobileRentalExecutionPolicyRef {
+  policyId: string
+  version: number
+  strategy: MobileRentalExecutionStrategy
+  contentHash: string
+}
+
+export const SELECTABLE_RENTAL_DURATIONS = [3, 6, 12, 24] as const
+
+export interface MobileRentalPackage {
+  packageId: string
+  version: number
+  durationMonths: number
+  monthlyRent: number
+  depositPolicy:
+    | { type: 'MONTHS_OF_RENT'; months: number }
+    | { type: 'FIXED_AMOUNT'; amount: number }
+  resolvedDepositAmount: number
+  status: 'active' | 'inactive'
+  currency: 'VND'
+  allowedExecutionPolicies?: MobileRentalExecutionPolicyRef[]
+  defaultExecutionPolicy?: MobileRentalExecutionPolicyRef
 }
 
 export interface MobileRentalApplicationContext {
@@ -26,22 +55,11 @@ export interface MobileRentalApplicationContext {
     landlordDisplayName: string | null
   }
   pricingRevision: number
-  packages: Array<{
-    packageId: string
-    version: number
-    durationMonths: 1 | 3 | 6 | 12 | 24
-    monthlyRent: number
-    depositPolicy:
-      | { type: 'MONTHS_OF_RENT'; months: number }
-      | { type: 'FIXED_AMOUNT'; amount: number }
-    resolvedDepositAmount: number
-    status: 'active' | 'inactive'
-    currency: 'VND'
-  }>
+  packages: MobileRentalPackage[]
   disclosure: {
     version: string
     hash: string
-    items: Array<{ id: string; title: string; body: string; required: boolean }>
+    items: { id: string; title: string; body: string; required: boolean }[]
   }
 }
 
@@ -60,15 +78,119 @@ export interface MobileRentalApplication {
   packageSnapshot?: {
     packageId: string
     version: number
-    durationMonths: 1 | 3 | 6 | 12 | 24
+    durationMonths: number
     monthlyRent: number
     resolvedDepositAmount: number
+    defaultExecutionPolicy?: MobileRentalExecutionPolicyRef
   } | null
+  executionPolicySnapshot?: MobileRentalExecutionPolicyRef | null
   contractId?: string | null
 }
 
 interface MobileRentalApplicationList {
   items: MobileRentalApplication[]
+}
+
+export function isSelectableRentalDuration(
+  durationMonths: number
+): durationMonths is SelectableRentalPackageDuration {
+  return SELECTABLE_RENTAL_DURATIONS.some(
+    duration => duration === durationMonths
+  )
+}
+
+export function getSelectableRentalPackages(
+  packages: readonly MobileRentalPackage[]
+): MobileRentalPackage[] {
+  return packages.filter(
+    item =>
+      item.status === 'active' &&
+      isSelectableRentalDuration(item.durationMonths)
+  )
+}
+
+export function getLegacyRentalPackages(
+  packages: readonly MobileRentalPackage[]
+): MobileRentalPackage[] {
+  return packages.filter(item => item.durationMonths === 1)
+}
+
+export function getRentalExecutionPolicies(
+  packageItem: MobileRentalPackage | undefined
+): MobileRentalExecutionPolicyRef[] {
+  if (!packageItem) return []
+  if (packageItem.allowedExecutionPolicies?.length) {
+    return packageItem.allowedExecutionPolicies
+  }
+  return packageItem.defaultExecutionPolicy
+    ? [packageItem.defaultExecutionPolicy]
+    : []
+}
+
+export function getDefaultRentalExecutionPolicy(
+  packageItem: MobileRentalPackage | undefined
+): MobileRentalExecutionPolicyRef | null {
+  const policies = getRentalExecutionPolicies(packageItem)
+  return policies.length === 1 ? (policies[0] ?? null) : null
+}
+
+export function isCurrentRentalExecutionPolicySelection(
+  packageItem: MobileRentalPackage | undefined,
+  selectedPolicy: MobileRentalExecutionPolicyRef | null
+): boolean {
+  const policies = getRentalExecutionPolicies(packageItem)
+  if (policies.length === 0) return selectedPolicy === null
+  return Boolean(
+    selectedPolicy &&
+    policies.some(
+      policy =>
+        policy.policyId === selectedPolicy.policyId &&
+        policy.version === selectedPolicy.version &&
+        policy.strategy === selectedPolicy.strategy &&
+        policy.contentHash === selectedPolicy.contentHash
+    )
+  )
+}
+
+export function getRentalExecutionStrategyLabel(
+  strategy: MobileRentalExecutionStrategy
+): string {
+  return strategy === 'DEPOSIT_FIRST'
+    ? 'Cọc trước, ký sau'
+    : 'Ký trước, cọc sau'
+}
+
+export function isCurrentRentalPackageSelection(
+  context: MobileRentalApplicationContext,
+  packageId: string,
+  packageVersion: number
+): boolean {
+  return Boolean(
+    context.enabled &&
+    context.eligible &&
+    getSelectableRentalPackages(context.packages).some(
+      item => item.packageId === packageId && item.version === packageVersion
+    )
+  )
+}
+
+export function getRentalPackageDurationLabel(durationMonths: number): string {
+  return durationMonths === 1
+    ? '1 tháng · gói legacy (chỉ đọc)'
+    : `${durationMonths} tháng`
+}
+
+export function getMobileRentalApplicationContextMessage(
+  context: Pick<MobileRentalApplicationContext, 'enabled' | 'eligible'>,
+  selectablePackageCount: number,
+  legacyPackageCount: number
+): string {
+  if (!context.enabled) return 'Luồng đặt thuê đang tạm bảo trì.'
+  if (!context.eligible) return 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'
+  if (selectablePackageCount === 0 && legacyPackageCount > 0) {
+    return 'Căn hộ chỉ còn gói 1 tháng legacy để xem; không thể tạo đơn thuê mới.'
+  }
+  return 'Căn hộ hiện chưa có gói thuê mới đang hoạt động.'
 }
 
 export async function createRentalApplicationMobile(

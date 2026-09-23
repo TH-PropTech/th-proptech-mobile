@@ -1,8 +1,9 @@
 import React, { useState } from 'react'
-import { View, Text, Switch } from 'react-native'
+import { View, Text, Switch, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import {
   toggleSavedSearchAlertMobile,
+  deleteSavedSearchMobile,
   type MobileSavedSearch,
 } from '../api/saved-search-api'
 import { useApp } from '@/hooks/use-app'
@@ -10,9 +11,13 @@ import { themeColors } from '@/shared/config/theme'
 
 interface SavedSearchCardProps {
   item: MobileSavedSearch
+  onDeleted?: (searchId: string) => void
 }
 
-export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({ item }) => {
+export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({
+  item,
+  onDeleted,
+}) => {
   const { showToast } = useApp()
   const [enabled, setEnabled] = useState(item.alertEnabled)
 
@@ -33,6 +38,19 @@ export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({ item }) => {
     }
   }
 
+  const handleDelete = async (): Promise<void> => {
+    try {
+      await deleteSavedSearchMobile(item._id)
+      onDeleted?.(item._id)
+      showToast('ÄÃ£ xÃ³a bá»™ lá»c tÃ¬m kiáº¿m', 'success')
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error ? error.message : 'KhÃ´ng thá»ƒ xÃ³a bá»™ lá»c',
+        'error'
+      )
+    }
+  }
+
   return (
     <View className="bg-surface rounded-2xl p-4 mb-3 border border-border">
       <View className="flex-row items-center justify-between mb-2">
@@ -42,12 +60,29 @@ export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({ item }) => {
         >
           {item.name}
         </Text>
-        <Switch
-          value={enabled}
-          onValueChange={handleToggle}
-          trackColor={{ false: themeColors.border, true: themeColors.primary }}
-          thumbColor={themeColors.onPrimary}
-        />
+        <View className="flex-row items-center gap-2">
+          <Switch
+            value={enabled}
+            onValueChange={handleToggle}
+            trackColor={{
+              false: themeColors.border,
+              true: themeColors.primary,
+            }}
+            thumbColor={themeColors.onPrimary}
+          />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="XÃ³a bá»™ lá»c"
+            onPress={() => void handleDelete()}
+            className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted"
+          >
+            <Ionicons
+              name="trash-outline"
+              size={15}
+              color={themeColors.danger}
+            />
+          </Pressable>
+        </View>
       </View>
 
       <View className="flex-row items-center justify-between pt-2 border-t border-border/50">

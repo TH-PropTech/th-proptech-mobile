@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import {
   calculateLivingCostMobile,
+  saveLivingCostProfileMobile,
   type MobileLivingCostResult,
 } from '../api/living-cost-api'
 import { useApp } from '@/hooks/use-app'
@@ -20,12 +21,14 @@ interface CostCalculatorSheetProps {
   visible: boolean
   initialRent?: number
   onClose: () => void
+  onSaved?: () => void
 }
 
 export const CostCalculatorSheet: React.FC<CostCalculatorSheetProps> = ({
   visible,
   initialRent = 10000000,
   onClose,
+  onSaved,
 }) => {
   const { showToast } = useApp()
   const [rent, setRent] = useState(String(initialRent))
@@ -33,17 +36,21 @@ export const CostCalculatorSheet: React.FC<CostCalculatorSheetProps> = ({
   const [serviceFee, setServiceFee] = useState('500000')
   const [parkingFee, setParkingFee] = useState('150000')
   const [result, setResult] = useState<MobileLivingCostResult | null>(null)
+  const [profileName, setProfileName] = useState('')
   const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const getPayload = (): Parameters<typeof calculateLivingCostMobile>[0] => ({
+    monthlyRent: Number(rent) || 0,
+    occupants: Number(occupants) || 1,
+    serviceFee: Number(serviceFee) || 0,
+    parkingFee: Number(parkingFee) || 0,
+  })
 
   const handleCalculate = async (): Promise<void> => {
     try {
       setLoading(true)
-      const res = await calculateLivingCostMobile({
-        monthlyRent: Number(rent) || 0,
-        occupants: Number(occupants) || 1,
-        serviceFee: Number(serviceFee) || 0,
-        parkingFee: Number(parkingFee) || 0,
-      })
+      const res = await calculateLivingCostMobile(getPayload())
       setResult(res)
       showToast('Đã tính xong tổng chi phí sinh hoạt', 'success')
     } catch (error: unknown) {
@@ -53,6 +60,32 @@ export const CostCalculatorSheet: React.FC<CostCalculatorSheetProps> = ({
       )
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleSave = async (): Promise<void> => {
+    if (!profileName.trim()) {
+      showToast('Vui lÃ²ng Ä‘áº·t tÃªn cho há»“ sÆ¡ chi phÃ­', 'error')
+      return
+    }
+    try {
+      setSaving(true)
+      await saveLivingCostProfileMobile({
+        ...getPayload(),
+        name: profileName.trim(),
+      })
+      showToast('ÄÃ£ lÆ°u há»“ sÆ¡ chi phÃ­', 'success')
+      setProfileName('')
+      onSaved?.()
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'KhÃ´ng thá»ƒ lÆ°u há»“ sÆ¡ chi phÃ­',
+        'error'
+      )
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -144,6 +177,28 @@ export const CostCalculatorSheet: React.FC<CostCalculatorSheetProps> = ({
                   Điện: ~{formatVND(result.electricityEstimate?.mid || 0)} |
                   Nước: ~{formatVND(result.waterEstimate?.mid || 0)}
                 </Text>
+                <TextInput
+                  value={profileName}
+                  onChangeText={setProfileName}
+                  placeholder="Tên hồ sơ để lưu (không bắt buộc)"
+                  className="mt-3 rounded-xl border border-border bg-surface p-3 text-xs text-fg"
+                />
+                <Pressable
+                  onPress={() => void handleSave()}
+                  disabled={saving}
+                  className="mt-2 items-center rounded-xl border border-primary px-3 py-2"
+                >
+                  {saving ? (
+                    <ActivityIndicator
+                      color={themeColors.primary}
+                      size="small"
+                    />
+                  ) : (
+                    <Text className="text-xs font-bold text-primary">
+                      LÆ°u há»“ sÆ¡
+                    </Text>
+                  )}
+                </Pressable>
               </View>
             )}
           </ScrollView>

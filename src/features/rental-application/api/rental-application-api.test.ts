@@ -2,7 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/shared/api/api-client'
 import {
   createRentalApplicationMobile,
+  getLegacyRentalPackages,
+  getDefaultRentalExecutionPolicy,
+  getMobileRentalApplicationContextMessage,
   getRentalApplicationContextMobile,
+  getRentalExecutionPolicies,
+  getRentalExecutionStrategyLabel,
+  getRentalPackageDurationLabel,
+  getSelectableRentalPackages,
+  isCurrentRentalExecutionPolicySelection,
+  isCurrentRentalPackageSelection,
 } from './rental-application-api'
 
 vi.mock('@/shared/api/api-client', () => ({
@@ -53,6 +62,123 @@ describe('mobile rental application API', () => {
     await getRentalApplicationContextMobile('apartment-1')
     expect(apiClient.get).toHaveBeenCalledWith(
       '/rental-applications/context/apartment-1'
+    )
+  })
+
+  it('allows only active 3, 6, 12, and 24 month packages for new applications', () => {
+    const packages = [3, 6, 12, 24, 1, 9].map((durationMonths, index) => ({
+      packageId: `pkg-${durationMonths}`,
+      version: 1,
+      durationMonths,
+      monthlyRent: 10_000_000,
+      depositPolicy: { type: 'MONTHS_OF_RENT' as const, months: 2 },
+      resolvedDepositAmount: 20_000_000,
+      status: index === 5 ? ('inactive' as const) : ('active' as const),
+      currency: 'VND' as const,
+    }))
+
+    expect(
+      getSelectableRentalPackages(packages).map(item => item.durationMonths)
+    ).toEqual([3, 6, 12, 24])
+    expect(
+      getLegacyRentalPackages(packages).map(item => item.durationMonths)
+    ).toEqual([1])
+  })
+
+  it('rejects stale or unavailable package selections before submission', () => {
+    const context = {
+      enabled: true,
+      eligible: true,
+      reasonCode: null,
+      listing: {
+        id: 'apartment-1',
+        title: 'Apartment',
+        address: 'Address',
+        area: 60,
+        status: 'available',
+        landlordDisplayName: null,
+      },
+      pricingRevision: 2,
+      packages: [
+        {
+          packageId: 'pkg-12',
+          version: 4,
+          durationMonths: 12,
+          monthlyRent: 10_000_000,
+          depositPolicy: { type: 'MONTHS_OF_RENT' as const, months: 2 },
+          resolvedDepositAmount: 20_000_000,
+          status: 'active' as const,
+          currency: 'VND' as const,
+        },
+      ],
+      disclosure: { version: 'v1', hash: 'hash', items: [] },
+    }
+
+    expect(isCurrentRentalPackageSelection(context, 'pkg-12', 3)).toBe(false)
+    expect(
+      isCurrentRentalPackageSelection(
+        { ...context, eligible: false },
+        'pkg-12',
+        4
+      )
+    ).toBe(false)
+    expect(
+      getMobileRentalApplicationContextMessage(
+        { enabled: true, eligible: false },
+        1,
+        0
+      )
+    ).toContain('chưa đủ điều kiện')
+  })
+
+  it('labels legacy one-month snapshots as read-only', () => {
+    expect(getRentalPackageDurationLabel(1)).toBe(
+      '1 tháng · gói legacy (chỉ đọc)'
+    )
+    expect(getRentalPackageDurationLabel(24)).toBe('24 tháng')
+  })
+
+  it('supports one or two published execution policies and rejects stale policy references', () => {
+    const depositFirst = {
+      policyId: 'deposit-first',
+      version: 2,
+      strategy: 'DEPOSIT_FIRST' as const,
+      contentHash: 'deposit-hash',
+    }
+    const signFirst = {
+      policyId: 'sign-first',
+      version: 1,
+      strategy: 'SIGN_FIRST' as const,
+      contentHash: 'sign-hash',
+    }
+    const packageItem = {
+      packageId: 'pkg-12',
+      version: 4,
+      durationMonths: 12,
+      monthlyRent: 10_000_000,
+      depositPolicy: { type: 'MONTHS_OF_RENT' as const, months: 2 },
+      resolvedDepositAmount: 20_000_000,
+      status: 'active' as const,
+      currency: 'VND' as const,
+      allowedExecutionPolicies: [depositFirst, signFirst],
+    }
+
+    expect(getRentalExecutionPolicies(packageItem)).toEqual([
+      depositFirst,
+      signFirst,
+    ])
+    expect(getDefaultRentalExecutionPolicy(packageItem)).toBeNull()
+    expect(
+      isCurrentRentalExecutionPolicySelection(packageItem, depositFirst)
+    ).toBe(true)
+    expect(
+      isCurrentRentalExecutionPolicySelection(packageItem, {
+        ...depositFirst,
+        contentHash: 'stale-hash',
+      })
+    ).toBe(false)
+    expect(getRentalExecutionStrategyLabel('SIGN_FIRST')).toBe(
+      'Ký trước, cọc sau'
     )
   })
 })

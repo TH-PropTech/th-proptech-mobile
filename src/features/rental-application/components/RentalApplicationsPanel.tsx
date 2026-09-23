@@ -102,6 +102,21 @@ export function RentalApplicationsPanel({
             {item.packageSnapshot?.durationMonths ?? '—'} tháng · Chuyển vào{' '}
             {new Date(item.moveInDate).toLocaleDateString('vi-VN')}
           </Text>
+          {item.packageSnapshot?.durationMonths === 1 ? (
+            <View
+              accessibilityLabel="Hợp đồng legacy một tháng chỉ đọc"
+              className="flex-row items-center gap-1"
+            >
+              <Ionicons
+                name="lock-closed-outline"
+                size={14}
+                color={themeColors.muted}
+              />
+              <Text className="text-xs text-muted">
+                Hợp đồng legacy chỉ đọc; không thể dùng lại cho đơn mới.
+              </Text>
+            </View>
+          ) : null}
           {mode === 'landlord' && item.status === 'pending' ? (
             <>
               <TextInput

@@ -1,0 +1,10 @@
+feat(contracts): add mobile trust panel and execution policy gates [PROP-321]
+
+- Add MobileContractTrustPanel with canonical PDF artifact metadata,
+  SHA-256 digest display, and dual SmartCA signer evidence cards.
+- Support 3, 6, 12, 24-month duration packages, read-only legacy
+  snapshots, and execution policy consent in rental application sheet.
+- Integrate real-time availability projections (Reserved, Deposit Paid,
+  Active Lease) disabling invalid tenant application attempts.
+- Replace all raw OS emojis with Lucide and Ionicons vector icons and
+  implement mock-safe unit tests.

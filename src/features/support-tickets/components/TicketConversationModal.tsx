@@ -12,7 +12,9 @@ import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
 import {
   addTicketMessageMobile,
+  closeSupportTicketMobile,
   getSupportTicketDetailMobile,
+  type MobileSupportTicket,
   type MobileTicketMessage,
 } from '../api/support-ticket-api'
 import { themeColors } from '@/shared/config/theme'
@@ -20,22 +22,28 @@ import { themeColors } from '@/shared/config/theme'
 interface TicketConversationModalProps {
   ticketId: string | null
   onClose: () => void
+  onClosed?: (ticket: MobileSupportTicket) => void
 }
 
 export function TicketConversationModal({
   ticketId,
   onClose,
+  onClosed,
 }: TicketConversationModalProps): React.ReactElement {
   const { showToast } = useApp()
   const [messages, setMessages] = useState<MobileTicketMessage[]>([])
   const [reply, setReply] = useState('')
   const [loading, setLoading] = useState(false)
+  const [ticket, setTicket] = useState<MobileSupportTicket | null>(null)
 
   useEffect(() => {
     if (!ticketId) return
     setLoading(true)
     getSupportTicketDetailMobile(ticketId)
-      .then(result => setMessages(result.messages))
+      .then(result => {
+        setTicket(result.ticket)
+        setMessages(result.messages)
+      })
       .catch((error: unknown) =>
         showToast(
           error instanceof Error ? error.message : 'Không thể tải hội thoại',
@@ -44,6 +52,23 @@ export function TicketConversationModal({
       )
       .finally(() => setLoading(false))
   }, [showToast, ticketId])
+
+  const closeTicket = async (): Promise<void> => {
+    if (!ticketId) return
+    try {
+      const updated = await closeSupportTicketMobile(ticketId)
+      setTicket(updated)
+      onClosed?.(updated)
+      showToast('ÄÃ£ Ä‘Ã³ng yÃªu cáº§u há»— trá»£', 'success')
+    } catch (error: unknown) {
+      showToast(
+        error instanceof Error
+          ? error.message
+          : 'KhÃ´ng thá»ƒ Ä‘Ã³ng yÃªu cáº§u',
+        'error'
+      )
+    }
+  }
 
   const sendReply = async (): Promise<void> => {
     if (!ticketId || !reply.trim()) return
@@ -72,6 +97,15 @@ export function TicketConversationModal({
           <Pressable accessibilityRole="button" onPress={onClose}>
             <Ionicons name="close" size={22} color={themeColors.muted} />
           </Pressable>
+          {ticket && ticket.status !== 'closed' ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void closeTicket()}
+              className="rounded-lg border border-border px-2 py-1"
+            >
+              <Text className="text-[11px] font-bold text-primary">ÄÃ³ng</Text>
+            </Pressable>
+          ) : null}
         </View>
         {loading ? (
           <ActivityIndicator className="mt-8" color={themeColors.primary} />

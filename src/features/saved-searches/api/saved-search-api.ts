@@ -1,4 +1,4 @@
-import { apiClient } from '../../../shared/api/api-client'
+import { apiClient } from '@/shared/api/api-client'
 
 export interface MobileSavedSearch {
   _id: string
@@ -45,11 +45,33 @@ export async function toggleSavedSearchAlertMobile(
   )
 }
 
+export async function deleteSavedSearchMobile(searchId: string): Promise<void> {
+  await apiClient.delete(`/saved-searches/${searchId}`)
+}
+
 export async function getSearchAlertsMobile(): Promise<{
   items: MobileSearchAlert[]
   total: number
 }> {
   return apiClient.get<{ items: MobileSearchAlert[]; total: number }>(
     '/saved-searches/alerts'
+  )
+}
+
+export async function markSearchAlertReadMobile(
+  alertId: string
+): Promise<MobileSearchAlert> {
+  return apiClient.patch<MobileSearchAlert>(
+    `/saved-searches/alerts/${alertId}/read`,
+    {}
+  )
+}
+
+export async function markAllSearchAlertsReadMobile(): Promise<{
+  success: boolean
+}> {
+  return apiClient.patch<{ success: boolean }>(
+    '/saved-searches/alerts/read-all',
+    {}
   )
 }
