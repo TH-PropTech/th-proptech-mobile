@@ -42,6 +42,7 @@ export interface MobileCanonicalArtifact {
   templateKey: string
   templateVersion: number
   artifactHash: string
+  canonicalContentHash?: string | null
   contentType: 'application/pdf'
 }
 
