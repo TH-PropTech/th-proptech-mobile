@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MobileContractView } from '../api/contracts-api'
-import canonicalWorkspaceFixture from '../../../../../integration/fixtures/canonical-workspace.fixture.json'
+import canonicalWorkspaceFixture from '../test-fixtures/canonical-workspace.fixture.json'
 
 describe('Mobile canonical workspace fixture', () => {
   it('preserves the server-owned artifact, amendment, and ledger states', () => {
