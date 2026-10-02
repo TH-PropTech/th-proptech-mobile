@@ -1,0 +1,72 @@
+import { useCallback, useEffect, useState } from 'react'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { router, type Href } from 'expo-router'
+import { Screen } from '@/shared/ui/screen'
+import { AppHeader } from '@/shared/ui/app-header'
+import {
+  getMobileContracts,
+  type MobileContract,
+} from '@/features/contracts/api/contracts-api'
+
+export function ContractsListScreen(): React.ReactElement {
+  const [items, setItems] = useState<MobileContract[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async (): Promise<void> => {
+    setLoading(true)
+    setError(null)
+    try {
+      setItems(await getMobileContracts())
+    } catch (cause: unknown) {
+      setError(
+        cause instanceof Error ? cause.message : 'Không tải được hợp đồng.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <Screen>
+      <AppHeader title="Hợp đồng của tôi" />
+      {loading ? <ActivityIndicator accessibilityLabel="Đang tải" /> : null}
+      {error ? (
+        <View className="gap-3 rounded-2xl border border-danger/30 bg-surface p-4">
+          <Text className="text-xs text-danger">{error}</Text>
+          <Pressable
+            onPress={() => void load()}
+            className="rounded-xl bg-primary p-3"
+          >
+            <Text className="text-center text-xs font-bold text-white">
+              Thử lại
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+      {!loading && !error && items.length === 0 ? (
+        <Text className="text-xs text-muted">Chưa có hợp đồng.</Text>
+      ) : null}
+      {items.map(item => (
+        <Pressable
+          key={item._id}
+          accessibilityRole="button"
+          onPress={() =>
+            router.push(`/contracts/${encodeURIComponent(item._id)}` as Href)
+          }
+          className="gap-2 rounded-2xl border border-border bg-surface p-4"
+        >
+          <Text className="font-bold text-sm text-fg">{item.contractCode}</Text>
+          <Text className="text-xs text-muted">{item.propertyTitle}</Text>
+          <Text className="text-xs font-semibold text-primary">
+            {item.status}
+          </Text>
+        </Pressable>
+      ))}
+    </Screen>
+  )
+}

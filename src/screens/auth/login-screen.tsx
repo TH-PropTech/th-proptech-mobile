@@ -98,6 +98,7 @@ export function LoginScreen(): React.ReactElement {
           email: successResp.user.email,
           phone: successResp.user.phone || '',
           kycStatus: successResp.user.kycStatus || 'not-started',
+          roles: successResp.user.roles ?? [],
         })
         router.replace('/(tabs)')
       } catch (err: unknown) {
@@ -172,6 +173,7 @@ export function LoginScreen(): React.ReactElement {
           email: response.user.email,
           phone: response.user.phone || '',
           kycStatus: response.user.kycStatus || 'not-started',
+          roles: response.user.roles ?? [],
         })
         router.replace('/(tabs)')
       } catch (err: unknown) {

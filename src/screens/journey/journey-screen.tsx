@@ -1,5 +1,6 @@
 import React from 'react'
 import { ScrollView, Text, View, Pressable } from 'react-native'
+import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
@@ -15,6 +16,7 @@ import { useJourneyState, type ActiveTab } from './use-journey-state'
 import { TenantActionCards } from './components/tenant-action-cards'
 import { LandlordActionCards } from './components/landlord-action-cards'
 import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
+import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
@@ -22,6 +24,11 @@ export function JourneyScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Title & App Header */}
+      <View className="px-5">
+        <Text className="self-start rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
+          {DEMO_MODE_LABEL}
+        </Text>
+      </View>
       <View className="px-5">
         <AppHeader title="Hồ sơ thuê" />
       </View>
@@ -70,6 +77,18 @@ export function JourneyScreen(): React.ReactElement {
             className={`font-semibold text-xs ${state.roleTab === 'landlord' ? 'text-accent-DEFAULT' : 'text-muted'}`}
           >
             Tôi cho thuê
+          </Text>
+        </Pressable>
+      </View>
+
+      <View className="px-5 pb-3">
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/contracts' as Href)}
+          className="rounded-xl border border-primary/30 bg-primary-soft p-3"
+        >
+          <Text className="text-center text-xs font-bold text-primary">
+            Hợp đồng của tôi
           </Text>
         </Pressable>
       </View>

@@ -25,6 +25,56 @@ export interface MobileContract {
   ledgerStatus?: string | null
   ledgerNetworkMode?: 'simulation' | 'fabric' | null
   ledgerRecordedAt?: string | null
+  flow?: MobileContractFlow | null
+  depositDetails?: MobileContractDeposit | null
+  financialSummary?: MobileFinancialSummary | null
+  settlement?: MobileContractSettlement | null
+}
+
+export interface MobileContractFlow {
+  activeStage?: string | null
+  stages?: { key: string; status: string; label?: string }[]
+  nextActions?: { action: string; enabled: boolean; label?: string }[]
+}
+
+export interface MobileContractDeposit {
+  id?: string | null
+  status: string
+  amount?: number | null
+  contentHash?: string | null
+  contentRevision?: number | null
+  paymentRequest?: MobilePaymentRequest | null
+  receipt?: { receiptCode: string; receiptHash: string; paidAt: string } | null
+}
+
+export interface MobilePaymentRequest {
+  invoiceCode: string
+  total: number
+  currency: 'VND'
+  transferContent: string
+  deepLink?: string | null
+  expiresAt: string
+  simulation: boolean
+}
+
+export interface MobileFinancialSummary {
+  monthlyRent: number
+  deposit: number
+  paidTotal?: number
+  outstandingTotal?: number
+}
+
+export interface MobileContractSettlement {
+  id: string
+  status: string
+  total: number
+  dueAt: string
+  lines: { kind: string; amount: number; paymentId?: string | null }[]
+  handover?: {
+    revision: number
+    completedAt?: string | null
+    handoverHash?: string | null
+  } | null
 }
 
 export interface MobileContractIntegrity {
@@ -117,6 +167,26 @@ export type MobileSmartCaStatus =
   | 'signed'
   | 'rejected'
   | 'expired'
+  | 'cancelled'
+
+export interface MobileSmartCaCertificate {
+  serialNumber: string
+  subject?: string
+  issuer?: string
+  validFrom?: string
+  validTo?: string
+}
+
+export interface MobileSmartCaCertificateList {
+  certificates: MobileSmartCaCertificate[]
+}
+
+export interface MobileSmartCaSigningInput {
+  idempotencyKey: string
+  certificateSerial?: string
+  smartCaPassword: string
+  smartCaOtp: string
+}
 
 export interface MobileSmartCaSigningSession {
   id?: string
@@ -181,11 +251,29 @@ export async function downloadMobileContract(
 }
 
 export async function createMobileSmartCaSigningSession(
-  contractId: string
+  contractId: string,
+  input?: MobileSmartCaSigningInput
 ): Promise<MobileSmartCaSigningSession> {
   return apiClient.post<MobileSmartCaSigningSession>(
     `/contracts/${contractId}/smartca/signing-sessions`,
-    {}
+    input ?? {}
+  )
+}
+
+export async function getMobileSmartCaCertificates(
+  contractId: string
+): Promise<MobileSmartCaCertificateList> {
+  return apiClient.get<MobileSmartCaCertificateList>(
+    `/contracts/${contractId}/smartca/certificates`
+  )
+}
+
+export async function getMobileSmartCaSigningSession(
+  contractId: string,
+  sessionId: string
+): Promise<MobileSmartCaSigningSession> {
+  return apiClient.get<MobileSmartCaSigningSession>(
+    `/contracts/${contractId}/smartca/signing-sessions/${sessionId}`
   )
 }
 

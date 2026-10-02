@@ -11,6 +11,7 @@ import { Badge } from '@/shared/ui/badge'
 import { RentalBill } from './types'
 import { LandlordEscrow } from './landlord-escrow'
 import { LandlordProfit } from './landlord-profit'
+import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export interface TabBillsProps {
   role: 'tenant' | 'landlord'
@@ -31,6 +32,9 @@ export function TabBills({
     <View className="gap-4">
       {/* Financial analysis SVG Chart */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
+        <Text className="self-start rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
+          {DEMO_MODE_LABEL}
+        </Text>
         <View className="flex-row justify-between items-center">
           <View className="flex-1 pr-2">
             <Text className="font-display font-bold text-xs text-fg">
