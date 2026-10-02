@@ -1,0 +1,229 @@
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
+import { router } from 'expo-router'
+import { useApp } from '@/hooks/use-app'
+import { Screen } from '@/shared/ui/screen'
+import { AppHeader } from '@/shared/ui/app-header'
+import {
+  getMobileContract,
+  getMobileContractView,
+  type MobileContract,
+  type MobileContractView,
+} from '@/features/contracts/api/contracts-api'
+import { MobileContractTrustPanel } from '@/features/contracts/components/contract-trust-panel'
+import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
+import {
+  confirmMobileHandover,
+  getMobileDepositAgreement,
+  initMobileSettlement,
+  type MobileDepositAgreement,
+  updateMobileHandover,
+} from '@/features/payments/api/payments-api'
+import { DepositActionCard } from '@/features/payments/components/DepositActionCard'
+import { HandoverCard } from '@/features/payments/components/HandoverCard'
+import { SettlementCard } from '@/features/payments/components/SettlementCard'
+
+export function ContractDetailScreen({
+  contractId,
+}: {
+  contractId: string
+}): React.ReactElement {
+  const { user } = useApp()
+  const [view, setView] = useState<MobileContractView | null>(null)
+  const [contract, setContract] = useState<MobileContract | null>(null)
+  const [depositAgreement, setDepositAgreement] =
+    useState<MobileDepositAgreement | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [actionMessage, setActionMessage] = useState<string | null>(null)
+  const [actionBusy, setActionBusy] = useState(false)
+
+  const loadDepositAgreement = async (
+    nextContract: MobileContract | null
+  ): Promise<void> => {
+    const depositAgreementId = nextContract?.depositDetails?.id
+    if (!depositAgreementId) {
+      setDepositAgreement(null)
+      return
+    }
+    try {
+      setDepositAgreement(await getMobileDepositAgreement(depositAgreementId))
+    } catch {
+      // Giữ nguyên trạng thái cọc đã tải trước đó nếu lần tải lại này lỗi.
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    void Promise.all([
+      getMobileContractView(contractId),
+      getMobileContract(contractId),
+    ])
+      .then(([nextView, nextContract]) => {
+        if (active) {
+          setView(nextView)
+          setContract(nextContract)
+          void loadDepositAgreement(nextContract)
+        }
+      })
+      .catch((cause: unknown): void => {
+        if (active)
+          setError(
+            cause instanceof Error ? cause.message : 'Không tải được hợp đồng.'
+          )
+      })
+    return (): void => {
+      active = false
+    }
+  }, [contractId])
+
+  const signerRole = user.roles?.includes('landlord') ? 'landlord' : 'tenant'
+
+  const reload = async (): Promise<void> => {
+    const [nextView, nextContract] = await Promise.all([
+      getMobileContractView(contractId),
+      getMobileContract(contractId),
+    ])
+    setView(nextView)
+    setContract(nextContract)
+    await loadDepositAgreement(nextContract)
+  }
+
+  const handleSettlementPay = async (): Promise<void> => {
+    const settlementId = contract?.settlement?.id
+    if (!settlementId) return
+    setActionBusy(true)
+    setActionMessage(null)
+    try {
+      const intent = await initMobileSettlement(settlementId)
+      setActionMessage(`Đã tạo phiên thanh toán ${intent.txRef}`)
+      if (intent.deepLink) await Linking.openURL(intent.deepLink)
+      await reload()
+    } catch (cause: unknown) {
+      setActionMessage(
+        cause instanceof Error
+          ? cause.message
+          : 'Không thể tạo phiên thanh toán.'
+      )
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  const handleRecordHandover = async (): Promise<void> => {
+    const settlementId = contract?.settlement?.id
+    if (!settlementId) return
+    setActionBusy(true)
+    setActionMessage(null)
+    try {
+      await updateMobileHandover(settlementId, {
+        handedOverAt: new Date().toISOString(),
+        electricity: 0,
+        water: 0,
+        keyCount: 1,
+        notes: 'Biên bản bàn giao được ghi nhận trong ứng dụng.',
+      })
+      setActionMessage('Đã ghi biên bản bàn giao; chờ bên thuê xác nhận.')
+      await reload()
+    } catch (cause: unknown) {
+      setActionMessage(
+        cause instanceof Error
+          ? cause.message
+          : 'Không thể ghi biên bản bàn giao.'
+      )
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  const handleConfirmHandover = async (): Promise<void> => {
+    const settlement = contract?.settlement
+    if (!settlement?.id || !settlement.handover?.handoverHash) return
+    setActionBusy(true)
+    setActionMessage(null)
+    try {
+      await confirmMobileHandover(
+        settlement.id,
+        settlement.handover.handoverHash,
+        'tenant'
+      )
+      setActionMessage('Đã xác nhận biên bản bàn giao.')
+      await reload()
+    } catch (cause: unknown) {
+      setActionMessage(
+        cause instanceof Error
+          ? cause.message
+          : 'Không thể xác nhận biên bản bàn giao.'
+      )
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  return (
+    <Screen>
+      <AppHeader title={view?.contract.code ?? 'Hợp đồng'} />
+      <Pressable onPress={() => router.back()}>
+        <Text className="text-xs font-semibold text-primary">
+          Quay lại danh sách
+        </Text>
+      </Pressable>
+      {!view && !error ? (
+        <ActivityIndicator accessibilityLabel="Đang tải" />
+      ) : null}
+      {error ? <Text className="text-xs text-danger">{error}</Text> : null}
+      {view ? (
+        <View className="gap-3">
+          <Text className="text-sm font-bold text-fg">
+            Trạng thái: {view.contract.status}
+          </Text>
+          <MobileContractTrustPanel
+            contractId={contractId}
+            signerRole={signerRole}
+          />
+          {actionMessage ? (
+            <Text className="text-xs text-info">{actionMessage}</Text>
+          ) : null}
+          {depositAgreement ? (
+            <DepositActionCard
+              agreement={depositAgreement}
+              onRefresh={setDepositAgreement}
+            />
+          ) : null}
+          {contract?.settlement ? (
+            <>
+              <SettlementCard
+                role={signerRole}
+                settlement={contract.settlement}
+                busy={actionBusy}
+                onPay={handleSettlementPay}
+                onRefresh={() => void reload()}
+              />
+              <HandoverCard
+                role={signerRole}
+                enabled={
+                  contract.status === 'active' ||
+                  view.executionPolicy.activationReady
+                }
+                handover={contract.settlement.handover}
+                busy={actionBusy}
+                onRecord={handleRecordHandover}
+                onConfirm={handleConfirmHandover}
+              />
+            </>
+          ) : null}
+          <LedgerEvidenceList
+            networkMode={view.ledger.networkMode}
+            entries={[
+              {
+                id: `${contractId}-ledger`,
+                event: 'contract.ledger',
+                status: view.ledger.status,
+                txHash: view.ledger.txHash,
+              },
+            ]}
+          />
+        </View>
+      ) : null}
+    </Screen>
+  )
+}

@@ -7,7 +7,12 @@ import {
   initialNotifications,
   profile,
 } from '@/data/rental'
-import { apiClient, initApiClient } from '@/shared/api/api-client'
+import {
+  apiClient,
+  initApiClient,
+  setAuthToken,
+  setRefreshToken,
+} from '@/shared/api/api-client'
 import * as SecureStore from 'expo-secure-store'
 
 interface BookingDraft {
@@ -39,6 +44,7 @@ export interface ToastState {
 export interface AppContextValue {
   user: UserProfile
   authenticated: boolean
+  initializing: boolean
   favorites: string[]
   bookings: Booking[]
   notifications: NotificationItem[]
@@ -216,6 +222,7 @@ export function AppProvider({
     return {
       user,
       authenticated,
+      initializing: isInitializing,
       favorites,
       bookings,
       notifications,
@@ -236,6 +243,8 @@ export function AppProvider({
       signOut: (): void => {
         setUser(profile)
         setAuthenticated(false)
+        setAuthToken(null)
+        setRefreshToken(null)
         SecureStore.deleteItemAsync('userProfile').catch(() => {})
         SecureStore.deleteItemAsync('accessToken').catch(() => {})
         SecureStore.deleteItemAsync('refreshToken').catch(() => {})
@@ -248,7 +257,15 @@ export function AppProvider({
         )
       },
     }
-  }, [authenticated, bookings, favorites, notifications, user, toast])
+  }, [
+    authenticated,
+    bookings,
+    favorites,
+    isInitializing,
+    notifications,
+    user,
+    toast,
+  ])
 
   if (isInitializing) {
     return <></>

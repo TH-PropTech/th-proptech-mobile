@@ -88,6 +88,20 @@ export function getMobileSmartCaStatusPresentation(
         retryable: false,
         icon: 'time-outline',
       }
+    case 'cancelled':
+      return {
+        label: 'Phiên SmartCA đã hủy',
+        guidance: 'Tạo phiên ký mới sau khi kiểm tra lại chứng thư.',
+        retryable: true,
+        icon: 'close-circle-outline',
+      }
+    default:
+      return {
+        label: 'Trạng thái SmartCA chưa xác định',
+        guidance: 'Kiểm tra lại trạng thái phiên ký trước khi tiếp tục.',
+        retryable: false,
+        icon: 'time-outline',
+      }
   }
 }
 

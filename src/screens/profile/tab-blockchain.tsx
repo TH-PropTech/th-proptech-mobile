@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { BlockchainLog } from './types'
+import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export interface TabBlockchainProps {
   blockchainLogs: BlockchainLog[]
@@ -17,6 +18,9 @@ export function TabBlockchain({
   return (
     <View className="bg-white border border-border rounded-2xl p-4 gap-4">
       <View className="gap-1">
+        <Text className="self-start rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
+          {DEMO_MODE_LABEL}
+        </Text>
         <Text className="font-display font-bold text-xs text-fg">
           Nhật ký giao dịch
         </Text>

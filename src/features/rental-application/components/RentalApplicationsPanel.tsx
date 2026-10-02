@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { router, type Href } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -13,6 +14,7 @@ import {
   respondRentalApplicationMobile,
   type MobileRentalApplication,
 } from '../api/rental-application-api'
+import { resolveContractHandoffId } from './rental-application-handoff'
 
 export function RentalApplicationsPanel({
   mode,
@@ -102,6 +104,21 @@ export function RentalApplicationsPanel({
             {item.packageSnapshot?.durationMonths ?? '—'} tháng · Chuyển vào{' '}
             {new Date(item.moveInDate).toLocaleDateString('vi-VN')}
           </Text>
+          {resolveContractHandoffId(item.contractId) ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() =>
+                router.push(
+                  `/contracts/${encodeURIComponent(resolveContractHandoffId(item.contractId) ?? '')}` as Href
+                )
+              }
+              className="rounded-lg border border-primary/30 bg-primary-soft p-2.5"
+            >
+              <Text className="text-center text-xs font-bold text-primary">
+                Mở hợp đồng
+              </Text>
+            </Pressable>
+          ) : null}
           {item.packageSnapshot?.durationMonths === 1 ? (
             <View
               accessibilityLabel="Hợp đồng legacy một tháng chỉ đọc"

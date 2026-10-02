@@ -5,7 +5,7 @@ import type { ApiErrorBody, ApiResponse } from './api-response'
 import * as SecureStore from 'expo-secure-store'
 
 const getDevHostIp = (): string | null => {
-  if (!__DEV__) return null
+  if (typeof __DEV__ === 'undefined' || !__DEV__) return null
   const hostUri = Constants.expoConfig?.hostUri
   return hostUri ? (hostUri.split(':')[0] ?? null) : null
 }
@@ -203,7 +203,30 @@ export class ApiClient {
       clearTimeout(timeoutId)
     }
 
-    let payload = (await response.json()) as ApiResponse<TData>
+    const readPayload = async (
+      nextResponse: Response
+    ): Promise<ApiResponse<TData>> => {
+      if (nextResponse.status === 204) {
+        return {
+          success: true,
+          data: undefined as TData,
+          error: null,
+          meta: null,
+        }
+      }
+      const raw = await nextResponse.text()
+      if (!raw.trim()) {
+        return {
+          success: true,
+          data: undefined as TData,
+          error: null,
+          meta: null,
+        }
+      }
+      return JSON.parse(raw) as ApiResponse<TData>
+    }
+
+    let payload = await readPayload(response)
 
     // Auto-refresh token on 401 unauthorized
     if (response.status === 401 && !path.includes('/auth/refresh')) {
@@ -225,8 +248,13 @@ export class ApiClient {
                   }
                 )
                 if (refreshRes.ok) {
-                  const refreshPayload = await refreshRes.json()
-                  if (refreshPayload.success && refreshPayload.data) {
+                  const refreshText = await refreshRes.text()
+                  const refreshPayload = refreshText.trim()
+                    ? (JSON.parse(
+                        refreshText
+                      ) as ApiResponse<RefreshResponseData>)
+                    : null
+                  if (refreshPayload?.success && refreshPayload.data) {
                     const data = refreshPayload.data
                     setAuthToken(data.accessToken)
                     setRefreshToken(data.refreshToken)
@@ -248,9 +276,10 @@ export class ApiClient {
             newHeaders.set('Authorization', `Bearer ${newTokens.accessToken}`)
             init.headers = newHeaders
             response = await fetch(url, init)
-            payload = (await response.json()) as ApiResponse<TData>
+            payload = await readPayload(response)
           }
-        } catch {
+        } catch (error) {
+          globalThis.console.warn('Token refresh failed:', error)
           refreshTokenPromise = null
         }
       }
