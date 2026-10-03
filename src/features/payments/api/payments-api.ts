@@ -1,5 +1,13 @@
 import { apiClient } from '@/shared/api/api-client'
 
+export type PaymentProviderName =
+  | 'mock-bank'
+  | 'vnpay'
+  | 'momo'
+  | 'zalopay'
+  | 'sepay'
+  | 'techcombank'
+
 export interface MobilePayment {
   _id: string
   contractId: string
@@ -13,6 +21,7 @@ export interface MobilePayment {
 }
 
 export interface MobilePaymentInit {
+  provider?: PaymentProviderName
   txRef: string
   amount: number
   description: string
@@ -21,6 +30,33 @@ export interface MobilePaymentInit {
   expiresAt: string
   status: 'pending'
   transferContent?: string
+}
+
+/** Gateways the backend allow-list exposes (no credentials). */
+export interface MobilePaymentProviderOption {
+  provider: PaymentProviderName
+  label: string
+  simulation: boolean
+}
+
+/** Tenant's gateway choice; the server enforces the allow-list. */
+export interface MobilePaymentChoice {
+  provider?: PaymentProviderName
+}
+
+function mobileChoiceBody(choice: MobilePaymentChoice): {
+  provider?: PaymentProviderName
+  clientChannel: 'mobile'
+} {
+  return choice.provider
+    ? { provider: choice.provider, clientChannel: 'mobile' }
+    : { clientChannel: 'mobile' }
+}
+
+export async function getMobilePaymentProviders(): Promise<
+  MobilePaymentProviderOption[]
+> {
+  return apiClient.get<MobilePaymentProviderOption[]>('/bank/providers')
 }
 
 export interface MobileDepositAgreement {
@@ -36,7 +72,7 @@ export interface MobileDepositAgreement {
 
 export interface MobileLinkedWallet {
   userId: string
-  provider: 'mock-bank' | 'vnpay' | 'momo' | 'sepay' | 'techcombank'
+  provider: PaymentProviderName
   externalAccountRef: string
   status: 'linked' | 'unlinked'
   simulation: boolean
@@ -50,9 +86,13 @@ export async function getMobilePayments(
 }
 
 export async function initMobileDeposit(
-  depositAgreementId: string
+  depositAgreementId: string,
+  choice: MobilePaymentChoice = {}
 ): Promise<MobilePaymentInit> {
-  return apiClient.post('/bank/deposit/init', { depositAgreementId })
+  return apiClient.post('/bank/deposit/init', {
+    depositAgreementId,
+    ...mobileChoiceBody(choice),
+  })
 }
 
 export async function getMobileDepositAgreement(
@@ -127,9 +167,13 @@ export async function confirmMobileHandover(
 }
 
 export async function initMobileRent(
-  paymentId: string
+  paymentId: string,
+  choice: MobilePaymentChoice = {}
 ): Promise<MobilePaymentInit> {
-  return apiClient.post('/bank/rent/init', { paymentId })
+  return apiClient.post('/bank/rent/init', {
+    paymentId,
+    ...mobileChoiceBody(choice),
+  })
 }
 
 export async function getMobileWallet(): Promise<MobileLinkedWallet> {

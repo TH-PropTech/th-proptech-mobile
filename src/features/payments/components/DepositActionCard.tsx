@@ -4,11 +4,20 @@ import {
   consentMobileDeposit,
   getMobileDepositAgreement,
   getMobileDepositPaymentRequest,
+  getMobilePaymentProviders,
   type MobileDepositAgreement,
   type MobilePaymentInit,
+  type MobilePaymentProviderOption,
+  type PaymentProviderName,
   initMobileDeposit,
 } from '../api/payments-api'
 import { isDepositConflict } from './deposit-action-state'
+import {
+  defaultGateway,
+  hasGatewayChoice,
+  isPaymentResultUrl,
+  shouldOpenGateway,
+} from './gateway-choice'
 
 export interface DepositActionCardProps {
   agreement: MobileDepositAgreement
@@ -22,16 +31,41 @@ export function DepositActionCard({
   const [request, setRequest] = useState<MobilePaymentInit | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [providers, setProviders] = useState<MobilePaymentProviderOption[]>([])
+  const [provider, setProvider] = useState<PaymentProviderName>('mock-bank')
 
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state): void => {
-      if (state === 'active') {
-        void getMobileDepositAgreement(agreement._id)
-          .then(onRefresh)
-          .catch(() => undefined)
-      }
+    let active = true
+    getMobilePaymentProviders()
+      .then(list => {
+        if (!active) return
+        setProviders(list)
+        setProvider(defaultGateway(list))
+      })
+      .catch(() => undefined)
+    return (): void => {
+      active = false
+    }
+  }, [])
+
+  // Returning from the gateway (app focus or thproptech://payment-result)
+  // reloads canonical state; the return query is never trusted.
+  useEffect(() => {
+    const reload = (): void => {
+      void getMobileDepositAgreement(agreement._id)
+        .then(onRefresh)
+        .catch(() => undefined)
+    }
+    const appState = AppState.addEventListener('change', (state): void => {
+      if (state === 'active') reload()
     })
-    return (): void => subscription.remove()
+    const deepLink = Linking.addEventListener('url', ({ url }): void => {
+      if (isPaymentResultUrl(url)) reload()
+    })
+    return (): void => {
+      appState.remove()
+      deepLink.remove()
+    }
   }, [agreement._id, onRefresh])
 
   const consent = async (): Promise<void> => {
@@ -57,8 +91,9 @@ export function DepositActionCard({
     setBusy(true)
     setError(null)
     try {
-      const next = await initMobileDeposit(agreement._id)
+      const next = await initMobileDeposit(agreement._id, { provider })
       setRequest(next)
+      if (shouldOpenGateway(next)) void Linking.openURL(next.deepLink)
     } catch (cause: unknown) {
       if (isDepositConflict(cause)) {
         try {
@@ -105,6 +140,35 @@ export function DepositActionCard({
           </Text>
         </Pressable>
       ) : null}
+      {(agreement.status === 'accepted' ||
+        agreement.status === 'payment-pending') &&
+      hasGatewayChoice(providers) ? (
+        <View
+          accessibilityRole="radiogroup"
+          className="flex-row flex-wrap gap-2"
+        >
+          {providers.map(option => {
+            const selected = option.provider === provider
+            return (
+              <Pressable
+                key={option.provider}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, disabled: busy }}
+                accessibilityLabel={option.label}
+                disabled={busy}
+                onPress={() => setProvider(option.provider)}
+                className={`rounded-xl border px-3 py-2 ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface'}`}
+              >
+                <Text
+                  className={`text-xs font-bold ${selected ? 'text-primary' : 'text-fg'}`}
+                >
+                  {option.label}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
       {agreement.status === 'accepted' ||
       agreement.status === 'payment-pending' ? (
         <Pressable
@@ -127,7 +191,9 @@ export function DepositActionCard({
           className="rounded-xl border border-primary/30 bg-primary-soft p-3"
         >
           <Text className="text-center text-xs font-bold text-primary">
-            Mở ứng dụng ngân hàng · {request.transferContent}
+            {shouldOpenGateway(request)
+              ? 'Mở lại cổng thanh toán'
+              : `Mở ứng dụng ngân hàng · ${request.transferContent ?? request.txRef}`}
           </Text>
         </Pressable>
       ) : null}
