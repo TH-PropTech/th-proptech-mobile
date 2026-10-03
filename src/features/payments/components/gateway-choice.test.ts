@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest'
+import {
+  defaultGateway,
+  hasGatewayChoice,
+  isPaymentResultUrl,
+  shouldOpenGateway,
+} from './gateway-choice'
+
+const mockOnly = [
+  { provider: 'mock-bank' as const, label: 'Mock Bank', simulation: true },
+]
+const gateways = [
+  { provider: 'momo' as const, label: 'MoMo', simulation: false },
+  { provider: 'vnpay' as const, label: 'VNPAY', simulation: false },
+]
+
+describe('mobile gateway choice', () => {
+  it('shows the chooser only when a real gateway is enabled', () => {
+    expect(hasGatewayChoice(mockOnly)).toBe(false)
+    expect(hasGatewayChoice(gateways)).toBe(true)
+  })
+
+  it('defaults to the first enabled provider, else mock-bank', () => {
+    expect(defaultGateway(gateways)).toBe('momo')
+    expect(defaultGateway([])).toBe('mock-bank')
+  })
+
+  it('opens only external gateway URLs automatically', () => {
+    expect(
+      shouldOpenGateway({ provider: 'zalopay', deepLink: 'https://z.example' })
+    ).toBe(true)
+    expect(
+      shouldOpenGateway({ provider: 'mock-bank', deepLink: 'mockbank://pay' })
+    ).toBe(false)
+    expect(shouldOpenGateway({ provider: 'momo', deepLink: '' })).toBe(false)
+  })
+
+  it('recognizes the backend mobile return deep link', () => {
+    expect(
+      isPaymentResultUrl('thproptech://payment-result?status=succeeded&txRef=x')
+    ).toBe(true)
+    expect(isPaymentResultUrl('thproptech://contracts/1')).toBe(false)
+  })
+})

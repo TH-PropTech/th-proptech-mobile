@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/shared/api/api-client'
 import {
+  getMobilePaymentProviders,
   getMobilePayments,
+  initMobileDeposit,
   initMobileRent,
   linkMobileWallet,
 } from './payments-api'
@@ -29,7 +31,29 @@ describe('mobile payments API', () => {
     )
     expect(apiClient.post).toHaveBeenCalledWith('/bank/rent/init', {
       paymentId: 'payment-1',
+      clientChannel: 'mobile',
     })
     expect(apiClient.post).toHaveBeenCalledWith('/bank/wallet/link', {})
+  })
+
+  it('sends the chosen gateway with the mobile channel', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
+    vi.mocked(apiClient.get).mockResolvedValue([])
+
+    await initMobileDeposit('deposit-1', { provider: 'momo' })
+    await initMobileRent('payment-1', { provider: 'zalopay' })
+    await getMobilePaymentProviders()
+
+    expect(apiClient.post).toHaveBeenCalledWith('/bank/deposit/init', {
+      depositAgreementId: 'deposit-1',
+      provider: 'momo',
+      clientChannel: 'mobile',
+    })
+    expect(apiClient.post).toHaveBeenCalledWith('/bank/rent/init', {
+      paymentId: 'payment-1',
+      provider: 'zalopay',
+      clientChannel: 'mobile',
+    })
+    expect(apiClient.get).toHaveBeenCalledWith('/bank/providers')
   })
 })
