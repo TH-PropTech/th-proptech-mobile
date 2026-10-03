@@ -10,6 +10,7 @@
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
+    "start:lite": "node --max-old-space-size=2048 ./node_modules/expo/bin/cli start",
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",

@@ -184,8 +184,6 @@ export interface MobileSmartCaCertificateList {
 export interface MobileSmartCaSigningInput {
   idempotencyKey: string
   certificateSerial?: string
-  smartCaPassword: string
-  smartCaOtp: string
 }
 
 export interface MobileSmartCaSigningSession {
@@ -198,6 +196,7 @@ export interface MobileSmartCaSigningSession {
   status: MobileSmartCaStatus
   confirmationUrl?: string | null
   certificateSerial?: string | null
+  documentId?: string | null
   expiresAt: string
 }
 
