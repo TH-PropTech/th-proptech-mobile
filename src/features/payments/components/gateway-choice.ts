@@ -1,5 +1,6 @@
 import type {
   MobilePaymentInit,
+  MomoMethodOption,
   MobilePaymentProviderOption,
   PaymentProviderName,
 } from '../api/payments-api'
@@ -38,4 +39,20 @@ export function shouldOpenGateway(
 /** `thproptech://payment-result?...` is the backend's mobile return target. */
 export function isPaymentResultUrl(url: string): boolean {
   return url.startsWith('thproptech://payment-result')
+}
+
+/** True when `amount` fits a MoMo method's per-order limits. */
+export function isMomoMethodAvailable(
+  option: Pick<MomoMethodOption, 'minAmount' | 'maxAmount'>,
+  amount: number
+): boolean {
+  return amount >= option.minAmount && amount <= option.maxAmount
+}
+
+/** `1.000 đ – 10.000.000 đ` */
+export function momoLimitRange(
+  option: Pick<MomoMethodOption, 'minAmount' | 'maxAmount'>
+): string {
+  const vnd = (value: number): string => `${value.toLocaleString('vi-VN')} đ`
+  return `${vnd(option.minAmount)} – ${vnd(option.maxAmount)}`
 }

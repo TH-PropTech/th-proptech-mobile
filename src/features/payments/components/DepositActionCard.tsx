@@ -8,6 +8,7 @@ import {
   type MobileDepositAgreement,
   type MobilePaymentInit,
   type MobilePaymentProviderOption,
+  type MomoPaymentMethod,
   type PaymentProviderName,
   initMobileDeposit,
 } from '../api/payments-api'
@@ -15,7 +16,9 @@ import { isDepositConflict } from './deposit-action-state'
 import {
   defaultGateway,
   hasGatewayChoice,
+  isMomoMethodAvailable,
   isPaymentResultUrl,
+  momoLimitRange,
   shouldOpenGateway,
 } from './gateway-choice'
 
@@ -33,6 +36,19 @@ export function DepositActionCard({
   const [error, setError] = useState<string | null>(null)
   const [providers, setProviders] = useState<MobilePaymentProviderOption[]>([])
   const [provider, setProvider] = useState<PaymentProviderName>('mock-bank')
+  const [momoMethod, setMomoMethod] = useState<MomoPaymentMethod>('wallet')
+  const momoMethods =
+    provider === 'momo'
+      ? (providers.find(option => option.provider === 'momo')?.methods ?? [])
+      : []
+  const chosenMomoMethod = momoMethods.find(
+    option => option.method === momoMethod
+  )
+  const limitNote =
+    chosenMomoMethod &&
+    !isMomoMethodAvailable(chosenMomoMethod, agreement.amount)
+      ? `${chosenMomoMethod.label} chỉ nhận ${momoLimitRange(chosenMomoMethod)}`
+      : null
 
   useEffect(() => {
     let active = true
@@ -91,7 +107,10 @@ export function DepositActionCard({
     setBusy(true)
     setError(null)
     try {
-      const next = await initMobileDeposit(agreement._id, { provider })
+      const next = await initMobileDeposit(
+        agreement._id,
+        provider === 'momo' ? { provider, momoMethod } : { provider }
+      )
       setRequest(next)
       if (shouldOpenGateway(next)) void Linking.openURL(next.deepLink)
     } catch (cause: unknown) {
@@ -169,10 +188,49 @@ export function DepositActionCard({
           })}
         </View>
       ) : null}
+      {(agreement.status === 'accepted' ||
+        agreement.status === 'payment-pending') &&
+      momoMethods.length > 0 ? (
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Cách thanh toán MoMo"
+          className="gap-2"
+        >
+          {momoMethods.map(option => {
+            const selected = option.method === momoMethod
+            const available = isMomoMethodAvailable(option, agreement.amount)
+            return (
+              <Pressable
+                key={option.method}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, disabled: busy || !available }}
+                accessibilityLabel={option.label}
+                disabled={busy || !available}
+                onPress={() => setMomoMethod(option.method)}
+                className={`rounded-xl border px-3 py-2 ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface'} ${available ? '' : 'opacity-50'}`}
+              >
+                <Text
+                  className={`text-xs font-bold ${selected ? 'text-primary' : 'text-fg'}`}
+                >
+                  {option.label}
+                </Text>
+                <Text className="text-[10px] text-muted">
+                  {available
+                    ? `Hạn mức ${momoLimitRange(option)}`
+                    : `Vượt hạn mức (${momoLimitRange(option)})`}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
+      {limitNote ? (
+        <Text className="text-xs text-warning">{limitNote}</Text>
+      ) : null}
       {agreement.status === 'accepted' ||
       agreement.status === 'payment-pending' ? (
         <Pressable
-          disabled={busy}
+          disabled={busy || limitNote !== null}
           onPress={() => void requestPayment()}
           className="rounded-xl bg-primary p-3 disabled:opacity-50"
         >
