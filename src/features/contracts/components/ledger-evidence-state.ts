@@ -6,6 +6,26 @@ export interface LedgerEvidenceEntry {
   blockNumber?: number | null
 }
 
+const EVENT_LABELS: Record<string, string> = {
+  governance_snapshot_published: 'Điều khoản áp dụng',
+  governance_published: 'Điều khoản áp dụng',
+  move_in_settled: 'Quyết toán nhận nhà',
+  handover_recorded: 'Bàn giao nhận nhà',
+  handover_completed: 'Bàn giao nhận nhà',
+}
+
+function normalizedEventKey(event: string): string {
+  return event
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+}
+
+export function ledgerEventLabel(event: string): string {
+  const normalized = normalizedEventKey(event)
+  return EVENT_LABELS[normalized] ?? normalized.replace(/_/g, ' ')
+}
+
 export function ledgerNetworkLabel(
   networkMode: 'simulation' | 'fabric'
 ): string {

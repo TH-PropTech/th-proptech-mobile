@@ -1,6 +1,7 @@
 import { Text, View } from 'react-native'
 import type { LedgerEvidenceEntry } from './ledger-evidence-state'
 import {
+  ledgerEventLabel,
   ledgerNetworkLabel,
   shouldShowBlockNumber,
 } from './ledger-evidence-state'
@@ -30,7 +31,9 @@ export function LedgerEvidenceList({
           key={entry.id}
           className="gap-1 rounded-xl border border-border p-3"
         >
-          <Text className="text-xs font-bold text-fg">{entry.event}</Text>
+          <Text className="text-xs font-bold text-fg">
+            {ledgerEventLabel(entry.event)}
+          </Text>
           <Text className="text-[10px] text-muted">
             Trạng thái: {entry.status}
           </Text>
