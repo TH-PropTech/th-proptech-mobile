@@ -76,4 +76,28 @@ describe('mobile contracts API', () => {
       {}
     )
   })
+
+  it('creates a SmartCA session without sending any SmartCA credential', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      id: 'session-1',
+      status: 'pending',
+      documentId: 'contract-1-r2',
+    })
+
+    const session = await createMobileSmartCaSigningSession('contract-1', {
+      idempotencyKey: 'key-1',
+      certificateSerial: 'serial-1',
+    })
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/contracts/contract-1/smartca/signing-sessions',
+      { idempotencyKey: 'key-1', certificateSerial: 'serial-1' }
+    )
+    const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as object
+    expect(Object.keys(body).sort()).toEqual([
+      'certificateSerial',
+      'idempotencyKey',
+    ])
+    expect(session.documentId).toBe('contract-1-r2')
+  })
 })
