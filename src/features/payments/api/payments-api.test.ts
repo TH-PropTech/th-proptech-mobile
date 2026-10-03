@@ -36,6 +36,30 @@ describe('mobile payments API', () => {
     expect(apiClient.post).toHaveBeenCalledWith('/bank/wallet/link', {})
   })
 
+  it('sends momoMethod only for MoMo', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
+
+    await initMobileDeposit('deposit-1', {
+      provider: 'momo',
+      momoMethod: 'atm',
+    })
+    await initMobileRent('payment-1', {
+      provider: 'zalopay',
+      momoMethod: 'atm',
+    })
+
+    expect(apiClient.post).toHaveBeenCalledWith('/bank/deposit/init', {
+      depositAgreementId: 'deposit-1',
+      provider: 'momo',
+      momoMethod: 'atm',
+      clientChannel: 'mobile',
+    })
+    expect(apiClient.post).toHaveBeenCalledWith(
+      expect.stringContaining('/rent/init'),
+      expect.not.objectContaining({ momoMethod: 'atm' })
+    )
+  })
+
   it('sends the chosen gateway with the mobile channel', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
     vi.mocked(apiClient.get).mockResolvedValue([])

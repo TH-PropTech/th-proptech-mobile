@@ -32,25 +32,45 @@ export interface MobilePaymentInit {
   transferContent?: string
 }
 
+export type MomoPaymentMethod = 'wallet' | 'atm' | 'card'
+
+/** MoMo payment method with its per-order VND limits (from the backend). */
+export interface MomoMethodOption {
+  method: MomoPaymentMethod
+  label: string
+  minAmount: number
+  maxAmount: number
+}
+
 /** Gateways the backend allow-list exposes (no credentials). */
 export interface MobilePaymentProviderOption {
   provider: PaymentProviderName
   label: string
   simulation: boolean
+  /** MoMo only. */
+  methods?: MomoMethodOption[]
 }
 
 /** Tenant's gateway choice; the server enforces the allow-list. */
 export interface MobilePaymentChoice {
   provider?: PaymentProviderName
+  /** Only sent when `provider` is MoMo. */
+  momoMethod?: MomoPaymentMethod
 }
 
 function mobileChoiceBody(choice: MobilePaymentChoice): {
   provider?: PaymentProviderName
+  momoMethod?: MomoPaymentMethod
   clientChannel: 'mobile'
 } {
-  return choice.provider
-    ? { provider: choice.provider, clientChannel: 'mobile' }
-    : { clientChannel: 'mobile' }
+  if (!choice.provider) return { clientChannel: 'mobile' }
+  return choice.provider === 'momo' && choice.momoMethod
+    ? {
+        provider: choice.provider,
+        momoMethod: choice.momoMethod,
+        clientChannel: 'mobile',
+      }
+    : { provider: choice.provider, clientChannel: 'mobile' }
 }
 
 export async function getMobilePaymentProviders(): Promise<

@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   defaultGateway,
   hasGatewayChoice,
+  isMomoMethodAvailable,
   isPaymentResultUrl,
+  momoLimitRange,
   shouldOpenGateway,
 } from './gateway-choice'
 
@@ -40,5 +42,14 @@ describe('mobile gateway choice', () => {
       isPaymentResultUrl('thproptech://payment-result?status=succeeded&txRef=x')
     ).toBe(true)
     expect(isPaymentResultUrl('thproptech://contracts/1')).toBe(false)
+  })
+
+  it('checks MoMo method limits inclusively', () => {
+    const card = { minAmount: 1_000, maxAmount: 10_000_000 }
+
+    expect(isMomoMethodAvailable(card, 10_000_000)).toBe(true)
+    expect(isMomoMethodAvailable(card, 10_000_001)).toBe(false)
+    expect(isMomoMethodAvailable(card, 999)).toBe(false)
+    expect(momoLimitRange(card)).toContain('10.000.000')
   })
 })
