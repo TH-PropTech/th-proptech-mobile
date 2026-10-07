@@ -2,19 +2,15 @@ import { useCallback, useEffect, useState, type ReactElement } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import {
-  createMobileSmartCaSigningSession,
   getMobileContractView,
-  pollMobileSmartCaSigningSession,
   type MobileContractParty,
   type MobileContractView,
-  type MobileSmartCaSigningSession,
 } from '../api/contracts-api'
 import {
   canMobileSignerStartSigning,
   getMobileContractGatePresentation,
-  getMobileSmartCaStatusPresentation,
 } from './contract-trust-state'
-import { SmartCaV2SignSheet } from './SmartCaV2SignSheet'
+import { SmartCaSignSheet } from './smartca-sign-sheet'
 
 export interface MobileContractTrustPanelProps {
   contractId: string
@@ -74,12 +70,7 @@ export function MobileContractTrustPanel({
   const [view, setView] = useState<MobileContractView | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [session, setSession] = useState<MobileSmartCaSigningSession | null>(
-    null
-  )
-  const [sessionLoading, setSessionLoading] = useState(false)
-  const [sessionError, setSessionError] = useState<string | null>(null)
-  const [showV2Sheet, setShowV2Sheet] = useState(false)
+  const [showSmartCaSheet, setShowSmartCaSheet] = useState(false)
 
   const loadView = useCallback(async (): Promise<void> => {
     setLoading(true)
@@ -99,58 +90,8 @@ export function MobileContractTrustPanel({
     void loadView()
   }, [loadView])
 
-  const startSmartCa = async (): Promise<void> => {
-    setSessionLoading(true)
-    setSessionError(null)
-    try {
-      setSession(await createMobileSmartCaSigningSession(contractId))
-    } catch (cause: unknown) {
-      setSessionError(
-        cause instanceof Error
-          ? cause.message
-          : 'VNPT SmartCA đang tạm thời không khả dụng.'
-      )
-    } finally {
-      setSessionLoading(false)
-    }
-  }
-
-  const pollSmartCa = async (): Promise<void> => {
-    if (!session?.id) {
-      await startSmartCa()
-      return
-    }
-    setSessionLoading(true)
-    setSessionError(null)
-    try {
-      setSession(await pollMobileSmartCaSigningSession(contractId, session.id))
-    } catch (cause: unknown) {
-      setSessionError(
-        cause instanceof Error
-          ? cause.message
-          : 'Không thể kiểm tra lại trạng thái SmartCA.'
-      )
-    } finally {
-      setSessionLoading(false)
-    }
-  }
-
   const handleReload = (): void => {
     void loadView()
-  }
-
-  const handleStartSmartCa = (): void => {
-    void startSmartCa()
-  }
-
-  const handleSessionAction = (): void => {
-    if (sessionStatus?.retryable) {
-      void startSmartCa()
-    } else if (session) {
-      void pollSmartCa()
-    } else {
-      void startSmartCa()
-    }
   }
 
   if (loading && !view) {
@@ -205,9 +146,6 @@ export function MobileContractTrustPanel({
   const artifact = view.document.canonicalArtifact
   const signer = view.parties[signerRole]
   const canSign = canMobileSignerStartSigning(view, signerRole)
-  const sessionStatus = session
-    ? getMobileSmartCaStatusPresentation(session.status)
-    : null
   const contractGate = getMobileContractGatePresentation(
     view.contract.status,
     view.executionPolicy
@@ -294,82 +232,18 @@ export function MobileContractTrustPanel({
           OTP/eKYC chỉ hỗ trợ xác thực; không được dùng để gắn nhãn chữ ký
           SmartCA.
         </Text>
-        {session && sessionStatus ? (
-          <View
-            className="rounded-xl border border-border bg-surface-muted p-3 gap-1"
-            accessibilityRole={sessionStatus.retryable ? 'alert' : 'text'}
-            accessibilityLiveRegion="polite"
-          >
-            <View className="flex-row items-center gap-2">
-              <Ionicons name={sessionStatus.icon} size={17} />
-              <Text className="font-bold text-xs text-fg">
-                {sessionStatus.label}
-              </Text>
-            </View>
-            <Text className="text-[10px] text-muted">
-              {sessionStatus.guidance}
-            </Text>
-            <Text selectable className="font-mono text-[10px] text-muted">
-              Transaction: {session.providerTransactionId}
-            </Text>
-          </View>
-        ) : null}
-        {sessionError ? (
-          <View
-            accessibilityRole="alert"
-            className="rounded-xl border border-danger/30 bg-surface-muted p-3"
-          >
-            <Text className="text-xs text-danger">
-              Không thể kết nối VNPT SmartCA: {sessionError}. Hãy thử lại, không
-              chuyển sang OTP.
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Mở lại phiên ký VNPT SmartCA"
-              onPress={handleStartSmartCa}
-              disabled={sessionLoading}
-              className="mt-2 self-start rounded-lg border border-danger/30 px-3 py-2"
-            >
-              <Text className="font-bold text-[10px] text-danger">
-                Thử lại SmartCA
-              </Text>
-            </Pressable>
-          </View>
-        ) : null}
         {artifact && canSign ? (
-          <>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                sessionStatus?.retryable
-                  ? 'Mở lại phiên ký VNPT SmartCA'
-                  : 'Mở phiên ký VNPT SmartCA'
-              }
-              disabled={sessionLoading}
-              onPress={handleSessionAction}
-              className="rounded-xl bg-primary py-3 flex-row items-center justify-center gap-2 disabled:opacity-50"
-            >
-              {sessionLoading ? (
-                <ActivityIndicator />
-              ) : (
-                <Ionicons name="create-outline" size={16} />
-              )}
-              <Text className="font-bold text-xs text-white">
-                {sessionStatus?.retryable
-                  ? 'Mở lại phiên ký'
-                  : session
-                    ? 'Kiểm tra trạng thái'
-                    : 'Mở phiên ký VNPT SmartCA'}
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowV2Sheet(true)}
-              className="rounded-xl border border-border py-3 items-center"
-            >
-              <Text className="font-bold text-xs text-fg">Ký SmartCA v2</Text>
-            </Pressable>
-          </>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Mở ký VNPT SmartCA"
+            onPress={() => setShowSmartCaSheet(true)}
+            className="rounded-xl bg-primary py-3 flex-row items-center justify-center gap-2"
+          >
+            <Ionicons name="create-outline" size={16} />
+            <Text className="font-bold text-xs text-primary-foreground">
+              Ký bằng VNPT SmartCA
+            </Text>
+          </Pressable>
         ) : (
           <Text className="text-xs text-muted">
             {signer.hasSigned
@@ -382,12 +256,12 @@ export function MobileContractTrustPanel({
         )}
       </View>
 
-      <SmartCaV2SignSheet
+      <SmartCaSignSheet
         contractId={contractId}
-        visible={showV2Sheet}
-        onClose={() => setShowV2Sheet(false)}
+        visible={showSmartCaSheet}
+        onClose={() => setShowSmartCaSheet(false)}
         onSigned={() => {
-          setShowV2Sheet(false)
+          setShowSmartCaSheet(false)
           void loadView()
         }}
       />
