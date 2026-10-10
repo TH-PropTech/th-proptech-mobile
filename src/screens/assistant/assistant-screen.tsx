@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import {
   FlatList,
   KeyboardAvoidingView,
+  Linking,
   Platform,
   Pressable,
   Text,
@@ -17,7 +18,7 @@ import { AppHeader } from '@/shared/ui/app-header'
 import { useApp } from '@/hooks/use-app'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { DEFAULT_API_URL, apiClient } from '@/shared/api/api-client'
+import { apiClient } from '@/shared/api/api-client'
 
 interface ChatMessage {
   id: string
@@ -45,25 +46,32 @@ interface ChatMessage {
     apartmentId: string
     apartmentTitle: string
   }
+  legalCitations?: {
+    title: string
+    heading?: string
+    url?: string
+  }[]
 }
 
 const quickPrompts = [
   'Tìm căn hộ Vinhomes 2PN',
   'Quy trình thuê phòng?',
   'Tôi muốn đặt lịch xem nhà',
+  'Luật thuê nhà quy định gì?',
 ]
 
-const getWebSocketUrl = (userId?: string, deviceId?: string): string => {
-  const base = DEFAULT_API_URL.replace('/api/v1', '')
-  const wsProtocol = base.startsWith('https') ? 'wss' : 'ws'
-  const wsBase = base.replace(/^https?/, wsProtocol) + '/ws/ai-chats'
+const GREETING =
+  'Xin chào! Tôi là Trợ lý ảo TH-PropTech. Tôi có thể giúp gì cho bạn hôm nay? Bạn có thể nhờ tôi tìm kiếm căn hộ hoặc lên lịch đặt lịch hẹn xem phòng.'
 
-  const params = []
-  if (userId) params.push(`userId=${encodeURIComponent(userId)}`)
-  if (deviceId) params.push(`deviceId=${encodeURIComponent(deviceId)}`)
+type LegalCitation = NonNullable<ChatMessage['legalCitations']>[number]
 
-  const queryStr = params.length > 0 ? `?${params.join('&')}` : ''
-  return `${wsBase}${queryStr}`
+type ChatMetadata = Pick<
+  ChatMessage,
+  'propertyCard' | 'propertyCards' | 'bookingRequest' | 'legalCitations'
+>
+
+interface HistoryChat {
+  messages?: { role: string; content: string; metadata?: ChatMetadata }[]
 }
 
 export function AssistantScreen(): React.ReactElement {
@@ -78,121 +86,79 @@ export function AssistantScreen(): React.ReactElement {
   )
 
   const flatListRef = useRef<FlatList>(null)
-  const wsRef = useRef<WebSocket | null>(null)
 
-  // Establish WebSocket connection
+  const sessionQuery = (): string => {
+    const params = new URLSearchParams()
+    if (authenticated && user.id) params.append('userId', user.id)
+    params.append('deviceId', deviceId)
+    return params.toString()
+  }
+
+  // Load chat history over HTTP once on mount
   useEffect(() => {
-    const wsUrl = getWebSocketUrl(authenticated ? user.id : undefined, deviceId)
-    const ws = new WebSocket(wsUrl)
-    wsRef.current = ws
-
-    ws.onopen = () => {
-      console.log('[AssistantScreen] WebSocket connected')
+    const greeting: ChatMessage = {
+      id: 'greeting-' + Date.now(),
+      sender: 'assistant',
+      text: GREETING,
     }
+    apiClient
+      .get<HistoryChat>(`/ai-chats/history?${sessionQuery()}`)
+      .then(chat => {
+        const restored: ChatMessage[] = (chat.messages ?? [])
+          .filter(m => m.role === 'user' || m.role === 'assistant')
+          .map((m, i) => ({
+            id: `hist-${i}`,
+            sender: m.role as 'user' | 'assistant',
+            text: m.content,
+            ...m.metadata,
+          }))
+        setMessages(prev =>
+          prev.length > 0 ? prev : restored.length > 0 ? restored : [greeting]
+        )
+      })
+      .catch(() => setMessages(prev => (prev.length > 0 ? prev : [greeting])))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-    ws.onmessage = event => {
-      try {
-        const payload = JSON.parse(event.data)
-        if (payload.event === 'typing') {
-          setIsTyping(true)
-        } else if (payload.event === 'message_chunk') {
-          setIsTyping(false)
-          setMessages(prev => {
-            const copy = [...prev]
-            const lastMsg = copy[copy.length - 1]
-            if (
-              lastMsg &&
-              lastMsg.sender === 'assistant' &&
-              lastMsg.id.startsWith('stream-')
-            ) {
-              lastMsg.text = payload.data.text
-            } else {
-              copy.push({
-                id: 'stream-' + Date.now(),
-                sender: 'assistant',
-                text: payload.data.text,
-              })
-            }
-            return copy
-          })
-        } else if (payload.event === 'message_complete') {
-          setIsTyping(false)
-          setMessages(prev => {
-            const copy = [...prev]
-            const lastMsgIndex = copy.findIndex(m => m.id.startsWith('stream-'))
-            const finalMsg: ChatMessage = {
-              id: 'msg-' + Date.now(),
-              sender: 'assistant',
-              text: payload.data.text,
-              propertyCard: payload.data.metadata?.propertyCard,
-              propertyCards: payload.data.metadata?.propertyCards,
-              bookingRequest: payload.data.metadata?.bookingRequest,
-            }
-            if (lastMsgIndex !== -1) {
-              copy[lastMsgIndex] = finalMsg
-            } else {
-              copy.push(finalMsg)
-            }
-            return copy
-          })
-        } else if (payload.event === 'thinking_failed') {
-          setIsTyping(false)
-          setMessages(prev => [
-            ...prev,
-            {
-              id: 'error-' + Date.now(),
-              sender: 'assistant',
-              text: payload.data.error || 'Có lỗi xảy ra khi xử lý tin nhắn.',
-            },
-          ])
-        }
-      } catch (err) {
-        console.warn('Failed to parse WebSocket message:', err)
-      }
-    }
+  const handleSend = async (textToSend: string): Promise<void> => {
+    if (!textToSend.trim() || isTyping) return
 
-    ws.onerror = e => {
-      console.warn('WebSocket error:', e)
-    }
-
-    ws.onclose = () => {
-      console.log('[AssistantScreen] WebSocket closed')
-    }
-
-    return () => {
-      if (wsRef.current) {
-        wsRef.current.close()
-      }
-    }
-  }, [authenticated, user.id, deviceId])
-
-  const handleSend = (textToSend: string): void => {
-    if (!textToSend.trim()) return
-
-    const userMsg: ChatMessage = {
-      id: `msg-${Date.now()}`,
-      sender: 'user',
-      text: textToSend,
-    }
-
-    setMessages(prev => [...prev, userMsg])
+    setMessages(prev => [
+      ...prev,
+      { id: `msg-${Date.now()}`, sender: 'user', text: textToSend },
+    ])
     setInputValue('')
+    setIsTyping(true)
 
-    if (wsRef.current && wsRef.current.readyState === WebSocket.OPEN) {
-      wsRef.current.send(
-        JSON.stringify({ event: 'send_message', data: { text: textToSend } })
-      )
-    } else {
-      setTimeout(() => {
-        setMessages(prev => [
-          ...prev,
-          {
-            id: `err-${Date.now()}`,
-            sender: 'assistant',
-            text: 'Không thể kết nối đến Trợ lý AI. Vui lòng kiểm tra lại kết nối mạng.',
-          },
-        ])
-      }, 500)
+    try {
+      const data = await apiClient.post<{
+        text: string
+        metadata?: ChatMetadata
+      }>('/ai-chats/messages', {
+        text: textToSend,
+        deviceId,
+        ...(authenticated && user.id ? { userId: user.id } : {}),
+      })
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `msg-${Date.now()}`,
+          sender: 'assistant',
+          text: data.text,
+          ...data.metadata,
+        },
+      ])
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `err-${Date.now()}`,
+          sender: 'assistant',
+          text: 'Không thể kết nối đến Trợ lý AI. Vui lòng kiểm tra lại kết nối mạng.',
+        },
+      ])
+    } finally {
+      setIsTyping(false)
     }
   }
 
@@ -208,7 +174,9 @@ export function AssistantScreen(): React.ReactElement {
       if (deviceId) queryParams.append('deviceId', deviceId)
 
       await apiClient.delete(`/ai-chats/history?${queryParams.toString()}`)
-      setMessages([])
+      setMessages([
+        { id: 'greeting-' + Date.now(), sender: 'assistant', text: GREETING },
+      ])
     } catch (err) {
       console.error('Failed to clear chat history on mobile:', err)
     }
@@ -289,6 +257,43 @@ export function AssistantScreen(): React.ReactElement {
                       {item.text}
                     </Text>
                   </View>
+
+                  {/* Render Legal Citation Chips in Chat */}
+                  {item.legalCitations && item.legalCitations.length > 0 && (
+                    <View className="flex-row flex-wrap gap-1.5">
+                      {item.legalCitations.map(
+                        (citation: LegalCitation, idx: number) => {
+                          const label = `Nguồn: ${citation.title}${citation.heading ? ` · ${citation.heading}` : ''}`
+                          const isHttpUrl =
+                            !!citation.url && /^https?:\/\//i.test(citation.url)
+                          return isHttpUrl ? (
+                            <Pressable
+                              key={`${citation.title}-${idx}`}
+                              onPress={() => {
+                                Linking.openURL(citation.url ?? '').catch(
+                                  () => undefined
+                                )
+                              }}
+                              className="bg-primary-soft border border-primary/30 px-2.5 py-1 rounded-full active:opacity-80"
+                            >
+                              <Text className="font-body text-[10px] font-medium text-primary">
+                                {label}
+                              </Text>
+                            </Pressable>
+                          ) : (
+                            <View
+                              key={`${citation.title}-${idx}`}
+                              className="bg-primary-soft border border-primary/30 px-2.5 py-1 rounded-full"
+                            >
+                              <Text className="font-body text-[10px] font-medium text-primary">
+                                {label}
+                              </Text>
+                            </View>
+                          )
+                        }
+                      )}
+                    </View>
+                  )}
 
                   {/* Render Property Card Preview in Chat */}
                   {/* Render Property Cards Carousel in Chat */}
