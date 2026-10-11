@@ -329,3 +329,48 @@ export async function cancelMobileSmartCaSigningSession(
     {}
   )
 }
+
+export type MobileSigningMethodId =
+  | 'smartca_v1'
+  | 'smartca_v2'
+  | 'biometric_smart_otp'
+  | 'dev_sign'
+
+export interface MobileSigningMethod {
+  id: MobileSigningMethodId
+  label: string
+  description: string
+  available: boolean
+  reason?: string
+  inputs: string[]
+}
+
+/** Danh sách phương thức ký do backend cấu hình (nguồn sự thật cho UI). */
+export async function getMobileSigningMethods(
+  contractId: string
+): Promise<MobileSigningMethod[]> {
+  return apiClient.get<MobileSigningMethod[]>(
+    `/contracts/${contractId}/signing-methods`
+  )
+}
+
+/** SmartCA v2 (tùy chọn): mật khẩu + OTP chỉ gửi một lần, không lưu ở client. */
+export async function signMobileSmartCaV2(
+  contractId: string,
+  input: { smartCaPassword: string; smartCaOtp: string }
+): Promise<MobileSmartCaSigningSession> {
+  return apiClient.post<MobileSmartCaSigningSession>(
+    `/contracts/${contractId}/smartca/sign-v2`,
+    input
+  )
+}
+
+/** Dev/test: ký bỏ qua SmartCA (backend phải bật ENABLE_TEST_SIGN_BYPASS). */
+export async function testSignMobileContract(
+  contractId: string
+): Promise<MobileContract> {
+  return apiClient.post<MobileContract>(
+    `/contracts/${contractId}/test-sign`,
+    {}
+  )
+}
