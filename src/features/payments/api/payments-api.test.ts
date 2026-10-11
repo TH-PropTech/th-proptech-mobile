@@ -5,7 +5,6 @@ import {
   getMobilePayments,
   initMobileDeposit,
   initMobileRent,
-  linkMobileWallet,
 } from './payments-api'
 
 vi.mock('@/shared/api/api-client', () => ({
@@ -18,13 +17,12 @@ vi.mock('@/shared/api/api-client', () => ({
 describe('mobile payments API', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('keeps provider payment and wallet linkage outside platform custody', async () => {
+  it('keeps provider payment outside platform custody', async () => {
     vi.mocked(apiClient.get).mockResolvedValue([])
     vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
 
     await getMobilePayments('contract-1')
     await initMobileRent('payment-1')
-    await linkMobileWallet()
 
     expect(apiClient.get).toHaveBeenCalledWith(
       '/payments?contractId=contract-1'
@@ -33,7 +31,6 @@ describe('mobile payments API', () => {
       paymentId: 'payment-1',
       clientChannel: 'mobile',
     })
-    expect(apiClient.post).toHaveBeenCalledWith('/bank/wallet/link', {})
   })
 
   it('sends momoMethod only for MoMo', async () => {

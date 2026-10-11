@@ -11,7 +11,19 @@ import {
   type MobileContractView,
 } from '@/features/contracts/api/contracts-api'
 import { MobileContractTrustPanel } from '@/features/contracts/components/contract-trust-panel'
+import {
+  ContractAmendmentsCard,
+  ContractDocumentCard,
+} from '@/features/contracts/components/contract-document-cards'
+import {
+  ContractPartiesCard,
+  ContractProgressCard,
+  ContractSummaryCard,
+  NextActionCard,
+} from '@/features/contracts/components/contract-overview-cards'
+import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
+import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
 import {
   confirmMobileHandover,
   getMobileDepositAgreement,
@@ -172,10 +184,23 @@ export function ContractDetailScreen({
       ) : null}
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
       {view ? (
-        <View className="gap-3">
-          <Text className="text-sm font-bold text-fg">
-            Trạng thái: {view.contract.status}
-          </Text>
+        <View
+          className="gap-3"
+          style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }}
+        >
+          {contract ? <ContractSummaryCard contract={contract} /> : null}
+          <NextActionCard flow={contract?.flow} />
+          {contract ? (
+            <ContractProgressCard
+              contract={contract}
+              strategy={view.executionPolicy.strategy}
+            />
+          ) : null}
+          <ContractPartiesCard
+            tenant={view.parties.tenant}
+            landlord={view.parties.landlord}
+            currentUserId={user.id}
+          />
           <MobileContractTrustPanel
             contractId={contractId}
             signerRole={signerRole}
@@ -211,6 +236,13 @@ export function ContractDetailScreen({
               />
             </>
           ) : null}
+          <ContractDocumentCard document={view.document} />
+          <ContractAmendmentsCard items={view.document.amendmentHistory} />
+          <PublicServicePanel
+            contractId={contractId}
+            contractCode={view.contract.code}
+          />
+          <EvidencePackageButton contractId={contractId} />
           <LedgerEvidenceList
             networkMode={view.ledger.networkMode}
             entries={[

@@ -32,9 +32,40 @@ export interface MobileContract {
 }
 
 export interface MobileContractFlow {
+  strategy?: 'DEPOSIT_FIRST' | 'SIGN_FIRST'
   activeStage?: string | null
   stages?: { key: string; status: string; label?: string }[]
-  nextActions?: { action: string; enabled: boolean; label?: string }[]
+  nextActions?: {
+    action: string
+    enabled: boolean
+    label?: string
+    reasonCode?: string | null
+    stage?: string
+  }[]
+}
+
+export interface MobileContractAmendmentSummary {
+  id: string
+  sequence: number
+  status: string
+  effectiveFrom: string
+  tenantSigned: boolean
+  landlordSigned: boolean
+  ledgerStatus?: 'not-requested' | 'pending' | 'confirmed' | 'failed'
+}
+
+export interface MobileContractSection {
+  id: string
+  number: number
+  title: string
+  content: string
+}
+
+export interface MobileContractAnnex {
+  id: string
+  title: string
+  description?: string
+  required: boolean
 }
 
 export interface MobileContractDeposit {
@@ -118,6 +149,9 @@ export interface MobileContractDocument {
   templateVersion: string | null
   canonicalArtifact?: MobileCanonicalArtifact | null
   integrity: 'not-locked' | 'valid' | 'mismatch' | 'unavailable'
+  sections?: MobileContractSection[]
+  annexes?: MobileContractAnnex[]
+  amendmentHistory?: MobileContractAmendmentSummary[]
 }
 
 export interface MobileContractView {

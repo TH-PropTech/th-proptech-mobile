@@ -90,15 +90,6 @@ export interface MobileDepositAgreement {
   paidAt?: string | null
 }
 
-export interface MobileLinkedWallet {
-  userId: string
-  provider: PaymentProviderName
-  externalAccountRef: string
-  status: 'linked' | 'unlinked'
-  simulation: boolean
-  balance: null
-}
-
 export async function getMobilePayments(
   contractId: string
 ): Promise<MobilePayment[]> {
@@ -194,12 +185,4 @@ export async function initMobileRent(
     paymentId,
     ...mobileChoiceBody(choice),
   })
-}
-
-export async function getMobileWallet(): Promise<MobileLinkedWallet> {
-  return apiClient.get('/bank/wallet')
-}
-
-export async function linkMobileWallet(): Promise<MobileLinkedWallet> {
-  return apiClient.post('/bank/wallet/link', {})
 }
