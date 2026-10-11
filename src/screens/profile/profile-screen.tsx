@@ -4,6 +4,7 @@ import { Screen } from '@/shared/ui/screen'
 import { Button } from '@/shared/ui/button'
 import { router, type Href } from 'expo-router'
 import { useApp } from '@/hooks/use-app'
+import { LandlordWalletCard } from '@/features/wallet/components/LandlordWalletCard'
 import { ProfileHeader } from './profile-header'
 import { TabProgress } from './tab-progress'
 import { TabBills } from './tab-bills'
@@ -75,6 +76,8 @@ export function ProfileScreen(): React.ReactElement {
           userName={user.fullName}
           userEmail={user.email}
         />
+
+        {state.role === 'landlord' ? <LandlordWalletCard /> : null}
 
         {/* Property Selector for Landlord */}
         {state.role === 'landlord' && (

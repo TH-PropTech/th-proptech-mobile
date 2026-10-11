@@ -77,32 +77,34 @@ export function ProfileHeader({
         </View>
       </View>
 
-      {/* Bank Link status */}
-      <View className="flex-row items-center justify-between border-t border-border/60 pt-3">
-        <Text className="font-body text-xs text-muted">
-          Liên kết ngân hàng:
-        </Text>
-        {walletConnected ? (
-          <View className="items-end max-w-[160px]">
-            <Text className="font-semibold text-xs text-fg truncate">
-              {walletAddress}
-            </Text>
-            <Text className="text-[9px] text-muted mt-0.5">
-              Số dư: {usdtBalance.toLocaleString()} VND
-            </Text>
-          </View>
-        ) : (
-          <Text className="font-body text-xs text-muted">Chưa liên kết</Text>
-        )}
-        <Pressable
-          onPress={handleConnectWallet}
-          className="bg-primary-soft border border-primary/20 px-3 py-1.5 rounded-lg active:opacity-80"
-        >
-          <Text className="font-display font-bold text-[10px] text-primary">
-            {walletConnected ? 'Hủy liên kết' : 'Liên kết PayOS'}
+      {/* Bank Link status (demo, người thuê). Chủ nhà dùng thẻ Ví nhận tiền thật. */}
+      {role === 'tenant' ? (
+        <View className="flex-row items-center justify-between border-t border-border/60 pt-3">
+          <Text className="font-body text-xs text-muted">
+            Liên kết ngân hàng:
           </Text>
-        </Pressable>
-      </View>
+          {walletConnected ? (
+            <View className="items-end max-w-[160px]">
+              <Text className="font-semibold text-xs text-fg truncate">
+                {walletAddress}
+              </Text>
+              <Text className="text-[9px] text-muted mt-0.5">
+                Số dư: {usdtBalance.toLocaleString()} VND
+              </Text>
+            </View>
+          ) : (
+            <Text className="font-body text-xs text-muted">Chưa liên kết</Text>
+          )}
+          <Pressable
+            onPress={handleConnectWallet}
+            className="bg-primary-soft border border-primary/20 px-3 py-1.5 rounded-lg active:opacity-80"
+          >
+            <Text className="font-display font-bold text-[10px] text-primary">
+              {walletConnected ? 'Hủy liên kết' : 'Liên kết PayOS'}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       {isKycVerified && (
         <View className="flex-row items-center justify-between border-t border-border/30 pt-2 mt-1">
           <Text className="font-body text-[9px] text-success font-medium">
