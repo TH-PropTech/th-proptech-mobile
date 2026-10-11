@@ -10,7 +10,7 @@ import {
   canMobileSignerStartSigning,
   getMobileContractGatePresentation,
 } from './contract-trust-state'
-import { SmartCaSignSheet } from './smartca-sign-sheet'
+import { SigningMethodsSheet } from './signing-methods-sheet'
 
 export interface MobileContractTrustPanelProps {
   contractId: string
@@ -235,13 +235,13 @@ export function MobileContractTrustPanel({
         {artifact && canSign ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Mở ký VNPT SmartCA"
+            accessibilityLabel="Mở ký hợp đồng"
             onPress={() => setShowSmartCaSheet(true)}
             className="rounded-xl bg-primary py-3 flex-row items-center justify-center gap-2"
           >
             <Ionicons name="create-outline" size={16} />
             <Text className="font-bold text-xs text-primary-foreground">
-              Ký bằng VNPT SmartCA
+              Ký hợp đồng
             </Text>
           </Pressable>
         ) : (
@@ -256,7 +256,7 @@ export function MobileContractTrustPanel({
         )}
       </View>
 
-      <SmartCaSignSheet
+      <SigningMethodsSheet
         contractId={contractId}
         visible={showSmartCaSheet}
         onClose={() => setShowSmartCaSheet(false)}

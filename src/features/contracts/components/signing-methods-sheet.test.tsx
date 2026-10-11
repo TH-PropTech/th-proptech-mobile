@@ -1,0 +1,185 @@
+import { createElement } from 'react'
+import { act, create, type ReactTestRenderer } from 'react-test-renderer'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { UseSigningMethodsResult } from './use-signing-methods'
+import { SigningMethodsSheet } from './signing-methods-sheet'
+
+const { useSigningMethodsMock, testSignMobileContract } = vi.hoisted(() => ({
+  useSigningMethodsMock: vi.fn(),
+  testSignMobileContract: vi.fn(),
+}))
+
+vi.mock('./use-signing-methods', () => ({
+  useSigningMethods: useSigningMethodsMock,
+  MOBILE_UNSUPPORTED_METHODS: ['biometric_smart_otp'],
+}))
+vi.mock('../api/contracts-api', () => ({ testSignMobileContract }))
+vi.mock('./smartca-sign-sheet', () => ({
+  SmartCaSignSheet: 'SmartCaSignSheet',
+}))
+vi.mock('./smartca-v2-form', () => ({ SmartCaV2Form: 'SmartCaV2Form' }))
+vi.mock('react-native', () => ({
+  ActivityIndicator: 'ActivityIndicator',
+  Pressable: 'Pressable',
+  Text: 'Text',
+  View: 'View',
+}))
+vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
+;(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true
+
+const METHODS = [
+  {
+    id: 'smartca_v1' as const,
+    label: 'VNPT SmartCA (xác nhận trên app)',
+    description: '',
+    available: true,
+    inputs: [],
+  },
+  {
+    id: 'smartca_v2' as const,
+    label: 'VNPT SmartCA (mật khẩu + OTP)',
+    description: '',
+    available: true,
+    inputs: ['smartCaPassword', 'smartCaOtp'],
+  },
+  {
+    id: 'biometric_smart_otp' as const,
+    label: 'Sinh trắc học + Smart OTP',
+    description: '',
+    available: true,
+    inputs: [],
+  },
+  {
+    id: 'dev_sign' as const,
+    label: 'Ký thử nghiệm (dev)',
+    description: '',
+    available: true,
+    inputs: [],
+  },
+]
+
+function state(
+  overrides: Partial<UseSigningMethodsResult> = {}
+): UseSigningMethodsResult {
+  return {
+    methods: METHODS,
+    selected: 'smartca_v1',
+    select: vi.fn(),
+    loading: false,
+    error: null,
+    reload: vi.fn(),
+    ...overrides,
+  }
+}
+
+function render(onSigned = vi.fn()): ReactTestRenderer {
+  let renderer: ReactTestRenderer | undefined
+  act(() => {
+    renderer = create(
+      createElement(SigningMethodsSheet, {
+        contractId: 'c1',
+        visible: true,
+        onClose: vi.fn(),
+        onSigned,
+      })
+    )
+  })
+  if (!renderer) throw new Error('NOT_RENDERED')
+  return renderer
+}
+
+function texts(renderer: ReactTestRenderer): string {
+  return renderer.root
+    .findAll(node => (node.type as unknown) === 'Text')
+    .flatMap(node => node.children)
+    .join(' ')
+}
+
+describe('SigningMethodsSheet', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('lists the backend methods and shows only the selected panel', () => {
+    useSigningMethodsMock.mockReturnValue(state())
+    const renderer = render()
+
+    expect(
+      renderer.root.findAllByProps({ accessibilityRole: 'radio' })
+    ).toHaveLength(4)
+    expect(
+      renderer.root.findAllByType('SmartCaSignSheet' as never)
+    ).toHaveLength(1)
+    expect(renderer.root.findAllByType('SmartCaV2Form' as never)).toHaveLength(
+      0
+    )
+  })
+
+  it('shows the SmartCA v2 form when selected', () => {
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    const renderer = render()
+
+    expect(renderer.root.findAllByType('SmartCaV2Form' as never)).toHaveLength(
+      1
+    )
+    expect(
+      renderer.root.findAllByType('SmartCaSignSheet' as never)
+    ).toHaveLength(0)
+  })
+
+  it('marks biometric + Smart OTP as web-only and disables it', () => {
+    useSigningMethodsMock.mockReturnValue(state())
+    const renderer = render()
+
+    expect(texts(renderer)).toContain('Chỉ hỗ trợ trên web.')
+    const biometric = renderer.root.findByProps({
+      accessibilityLabel: 'Sinh trắc học + Smart OTP',
+    })
+    expect(biometric.props.disabled).toBe(true)
+  })
+
+  it('does not render a dev sign button unless the backend returns it', () => {
+    useSigningMethodsMock.mockReturnValue(
+      state({ methods: METHODS.slice(0, 2), selected: 'smartca_v1' })
+    )
+    const renderer = render()
+
+    expect(
+      renderer.root.findAllByProps({
+        accessibilityLabel: 'Xác nhận ký (chế độ test)',
+      })
+    ).toHaveLength(0)
+  })
+
+  it('signs with dev sign and reports success', async () => {
+    testSignMobileContract.mockResolvedValue({})
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'dev_sign' }))
+    const onSigned = vi.fn()
+    const renderer = render(onSigned)
+
+    await act(async () => {
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Xác nhận ký (chế độ test)' })
+        .props.onPress()
+    })
+
+    expect(testSignMobileContract).toHaveBeenCalledWith('c1')
+    expect(onSigned).toHaveBeenCalled()
+  })
+
+  it('shows a retryable error when the methods cannot be loaded', () => {
+    const reload = vi.fn()
+    useSigningMethodsMock.mockReturnValue(
+      state({ methods: [], selected: null, error: 'boom', reload })
+    )
+    const renderer = render()
+
+    expect(texts(renderer)).toContain('boom')
+    act(() =>
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Tải lại phương thức ký' })
+        .props.onPress()
+    )
+    expect(reload).toHaveBeenCalled()
+  })
+})
