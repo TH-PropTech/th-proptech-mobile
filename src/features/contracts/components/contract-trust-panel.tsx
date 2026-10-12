@@ -10,12 +10,12 @@ import {
   canMobileSignerStartSigning,
   getMobileContractGatePresentation,
 } from './contract-trust-state'
+import { ContractPdfButtons } from './ContractPdfButtons'
 import { SigningMethodsSheet } from './signing-methods-sheet'
 
 export interface MobileContractTrustPanelProps {
   contractId: string
   signerRole: 'tenant' | 'landlord'
-  onDownloadPdf?: () => void
 }
 
 function displayDigest(hash: string): string {
@@ -65,7 +65,6 @@ function SignerEvidence({
 export function MobileContractTrustPanel({
   contractId,
   signerRole,
-  onDownloadPdf,
 }: MobileContractTrustPanelProps): ReactElement {
   const [view, setView] = useState<MobileContractView | null>(null)
   const [loading, setLoading] = useState(true)
@@ -181,17 +180,13 @@ export function MobileContractTrustPanel({
             Canonical PDF chưa sẵn sàng; chưa thể khởi tạo SmartCA.
           </Text>
         )}
-        {onDownloadPdf && view.actions.canDownloadArtifact ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tải hợp đồng PDF canonical"
-            onPress={onDownloadPdf}
-            className="rounded-xl border border-border py-3 flex-row items-center justify-center gap-2"
-          >
-            <Ionicons name="download-outline" size={16} />
-            <Text className="font-bold text-xs text-fg">Tải PDF canonical</Text>
-          </Pressable>
-        ) : null}
+        <ContractPdfButtons
+          contractId={contractId}
+          canDownload={view.actions.canDownloadArtifact === true}
+          hasSignature={
+            view.parties.tenant.hasSigned || view.parties.landlord.hasSigned
+          }
+        />
       </View>
 
       <View className="rounded-2xl border border-border bg-surface p-4 gap-1">

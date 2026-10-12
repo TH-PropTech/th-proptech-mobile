@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 import { formatCurrency, shortenHash } from '@/shared/lib/format'
@@ -141,12 +141,6 @@ export function TransactionDetailsModal({
                   <MobileContractTrustPanel
                     contractId={tx.data.id}
                     signerRole="tenant"
-                    onDownloadPdf={() =>
-                      Alert.alert(
-                        'Tải hợp đồng',
-                        'Đã nhận yêu cầu tải canonical PDF. Hãy kiểm tra thư mục tải xuống của thiết bị.'
-                      )
-                    }
                   />
                 </ScrollView>
               ) : null}
