@@ -12,22 +12,18 @@ export interface MobileWallet {
   bank: MobileWalletBank | null
   accountHolder: string | null
   accountNumberMasked: string | null
-  balance: number
-  totalReceived: number
-  totalFeesPaid: number
   linkedAt: string | null
 }
 
-export type MobileWalletTransactionType =
-  | 'payout-credit'
-  | 'platform-fee-debit'
-  | 'platform-fee-refund'
+export type MobileWalletStatementItemType = 'payout' | 'platform-fee'
 
-export interface MobileWalletTransaction {
-  _id: string
-  type: MobileWalletTransactionType
+export interface MobileWalletStatementItem {
+  type: MobileWalletStatementItemType
   amount: number
-  balanceAfter: number
+  refType: string
+  refId: string
+  contractId: string | null
+  description: string
   createdAt: string
 }
 
@@ -52,9 +48,9 @@ export async function linkMobileWallet(
 }
 
 export async function getMobileWalletTransactions(): Promise<{
-  items: MobileWalletTransaction[]
+  items: MobileWalletStatementItem[]
 }> {
-  return apiClient.get<{ items: MobileWalletTransaction[] }>(
+  return apiClient.get<{ items: MobileWalletStatementItem[] }>(
     '/wallet/transactions?limit=5'
   )
 }
