@@ -11,16 +11,15 @@ import {
   linkMobileWallet,
   type MobileWallet,
   type MobileWalletBank,
-  type MobileWalletTransaction,
+  type MobileWalletStatementItem,
 } from '../api/wallet-api'
 import { describeWalletError, formatVnd } from '../wallet-errors'
 
 const ACCOUNT_NUMBER_PATTERN = /^\d{6,19}$/
 
-const TYPE_LABEL: Record<MobileWalletTransaction['type'], string> = {
-  'payout-credit': 'Nhận tiền thuê',
-  'platform-fee-debit': 'Trả phí sàn',
-  'platform-fee-refund': 'Hoàn tiền',
+const TYPE_LABEL: Record<MobileWalletStatementItem['type'], string> = {
+  payout: 'Nhận tiền thuê',
+  'platform-fee': 'Trả phí sàn',
 }
 
 function LinkForm({
@@ -112,7 +111,7 @@ function LinkForm({
 export function LandlordWalletCard(): React.ReactElement {
   const [wallet, setWallet] = useState<MobileWallet | null>(null)
   const [banks, setBanks] = useState<MobileWalletBank[]>([])
-  const [items, setItems] = useState<MobileWalletTransaction[]>([])
+  const [items, setItems] = useState<MobileWalletStatementItem[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -174,36 +173,36 @@ export function LandlordWalletCard(): React.ReactElement {
       {wallet && linked && !editing ? (
         <View className="gap-3">
           <View className="rounded-xl bg-surface-muted p-3">
-            <Text className="text-xs text-muted">Số dư khả dụng</Text>
-            <Text className="font-display text-lg font-bold text-fg">
-              {formatVnd(wallet.balance)}
+            <Text className="text-xs text-muted">
+              Đã liên kết nhận tiền thuê
             </Text>
-            <Text className="mt-1 text-[10px] text-muted">
-              Đã nhận {formatVnd(wallet.totalReceived)} · Phí sàn đã trả{' '}
-              {formatVnd(wallet.totalFeesPaid)}
+            <Text className="text-xs text-fg">
+              {wallet.bank?.name} · {wallet.accountNumberMasked} ·{' '}
+              {wallet.accountHolder}
             </Text>
           </View>
-          <Text className="text-xs text-fg">
-            {wallet.bank?.name} · {wallet.accountNumberMasked} ·{' '}
-            {wallet.accountHolder}
-          </Text>
           <Button variant="secondary" onPress={() => setEditing(true)}>
             Đổi tài khoản
           </Button>
           {items.map(item => (
             <View
-              key={item._id}
+              key={`${item.refType}-${item.refId}`}
               className="flex-row items-center justify-between"
             >
-              <Text className="text-xs text-fg">{TYPE_LABEL[item.type]}</Text>
+              <View className="flex-shrink pr-2">
+                <Text className="text-xs text-fg">{TYPE_LABEL[item.type]}</Text>
+                <Text className="text-[10px] text-muted">
+                  {item.description}
+                </Text>
+              </View>
               <Text
                 className={
-                  item.type === 'platform-fee-debit'
+                  item.type === 'platform-fee'
                     ? 'text-xs font-bold text-danger'
                     : 'text-xs font-bold text-success'
                 }
               >
-                {item.type === 'platform-fee-debit' ? '−' : '+'}
+                {item.type === 'platform-fee' ? '−' : '+'}
                 {formatVnd(item.amount)}
               </Text>
             </View>
