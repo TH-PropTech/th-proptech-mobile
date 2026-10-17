@@ -27,7 +27,7 @@ describe('mobile floorplan layout', () => {
     const layout = normalizeFloorplanLayout({
       items: { 'bad id': { x: 1 }, 'bed-1': { x: '2' }, 'tv-1': { x: 99 } },
       extras: [
-        { id: 'e1', kind: 'rug', x: 1, z: 1, rot: 0 },
+        { id: 'e1', kind: 'hoverboard', x: 1, z: 1, rot: 0 },
         { id: 'e2', kind: 'chair', x: null, z: 1, rot: 0 },
         { id: 'e3', kind: 'chair', x: 1, z: 1, rot: 0 },
         { id: 'e3', kind: 'sofa', x: 2, z: 2, rot: 0 },
