@@ -20,6 +20,7 @@ import {
   parseMobileFloorplanMessage,
 } from '@/features/apartment-floorplan/floorplan-messages'
 import { toMobileFloorplanConfig } from '@/features/apartment-floorplan/floorplan-config'
+import type { FloorplanDesign } from '@/features/apartment-floorplan/floorplan-design'
 
 interface ApartmentFloorplanScreenProps {
   id: string
@@ -34,6 +35,7 @@ export function ApartmentFloorplanScreen({
   const webViewRef = useRef<WebView>(null)
   const appStateRef = useRef(AppState.currentState)
   const [property, setProperty] = useState<PropertyDetail>()
+  const [designs, setDesigns] = useState<FloorplanDesign[]>([])
   const [status, setStatus] = useState<ViewerStatus>('loading')
   const [errorCode, setErrorCode] = useState<string>()
 
@@ -46,9 +48,11 @@ export function ApartmentFloorplanScreen({
         active = false
       }
     }
-    void mobileRepository
-      .getProperty(id)
-      .then(result => {
+    void Promise.all([
+      mobileRepository.getProperty(id),
+      mobileRepository.getApartmentDesigns(id),
+    ])
+      .then(([result, loadedDesigns]) => {
         if (!active) return
         if (!result) {
           setStatus('error')
@@ -60,6 +64,7 @@ export function ApartmentFloorplanScreen({
           setErrorCode('INVALID_PROPERTY_DATA')
           return
         }
+        setDesigns(loadedDesigns)
         setProperty(result)
       })
       .catch(() => {
@@ -84,7 +89,9 @@ export function ApartmentFloorplanScreen({
       return
     }
     if (message.type === 'FLOORPLAN_READY') {
-      const config = property ? toMobileFloorplanConfig(property) : null
+      const config = property
+        ? toMobileFloorplanConfig(property, designs)
+        : null
       if (!config) {
         setStatus('error')
         setErrorCode('INVALID_PROPERTY_DATA')
