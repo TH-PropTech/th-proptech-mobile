@@ -16,7 +16,7 @@ const gateways = [
   { provider: 'vnpay' as const, label: 'VNPAY', simulation: false },
 ]
 const mocbankOnly = [
-  { provider: 'mocbank' as const, label: 'Mộc Bank', simulation: false },
+  { provider: 'mocbank' as const, label: 'Ví Mộc', simulation: false },
 ]
 
 describe('mobile gateway choice', () => {
