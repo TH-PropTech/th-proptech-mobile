@@ -13,6 +13,8 @@ import type {
   RecommendationResult,
   FeedbackResponse,
 } from '@/domain/types'
+import { normalizeFloorplanDesigns } from '@/features/apartment-floorplan/floorplan-design'
+import type { FloorplanDesign } from '@/features/apartment-floorplan/floorplan-design'
 import { getProjectById, projects } from './projects'
 import { getPropertyById, properties } from './properties'
 import {
@@ -80,6 +82,17 @@ export const mobileRepository = {
         err
       )
       return properties
+    }
+  },
+  /** Thiết kế 3D đang bật của căn hộ; lỗi mạng/API trả danh sách rỗng (viewer dùng phong cách mặc định). */
+  getApartmentDesigns: async (id: string): Promise<FloorplanDesign[]> => {
+    try {
+      const data = await apiClient.get<unknown>(
+        `/apartments/${encodeURIComponent(id)}/designs`
+      )
+      return normalizeFloorplanDesigns(data)
+    } catch {
+      return []
     }
   },
   getProperty: async (id: string): Promise<PropertyDetail | undefined> => {

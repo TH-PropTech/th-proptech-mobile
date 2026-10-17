@@ -1,4 +1,8 @@
 import type { PropertyDetail } from '@/domain/types'
+import {
+  normalizeFloorplanDesigns,
+  type FloorplanDesign,
+} from './floorplan-design'
 
 export type MobileFurnishingLevel = 'bare' | 'partial' | 'full'
 
@@ -9,6 +13,9 @@ export interface MobileFloorplanConfig {
   bathrooms: number
   areaM2: number
   furnishing: MobileFurnishingLevel
+  /** Thiết kế đang bật của căn hộ; rỗng = viewer tự chọn phong cách mặc định. */
+  designs?: FloorplanDesign[]
+  designId?: string | null
 }
 
 const MAX_BEDROOMS = 8
@@ -50,6 +57,11 @@ export function normalizeMobileFloorplanConfig(
     bathrooms: Math.floor(candidate.bathrooms),
     areaM2: candidate.areaM2,
     furnishing: candidate.furnishing,
+    designs: normalizeFloorplanDesigns(candidate.designs),
+    designId:
+      typeof candidate.designId === 'string' && candidate.designId
+        ? candidate.designId
+        : null,
   }
 }
 
@@ -65,7 +77,8 @@ export function toMobileFloorplanConfig(
   property: Pick<
     PropertyDetail,
     'id' | 'bedrooms' | 'bathrooms' | 'area' | 'furniture'
-  >
+  >,
+  designs: FloorplanDesign[] = []
 ): MobileFloorplanConfig | null {
   return normalizeMobileFloorplanConfig({
     apartmentId: property.id,
@@ -73,5 +86,6 @@ export function toMobileFloorplanConfig(
     bathrooms: property.bathrooms,
     areaM2: property.area,
     furnishing: mapFurniture(property.furniture),
+    designs,
   })
 }

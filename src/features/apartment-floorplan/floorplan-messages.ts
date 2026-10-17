@@ -6,6 +6,11 @@ export type MobileFloorplanFrameMessage =
   | { version: 1; type: 'FLOORPLAN_READY' }
   | { version: 1; type: 'FLOORPLAN_ROOM_SELECTED'; payload: { roomId: string } }
   | { version: 1; type: 'FLOORPLAN_ERROR'; payload: { code: string } }
+  | {
+      version: 1
+      type: 'FLOORPLAN_DESIGN_SELECTED'
+      payload: { designId: string }
+    }
 
 export function createMobileFloorplanInit(config: MobileFloorplanConfig): {
   version: 1
@@ -50,6 +55,21 @@ export function parseMobileFloorplanMessage(
       version: 1,
       type: candidate.type,
       payload: { roomId: candidate.payload.roomId },
+    }
+  }
+  if (
+    candidate.type === 'FLOORPLAN_DESIGN_SELECTED' &&
+    isRecord(candidate.payload)
+  ) {
+    if (
+      typeof candidate.payload.designId !== 'string' ||
+      !candidate.payload.designId
+    )
+      return null
+    return {
+      version: 1,
+      type: candidate.type,
+      payload: { designId: candidate.payload.designId },
     }
   }
   if (candidate.type === 'FLOORPLAN_ERROR' && isRecord(candidate.payload)) {
