@@ -5,6 +5,7 @@ export type PaymentProviderName =
   | 'vnpay'
   | 'momo'
   | 'zalopay'
+  | 'mocbank'
   | 'sepay'
   | 'techcombank'
 

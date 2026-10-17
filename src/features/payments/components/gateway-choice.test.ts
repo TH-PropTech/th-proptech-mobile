@@ -15,11 +15,15 @@ const gateways = [
   { provider: 'momo' as const, label: 'MoMo', simulation: false },
   { provider: 'vnpay' as const, label: 'VNPAY', simulation: false },
 ]
+const mocbankOnly = [
+  { provider: 'mocbank' as const, label: 'Mộc Bank', simulation: false },
+]
 
 describe('mobile gateway choice', () => {
   it('shows the chooser only when a real gateway is enabled', () => {
     expect(hasGatewayChoice(mockOnly)).toBe(false)
     expect(hasGatewayChoice(gateways)).toBe(true)
+    expect(hasGatewayChoice(mocbankOnly)).toBe(true)
   })
 
   it('defaults to the first enabled provider, else mock-bank', () => {
@@ -30,6 +34,9 @@ describe('mobile gateway choice', () => {
   it('opens only external gateway URLs automatically', () => {
     expect(
       shouldOpenGateway({ provider: 'zalopay', deepLink: 'https://z.example' })
+    ).toBe(true)
+    expect(
+      shouldOpenGateway({ provider: 'mocbank', deepLink: 'https://b.example' })
     ).toBe(true)
     expect(
       shouldOpenGateway({ provider: 'mock-bank', deepLink: 'mockbank://pay' })

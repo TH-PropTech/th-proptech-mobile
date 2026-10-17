@@ -9,6 +9,7 @@ const EXTERNAL_GATEWAYS: readonly PaymentProviderName[] = [
   'vnpay',
   'momo',
   'zalopay',
+  'mocbank',
 ]
 
 /** Chooser only appears when the backend enables at least one real gateway. */
