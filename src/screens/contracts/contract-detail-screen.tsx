@@ -16,6 +16,7 @@ import {
   ContractDocumentCard,
 } from '@/features/contracts/components/contract-document-cards'
 import {
+  ContractDepositEscrowCard,
   ContractPartiesCard,
   ContractProgressCard,
   ContractSummaryCard,
@@ -208,6 +209,7 @@ export function ContractDetailScreen({
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
           ) : null}
+          <ContractDepositEscrowCard deposit={contract?.depositDetails} />
           {depositAgreement ? (
             <DepositActionCard
               agreement={depositAgreement}

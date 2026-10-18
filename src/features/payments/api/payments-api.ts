@@ -74,10 +74,33 @@ function mobileChoiceBody(choice: MobilePaymentChoice): {
     : { provider: choice.provider, clientChannel: 'mobile' }
 }
 
-export async function getMobilePaymentProviders(): Promise<
-  MobilePaymentProviderOption[]
-> {
-  return apiClient.get<MobilePaymentProviderOption[]>('/bank/providers')
+/** `deposit` narrows the list to the gateways that can hold a deposit in escrow. */
+export async function getMobilePaymentProviders(
+  purpose?: 'deposit'
+): Promise<MobilePaymentProviderOption[]> {
+  return apiClient.get<MobilePaymentProviderOption[]>(
+    purpose ? `/bank/providers?purpose=${purpose}` : '/bank/providers'
+  )
+}
+
+export type MobileEscrowStatus =
+  | 'AWAITING_PAYMENT'
+  | 'HELD'
+  | 'SETTLED'
+  | 'AUTO_REFUNDED'
+  | 'CANCELLED'
+  | 'EXPIRED'
+
+/** Escrow view the backend exposes to tenant/landlord (no escrow id or tx codes). */
+export interface MobileDepositEscrow {
+  status: MobileEscrowStatus
+  autoRefundAt?: string | null
+  heldAt?: string | null
+  settlement?: {
+    kind: 'release' | 'refund'
+    state: 'requested' | 'settled' | 'failed'
+    settledAt?: string | null
+  } | null
 }
 
 export interface MobileDepositAgreement {
@@ -89,6 +112,7 @@ export interface MobileDepositAgreement {
   receiptCode?: string | null
   receiptHash?: string | null
   paidAt?: string | null
+  escrow?: MobileDepositEscrow | null
 }
 
 export async function getMobilePayments(

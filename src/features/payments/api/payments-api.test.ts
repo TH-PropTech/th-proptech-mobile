@@ -77,4 +77,14 @@ describe('mobile payments API', () => {
     })
     expect(apiClient.get).toHaveBeenCalledWith('/bank/providers')
   })
+
+  it('asks for deposit-capable gateways when purpose is deposit', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue([])
+
+    await getMobilePaymentProviders('deposit')
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      '/bank/providers?purpose=deposit'
+    )
+  })
 })

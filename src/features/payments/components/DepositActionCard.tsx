@@ -12,7 +12,12 @@ import {
   type PaymentProviderName,
   initMobileDeposit,
 } from '../api/payments-api'
-import { isDepositConflict } from './deposit-action-state'
+import {
+  DEPOSIT_PROVIDER_UNSUPPORTED_MESSAGE,
+  getDepositStatusLabel,
+  isDepositConflict,
+  isDepositProviderUnsupported,
+} from './deposit-action-state'
 import {
   defaultGateway,
   hasGatewayChoice,
@@ -52,7 +57,7 @@ export function DepositActionCard({
 
   useEffect(() => {
     let active = true
-    getMobilePaymentProviders()
+    getMobilePaymentProviders('deposit')
       .then(list => {
         if (!active) return
         setProviders(list)
@@ -125,6 +130,8 @@ export function DepositActionCard({
               : 'Không tải lại được thỏa thuận cọc.'
           )
         }
+      } else if (isDepositProviderUnsupported(cause)) {
+        setError(DEPOSIT_PROVIDER_UNSUPPORTED_MESSAGE)
       } else {
         setError(
           cause instanceof Error
@@ -146,7 +153,9 @@ export function DepositActionCard({
       <Text className="text-sm font-bold text-fg">
         Tiền cọc · {agreement.amount.toLocaleString('vi-VN')} đ
       </Text>
-      <Text className="text-xs text-muted">Trạng thái: {agreement.status}</Text>
+      <Text className="text-xs text-muted">
+        Trạng thái: {getDepositStatusLabel(agreement.status)}
+      </Text>
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
       {agreement.status === 'draft' ? (
         <Pressable

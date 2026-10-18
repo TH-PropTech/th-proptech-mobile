@@ -2,7 +2,12 @@ import type {
   MobileContractView,
   MobileContractStatus,
   MobileSmartCaStatus,
+  MobileContractDeposit,
 } from '../api/contracts-api'
+import {
+  getDepositEscrowStage,
+  type DepositEscrowStage,
+} from '@/features/payments/components/deposit-action-state'
 
 export interface MobileSmartCaStatusPresentation {
   label: string
@@ -15,6 +20,60 @@ export interface MobileContractGatePresentation {
   label: string
   guidance: string
   icon: 'time-outline' | 'checkmark-circle-outline' | 'shield-checkmark-outline'
+}
+
+export interface MobileDepositEscrowPresentation {
+  stage: DepositEscrowStage
+  label: string
+  guidance: string
+  icon:
+    | 'lock-closed-outline'
+    | 'time-outline'
+    | 'checkmark-circle-outline'
+    | 'arrow-undo-outline'
+}
+
+const ESCROW_PRESENTATION: Record<
+  DepositEscrowStage,
+  Omit<MobileDepositEscrowPresentation, 'stage'>
+> = {
+  held: {
+    label: 'Đang ký quỹ',
+    guidance:
+      'Tiền cọc đang được giữ an toàn tại Ví Mộc, chưa thuộc về chủ nhà. Tiền chỉ chuyển cho chủ nhà sau khi bàn giao nhà; nếu giao dịch không thành, tiền được hoàn lại cho khách thuê.',
+    icon: 'lock-closed-outline',
+  },
+  releasing: {
+    label: 'Đang chuyển cho chủ nhà',
+    guidance:
+      'Đã bàn giao nhà, tiền cọc đang được chuyển cho chủ nhà. Hệ thống sẽ tự thử lại nếu có sự cố.',
+    icon: 'time-outline',
+  },
+  released: {
+    label: 'Đã chuyển cho chủ nhà',
+    guidance: 'Tiền cọc đã được chuyển cho chủ nhà sau khi bàn giao nhà.',
+    icon: 'checkmark-circle-outline',
+  },
+  refunding: {
+    label: 'Đang hoàn cho khách thuê',
+    guidance:
+      'Giao dịch không tiếp tục, tiền cọc đang được hoàn lại cho khách thuê.',
+    icon: 'time-outline',
+  },
+  refunded: {
+    label: 'Đã hoàn cho khách thuê',
+    guidance: 'Tiền cọc đã được hoàn lại cho khách thuê.',
+    icon: 'arrow-undo-outline',
+  },
+}
+
+/** Null for legacy deposits paid directly (no escrow) or not yet funded. */
+export function getMobileDepositEscrowPresentation(
+  deposit: Pick<MobileContractDeposit, 'status' | 'escrow'> | null | undefined
+): MobileDepositEscrowPresentation | null {
+  if (!deposit) return null
+  const stage = getDepositEscrowStage(deposit.status, deposit.escrow)
+  return stage ? { stage, ...ESCROW_PRESENTATION[stage] } : null
 }
 
 export function getMobileContractGatePresentation(

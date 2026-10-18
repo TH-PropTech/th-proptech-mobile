@@ -7,9 +7,11 @@ import { Card } from '@/shared/ui/card'
 import type {
   MobileContract,
   MobileContractFlow,
+  MobileContractDeposit,
   MobileContractParty,
   MobileContractStatus,
 } from '../api/contracts-api'
+import { getMobileDepositEscrowPresentation } from './contract-trust-state'
 import {
   buildProgressSteps,
   resolveNextAction,
@@ -81,6 +83,36 @@ export function ContractSummaryCard({
           </Text>
         </View>
       </View>
+    </Card>
+  )
+}
+
+const ESCROW_BADGE_VARIANT = {
+  held: 'primary',
+  releasing: 'warning',
+  released: 'success',
+  refunding: 'warning',
+  refunded: 'muted',
+} as const
+
+/** Where the deposit sits (escrow, released or refunded); hidden for legacy deposits. */
+export function ContractDepositEscrowCard({
+  deposit,
+}: {
+  deposit: MobileContractDeposit | null | undefined
+}): React.ReactElement | null {
+  const view = getMobileDepositEscrowPresentation(deposit)
+  if (!view) return null
+  return (
+    <Card className="gap-2">
+      <View className="flex-row items-start justify-between gap-3">
+        <View className="flex-row items-center gap-2">
+          <Ionicons name={view.icon} size={18} color={themeColors.primary} />
+          <Text className="text-sm font-bold text-fg">Tiền cọc</Text>
+        </View>
+        <Badge variant={ESCROW_BADGE_VARIANT[view.stage]}>{view.label}</Badge>
+      </View>
+      <Text className="text-xs leading-5 text-muted">{view.guidance}</Text>
     </Card>
   )
 }

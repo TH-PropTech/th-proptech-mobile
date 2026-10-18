@@ -1,4 +1,5 @@
 import { apiClient } from '@/shared/api/api-client'
+import type { MobileDepositEscrow } from '@/features/payments/api/payments-api'
 
 export type MobileContractStatus =
   | 'draft'
@@ -76,6 +77,7 @@ export interface MobileContractDeposit {
   contentRevision?: number | null
   paymentRequest?: MobilePaymentRequest | null
   receipt?: { receiptCode: string; receiptHash: string; paidAt: string } | null
+  escrow?: MobileDepositEscrow | null
 }
 
 export interface MobilePaymentRequest {
