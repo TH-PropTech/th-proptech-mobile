@@ -16,12 +16,6 @@ export const PROFILE_FEATURE_LINKS: ProfileFeatureLink[] = [
     href: '/profile/saved-searches',
   },
   {
-    label: 'Chi phí sinh hoạt',
-    description: 'Ước tính theo ngân sách',
-    icon: 'calculator-outline',
-    href: '/profile/living-cost',
-  },
-  {
     label: 'Báo cáo an toàn',
     description: 'Theo dõi kiểm duyệt',
     icon: 'shield-checkmark-outline',

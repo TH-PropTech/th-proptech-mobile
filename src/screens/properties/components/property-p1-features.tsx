@@ -1,11 +1,8 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { AreaProfileSection } from '@/features/area-profile/components/AreaProfileSection'
-import { ConditionAnalysisSheet } from '@/features/condition-analysis/components/ConditionAnalysisSheet'
 import { FreshnessCard } from '@/features/listing-freshness/components/FreshnessCard'
 import { ListingQualitySection } from '@/features/listing-quality/components/ListingQualitySection'
-import { LocationRiskCard } from '@/features/location-risk/components/LocationRiskCard'
 import { PriceBenchmarkCard } from '@/features/price-benchmark/components/PriceBenchmarkCard'
 import { RentalApplicationSheet } from '@/features/rental-application/components/RentalApplicationSheet'
 import type { PropertyDetail, UserProfile } from '@/domain/types'
@@ -23,7 +20,6 @@ export function PropertyP1Features({
   authenticated,
   user,
 }: PropertyP1FeaturesProps): React.ReactElement {
-  const [showConditionAnalysis, setShowConditionAnalysis] = useState(false)
   const [showRentalApplication, setShowRentalApplication] = useState(false)
   const viewerRoles = useMemo(
     () => user.roles ?? (user.role ? [user.role] : []),
@@ -34,7 +30,6 @@ export function PropertyP1Features({
   return (
     <View className="gap-6">
       <FreshnessCard apartmentId={property.id} />
-      <AreaProfileSection apartmentId={property.id} />
       {property.district ? (
         <PriceBenchmarkCard
           criteria={{
@@ -50,7 +45,6 @@ export function PropertyP1Features({
           Chưa có quận/huyện để tính benchmark giá.
         </Text>
       )}
-      <LocationRiskCard apartmentId={property.id} />
       <ListingQualitySection
         apartmentId={property.id}
         enabled={Boolean(
@@ -62,11 +56,6 @@ export function PropertyP1Features({
       />
       {authenticated ? (
         <View className="gap-3">
-          <FeatureButton
-            icon="scan-outline"
-            label="Phân tích tình trạng qua ảnh"
-            onPress={() => setShowConditionAnalysis(true)}
-          />
           {viewerRoles.includes('tenant') ? (
             <FeatureButton
               icon="document-attach-outline"
@@ -83,14 +72,9 @@ export function PropertyP1Features({
         </View>
       ) : (
         <Text className="text-xs text-muted">
-          Đăng nhập để ghi chú, phân tích ảnh hoặc đăng ký thuê.
+          Đăng nhập để ghi chú hoặc đăng ký thuê.
         </Text>
       )}
-      <ConditionAnalysisSheet
-        visible={showConditionAnalysis}
-        apartmentId={property.id}
-        onClose={() => setShowConditionAnalysis(false)}
-      />
       <RentalApplicationSheet
         visible={showRentalApplication}
         apartmentId={property.id}
