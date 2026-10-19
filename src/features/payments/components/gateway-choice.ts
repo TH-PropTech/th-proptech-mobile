@@ -6,7 +6,6 @@ import type {
 } from '../api/payments-api'
 
 const EXTERNAL_GATEWAYS: readonly PaymentProviderName[] = [
-  'vnpay',
   'momo',
   'zalopay',
   'mocbank',

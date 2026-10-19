@@ -60,8 +60,6 @@ export interface PropertyDetail extends PropertySummary {
   gallery: string[]
   images360?: string[]
   projectId?: string
-  buildingId?: string
-  buildingName?: string
   rejectedReason?: string | null
   submittedAt?: string | null
   approvedAt?: string | null
@@ -188,21 +186,6 @@ export interface UserProfile {
   kycStatus: 'not-started' | 'pending' | 'verified'
   role?: string
   roles?: string[]
-}
-
-export interface BuildingDetail {
-  id: string
-  name: string
-  projectId: string | null
-  projectName: string | null
-  description?: string
-  floorsCount?: number
-  location?: string
-  city?: string
-  district?: string
-  amenities: string[]
-  images: string[]
-  images360: string[]
 }
 
 export interface SurveyState {

@@ -61,12 +61,12 @@ export const useRecommendation = () => {
   }, [survey])
 
   const handleFeedback = useCallback(
-    async (buildingId: string | number, type: 'like' | 'dislike') => {
+    async (itemId: string | number, type: 'like' | 'dislike') => {
       // Optimistic UI update
-      setLikedIds(prev => ({ ...prev, [buildingId]: type }))
+      setLikedIds(prev => ({ ...prev, [itemId]: type }))
       try {
         await mobileRepository.sendFeedback({
-          building_id: buildingId,
+          apartment_id: itemId,
           age: survey.age,
           income: survey.income,
           preferred_district: survey.preferred_district,
@@ -79,7 +79,7 @@ export const useRecommendation = () => {
         // Revert if error (optional, or just ignore for secondary action)
         setLikedIds(prev => {
           const next = { ...prev }
-          delete next[buildingId]
+          delete next[itemId]
           return next
         })
       }

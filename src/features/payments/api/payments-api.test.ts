@@ -34,6 +34,30 @@ describe('mobile payments API', () => {
     })
   })
 
+  it('sends zalopayMethod only for ZaloPay', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
+
+    await initMobileDeposit('deposit-1', {
+      provider: 'zalopay',
+      zalopayMethod: 'card',
+    })
+    await initMobileRent('payment-1', {
+      provider: 'momo',
+      zalopayMethod: 'card',
+    })
+
+    expect(apiClient.post).toHaveBeenCalledWith('/bank/deposit/init', {
+      depositAgreementId: 'deposit-1',
+      provider: 'zalopay',
+      zalopayMethod: 'card',
+      clientChannel: 'mobile',
+    })
+    expect(apiClient.post).toHaveBeenCalledWith(
+      expect.stringContaining('/rent/init'),
+      expect.not.objectContaining({ zalopayMethod: 'card' })
+    )
+  })
+
   it('sends momoMethod only for MoMo', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
 

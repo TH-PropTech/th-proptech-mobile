@@ -13,8 +13,6 @@ interface ReviewFormProps {
     street: string
     projectName: string
     projectId: string
-    buildingName: string
-    buildingId: string
     title: string
     description: string
     category: string
@@ -139,16 +137,6 @@ export function ReviewForm({
                   {formData.projectName}
                 </Text>
               </View>
-              {formData.buildingName ? (
-                <View className="flex-1 bg-surface-muted p-3 rounded-xl border border-border">
-                  <Text className="font-bold text-[9px] text-muted uppercase">
-                    Tòa nhà
-                  </Text>
-                  <Text className="font-semibold text-xs text-fg mt-0.5">
-                    {formData.buildingName}
-                  </Text>
-                </View>
-              ) : null}
             </View>
           ) : null}
         </Card>

@@ -13,7 +13,7 @@ const mockOnly = [
 ]
 const gateways = [
   { provider: 'momo' as const, label: 'MoMo', simulation: false },
-  { provider: 'vnpay' as const, label: 'VNPAY', simulation: false },
+  { provider: 'zalopay' as const, label: 'ZaloPay', simulation: false },
 ]
 const mocbankOnly = [
   { provider: 'mocbank' as const, label: 'Ví Mộc', simulation: false },

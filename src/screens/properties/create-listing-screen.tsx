@@ -31,8 +31,6 @@ export function CreateListingScreen(): React.ReactElement {
     location: editItem?.location || '',
     projectName: editItem?.projectName || '',
     projectId: editItem?.projectId || '',
-    buildingName: editItem?.buildingName || '',
-    buildingId: editItem?.buildingId || '',
     title: editItem?.title || '',
     description: editItem?.description || '',
     category: editItem?.category || 'Căn hộ chung cư',

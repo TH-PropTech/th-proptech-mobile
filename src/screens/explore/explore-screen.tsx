@@ -1,18 +1,10 @@
 import React, { useState, useMemo } from 'react'
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  Text,
-  View,
-  Alert,
-} from 'react-native'
+import { FlatList, Pressable, Text, View, Alert } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { PropertyCard } from '@/features/properties/property-card'
 import { ProjectCard } from '@/features/properties/project-card'
-import { BuildingCard } from '@/features/properties/building-card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
@@ -90,7 +82,7 @@ export function ExploreScreen(): React.ReactElement {
             onPress={() => {
               state.setActiveTab('single')
               state.setSelectedMapProp(null)
-              state.setSelectedBuildingId(null)
+              state.setSelectedProjectId(null)
             }}
             style={
               state.activeTab === 'single'
@@ -121,7 +113,7 @@ export function ExploreScreen(): React.ReactElement {
             onPress={() => {
               state.setActiveTab('project')
               state.setSelectedMapProj(null)
-              state.setSelectedBuildingId(null)
+              state.setSelectedProjectId(null)
             }}
             style={
               state.activeTab === 'project'
@@ -152,7 +144,7 @@ export function ExploreScreen(): React.ReactElement {
       </View>
 
       {/* Search Bar & Toggle Filter Button / Drill-down Header */}
-      {state.activeTab === 'project' && state.selectedProjectId ? (
+      {state.activeTab === 'single' && state.selectedProjectId ? (
         <View className="px-5 py-3 border-b border-border/40 bg-surface flex-row items-center justify-between">
           <View className="flex-1 mr-3">
             <Text className="text-[10px] font-bold text-primary uppercase">
@@ -196,33 +188,6 @@ export function ExploreScreen(): React.ReactElement {
           setSelectedAmenities={state.setSelectedAmenities}
           resetFilters={state.resetFilters}
         />
-      )}
-
-      {/* Selected Building Filter Banner */}
-      {state.activeTab === 'single' && state.selectedBuildingId && (
-        <View className="px-5 py-2.5 bg-primary/10 border-b border-primary/20 flex-row items-center justify-between">
-          <View className="flex-row items-center gap-2 flex-1">
-            <Ionicons name="business" size={16} color="#C65A3A" />
-            <Text
-              className="font-display text-xs font-bold text-primary flex-1"
-              numberOfLines={1}
-            >
-              Đang lọc theo:{' '}
-              {state.allProperties.find(
-                p => p.buildingId === state.selectedBuildingId
-              )?.buildingName || 'Tòa nhà'}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => state.setSelectedBuildingId(null)}
-            className="flex-row items-center gap-1 bg-primary px-3 py-1.5 rounded-full active:opacity-60"
-          >
-            <Ionicons name="close-circle" size={12} color="#FFFFFF" />
-            <Text className="font-display font-bold text-[10px] text-white">
-              Xóa lọc
-            </Text>
-          </Pressable>
-        </View>
       )}
 
       {/* Map View or List View */}
@@ -320,54 +285,6 @@ export function ExploreScreen(): React.ReactElement {
             </View>
           )}
         </View>
-      ) : state.selectedProjectId ? (
-        state.isLoadingBuildings ? (
-          <View className="flex-1 items-center justify-center py-20">
-            <ActivityIndicator size="large" color="#C65A3A" />
-            <Text className="font-body text-xs text-muted mt-3">
-              Đang tải danh sách tòa nhà...
-            </Text>
-          </View>
-        ) : (
-          <FlatList
-            key="building-list"
-            data={state.buildings}
-            keyExtractor={item => item.id}
-            contentContainerStyle={{
-              paddingHorizontal: 20,
-              paddingTop: 15,
-              gap: 16,
-              paddingBottom: 40,
-            }}
-            className="flex-1 bg-transparent"
-            showsVerticalScrollIndicator={false}
-            renderItem={({ item }) => (
-              <BuildingCard
-                building={item}
-                onPress={() => {
-                  state.setSelectedBuildingId(item.id)
-                  state.setActiveTab('single')
-                  state.setSelectedProjectId(null)
-                }}
-                onPress3D={() => {
-                  router.push(
-                    `/properties/building-3d?title=${encodeURIComponent(item.name)}` as Href
-                  )
-                }}
-              />
-            )}
-            ListEmptyComponent={
-              <View className="py-10">
-                <EmptyState
-                  title="Không tìm thấy tòa nhà"
-                  message="Dự án này chưa có tòa nhà nào được đăng ký."
-                  actionLabel="Quay lại danh sách dự án"
-                  onAction={() => state.setSelectedProjectId(null)}
-                />
-              </View>
-            }
-          />
-        )
       ) : (
         <FlatList
           key="project-list"
