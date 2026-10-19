@@ -1,5 +1,9 @@
 import { File, Paths } from 'expo-file-system'
-import { DEFAULT_API_URL, getAuthToken } from '@/shared/api/api-client'
+import {
+  ApiClientError,
+  DEFAULT_API_URL,
+  authorizedFetch,
+} from '@/shared/api/api-client'
 import {
   describeEvidencePackageFailure,
   evidencePackageFilename,
@@ -15,26 +19,19 @@ export class EvidencePackageError extends Error {
   }
 }
 
-async function fetchPackage(contractId: string): Promise<Response> {
-  const token = getAuthToken()
+async function fetchPackage(
+  contractId: string
+): Promise<Awaited<ReturnType<typeof authorizedFetch>>> {
   const base = DEFAULT_API_URL.replace(/\/$/, '')
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
   try {
-    return await fetch(
+    return await authorizedFetch(
       `${base}/contracts/${encodeURIComponent(contractId)}/evidence-package`,
-      {
-        headers: {
-          Accept: 'application/zip',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        signal: controller.signal,
-      }
+      { headers: { Accept: 'application/zip' } },
+      { timeoutMs: DOWNLOAD_TIMEOUT_MS }
     )
-  } catch {
-    throw new EvidencePackageError(describeEvidencePackageFailure(0, null))
-  } finally {
-    clearTimeout(timeoutId)
+  } catch (err) {
+    const status = err instanceof ApiClientError ? err.status : 0
+    throw new EvidencePackageError(describeEvidencePackageFailure(status, null))
   }
 }
 
@@ -49,16 +46,26 @@ async function failureFrom(response: Response): Promise<EvidencePackageError> {
 export async function downloadEvidencePackage(
   contractId: string
 ): Promise<{ uri: string; filename: string }> {
-  const response = await fetchPackage(contractId)
-  if (!response.ok) throw await failureFrom(response)
-
-  const filename = evidencePackageFilename(contractId)
-  const file = new File(Paths.cache, filename)
+  const { response, done } = await fetchPackage(contractId)
   try {
-    file.create({ overwrite: true })
-    file.write(new Uint8Array(await response.arrayBuffer()))
-  } catch {
-    throw new EvidencePackageError('Không thể lưu tệp gói bằng chứng.')
+    if (!response.ok) throw await failureFrom(response)
+
+    let bytes: Uint8Array
+    try {
+      bytes = new Uint8Array(await response.arrayBuffer())
+    } catch {
+      throw new EvidencePackageError('Không thể đọc nội dung gói bằng chứng.')
+    }
+    const filename = evidencePackageFilename(contractId)
+    const file = new File(Paths.cache, filename)
+    try {
+      file.create({ overwrite: true })
+      file.write(bytes)
+    } catch {
+      throw new EvidencePackageError('Không thể lưu tệp gói bằng chứng.')
+    }
+    return { uri: file.uri, filename }
+  } finally {
+    done()
   }
-  return { uri: file.uri, filename }
 }

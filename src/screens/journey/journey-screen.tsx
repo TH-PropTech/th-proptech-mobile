@@ -13,6 +13,8 @@ import {
   ContractSignModal,
 } from '@/features/journey/journey-modals'
 import { useJourneyState, type ActiveTab } from './use-journey-state'
+import { useApp } from '@/hooks/use-app'
+import { canSwitchRole } from '@/domain/role'
 import { TenantActionCards } from './components/tenant-action-cards'
 import { LandlordActionCards } from './components/landlord-action-cards'
 import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
@@ -20,6 +22,8 @@ import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
+  const { user } = useApp()
+  const canToggleRole = canSwitchRole(user)
 
   return (
     <Screen scroll={false} padded={false}>
@@ -34,52 +38,54 @@ export function JourneyScreen(): React.ReactElement {
       </View>
 
       {/* Role Switcher - Option B Contextual Segmented Control */}
-      <View className="px-5 pb-2 flex-row gap-3">
-        <Pressable
-          onPress={() => {
-            state.setRoleTab('tenant')
-            state.setActiveTab('progress')
-          }}
-          className={`flex-1 py-2.5 px-3 rounded-xl items-center flex-row justify-center gap-2 border ${
-            state.roleTab === 'tenant'
-              ? 'bg-primary-soft border-primary/40'
-              : 'bg-surface border-border'
-          }`}
-        >
-          <Ionicons
-            name="home"
-            size={15}
-            color={state.roleTab === 'tenant' ? '#C65A3A' : '#A49389'}
-          />
-          <Text
-            className={`font-semibold text-xs ${state.roleTab === 'tenant' ? 'text-primary' : 'text-muted'}`}
+      {canToggleRole ? (
+        <View className="px-5 pb-2 flex-row gap-3">
+          <Pressable
+            onPress={() => {
+              state.setRoleTab('tenant')
+              state.setActiveTab('progress')
+            }}
+            className={`flex-1 py-2.5 px-3 rounded-xl items-center flex-row justify-center gap-2 border ${
+              state.roleTab === 'tenant'
+                ? 'bg-primary-soft border-primary/40'
+                : 'bg-surface border-border'
+            }`}
           >
-            Tôi đi thuê
-          </Text>
-        </Pressable>
-        <Pressable
-          onPress={() => {
-            state.setRoleTab('landlord')
-            state.setActiveTab('progress')
-          }}
-          className={`flex-1 py-2.5 px-3 rounded-xl items-center flex-row justify-center gap-2 border ${
-            state.roleTab === 'landlord'
-              ? 'bg-accent-soft border-accent/40'
-              : 'bg-surface border-border'
-          }`}
-        >
-          <Ionicons
-            name="business"
-            size={15}
-            color={state.roleTab === 'landlord' ? '#D4964B' : '#A49389'}
-          />
-          <Text
-            className={`font-semibold text-xs ${state.roleTab === 'landlord' ? 'text-accent-DEFAULT' : 'text-muted'}`}
+            <Ionicons
+              name="home"
+              size={15}
+              color={state.roleTab === 'tenant' ? '#C65A3A' : '#A49389'}
+            />
+            <Text
+              className={`font-semibold text-xs ${state.roleTab === 'tenant' ? 'text-primary' : 'text-muted'}`}
+            >
+              Tôi đi thuê
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              state.setRoleTab('landlord')
+              state.setActiveTab('progress')
+            }}
+            className={`flex-1 py-2.5 px-3 rounded-xl items-center flex-row justify-center gap-2 border ${
+              state.roleTab === 'landlord'
+                ? 'bg-accent-soft border-accent/40'
+                : 'bg-surface border-border'
+            }`}
           >
-            Tôi cho thuê
-          </Text>
-        </Pressable>
-      </View>
+            <Ionicons
+              name="business"
+              size={15}
+              color={state.roleTab === 'landlord' ? '#D4964B' : '#A49389'}
+            />
+            <Text
+              className={`font-semibold text-xs ${state.roleTab === 'landlord' ? 'text-accent-DEFAULT' : 'text-muted'}`}
+            >
+              Tôi cho thuê
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       <View className="px-5 pb-3">
         <Pressable

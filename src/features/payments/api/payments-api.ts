@@ -79,7 +79,9 @@ export async function getMobilePaymentProviders(
   purpose?: 'deposit'
 ): Promise<MobilePaymentProviderOption[]> {
   return apiClient.get<MobilePaymentProviderOption[]>(
-    purpose ? `/bank/providers?purpose=${purpose}` : '/bank/providers'
+    purpose
+      ? `/bank/providers?purpose=${encodeURIComponent(purpose)}`
+      : '/bank/providers'
   )
 }
 
@@ -118,7 +120,9 @@ export interface MobileDepositAgreement {
 export async function getMobilePayments(
   contractId: string
 ): Promise<MobilePayment[]> {
-  return apiClient.get<MobilePayment[]>(`/payments?contractId=${contractId}`)
+  return apiClient.get<MobilePayment[]>(
+    `/payments?contractId=${encodeURIComponent(contractId)}`
+  )
 }
 
 export async function initMobileDeposit(
@@ -135,7 +139,7 @@ export async function getMobileDepositAgreement(
   agreementId: string
 ): Promise<MobileDepositAgreement> {
   return apiClient.get<MobileDepositAgreement>(
-    `/deposit-agreements/${agreementId}`
+    `/deposit-agreements/${encodeURIComponent(agreementId)}`
   )
 }
 
@@ -145,7 +149,7 @@ export async function consentMobileDeposit(
   expectedContentHash: string
 ): Promise<MobileDepositAgreement> {
   return apiClient.post<MobileDepositAgreement>(
-    `/deposit-agreements/${agreementId}/consent`,
+    `/deposit-agreements/${encodeURIComponent(agreementId)}/consent`,
     { expectedRevision, expectedContentHash }
   )
 }
@@ -154,7 +158,7 @@ export async function getMobileDepositPaymentRequest(
   agreementId: string
 ): Promise<MobilePaymentInit | null> {
   return apiClient.get<MobilePaymentInit | null>(
-    `/deposit-agreements/${agreementId}/payment-request`
+    `/deposit-agreements/${encodeURIComponent(agreementId)}/payment-request`
   )
 }
 
@@ -163,7 +167,9 @@ export async function getMobileDepositReceipt(agreementId: string): Promise<{
   receiptHash: string
   paidAt: string
 } | null> {
-  return apiClient.get(`/deposit-agreements/${agreementId}/receipt`)
+  return apiClient.get(
+    `/deposit-agreements/${encodeURIComponent(agreementId)}/receipt`
+  )
 }
 
 export async function initMobileSettlement(
@@ -183,7 +189,10 @@ export async function updateMobileHandover(
     notes?: string
   }
 ): Promise<unknown> {
-  return apiClient.put(`/move-in-settlements/${settlementId}/handover`, input)
+  return apiClient.put(
+    `/move-in-settlements/${encodeURIComponent(settlementId)}/handover`,
+    input
+  )
 }
 
 export async function confirmMobileHandover(
@@ -193,7 +202,7 @@ export async function confirmMobileHandover(
   discrepancyNote?: string
 ): Promise<unknown> {
   return apiClient.post(
-    `/move-in-settlements/${settlementId}/handover/confirm`,
+    `/move-in-settlements/${encodeURIComponent(settlementId)}/handover/confirm`,
     {
       handoverHash,
       role,

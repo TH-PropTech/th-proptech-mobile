@@ -243,20 +243,24 @@ export async function getMobileContracts(): Promise<MobileContract[]> {
 export async function getMobileContract(
   contractId: string
 ): Promise<MobileContract> {
-  return apiClient.get<MobileContract>(`/contracts/${contractId}`)
+  return apiClient.get<MobileContract>(
+    `/contracts/${encodeURIComponent(contractId)}`
+  )
 }
 
 export async function getMobileContractView(
   contractId: string
 ): Promise<MobileContractView> {
-  return apiClient.get<MobileContractView>(`/contracts/${contractId}/view`)
+  return apiClient.get<MobileContractView>(
+    `/contracts/${encodeURIComponent(contractId)}/view`
+  )
 }
 
 export async function verifyMobileContract(
   contractId: string
 ): Promise<MobileContractIntegrity> {
   return apiClient.get<MobileContractIntegrity>(
-    `/contracts/${contractId}/verify`
+    `/contracts/${encodeURIComponent(contractId)}/verify`
   )
 }
 
@@ -265,24 +269,31 @@ export async function issueMobileSigningGrant(
   biometricGrantId: string,
   otpSessionId: string
 ): Promise<{ grantId: string; expiresAt: string }> {
-  return apiClient.post(`/contracts/${contractId}/signing-grant`, {
-    biometricGrantId,
-    otpSessionId,
-  })
+  return apiClient.post(
+    `/contracts/${encodeURIComponent(contractId)}/signing-grant`,
+    {
+      biometricGrantId,
+      otpSessionId,
+    }
+  )
 }
 
 export async function signMobileContract(
   contractId: string,
   signingGrantId: string
 ): Promise<MobileContract> {
-  return apiClient.put(`/contracts/${contractId}/sign`, { signingGrantId })
+  return apiClient.put(`/contracts/${encodeURIComponent(contractId)}/sign`, {
+    signingGrantId,
+  })
 }
 
 export async function downloadMobileContract(
   contractId: string,
   format: 'pdf' | 'docx' = 'pdf'
 ): Promise<Blob> {
-  return apiClient.getBlob(`/contracts/${contractId}/pdf?format=${format}`)
+  return apiClient.getBlob(
+    `/contracts/${encodeURIComponent(contractId)}/pdf?format=${encodeURIComponent(format)}`
+  )
 }
 
 export async function createMobileSmartCaSigningSession(
@@ -290,7 +301,7 @@ export async function createMobileSmartCaSigningSession(
   input?: MobileSmartCaSigningInput
 ): Promise<MobileSmartCaSigningSession> {
   return apiClient.post<MobileSmartCaSigningSession>(
-    `/contracts/${contractId}/smartca/signing-sessions`,
+    `/contracts/${encodeURIComponent(contractId)}/smartca/signing-sessions`,
     input ?? {}
   )
 }
@@ -299,7 +310,7 @@ export async function getMobileSmartCaCertificates(
   contractId: string
 ): Promise<MobileSmartCaCertificateList> {
   return apiClient.get<MobileSmartCaCertificateList>(
-    `/contracts/${contractId}/smartca/certificates`
+    `/contracts/${encodeURIComponent(contractId)}/smartca/certificates`
   )
 }
 
@@ -308,7 +319,7 @@ export async function getMobileSmartCaSigningSession(
   sessionId: string
 ): Promise<MobileSmartCaSigningSession> {
   return apiClient.get<MobileSmartCaSigningSession>(
-    `/contracts/${contractId}/smartca/signing-sessions/${sessionId}`
+    `/contracts/${encodeURIComponent(contractId)}/smartca/signing-sessions/${encodeURIComponent(sessionId)}`
   )
 }
 
@@ -317,7 +328,7 @@ export async function pollMobileSmartCaSigningSession(
   sessionId: string
 ): Promise<MobileSmartCaSigningSession> {
   return apiClient.post<MobileSmartCaSigningSession>(
-    `/contracts/${contractId}/smartca/signing-sessions/${sessionId}/poll`,
+    `/contracts/${encodeURIComponent(contractId)}/smartca/signing-sessions/${encodeURIComponent(sessionId)}/poll`,
     {}
   )
 }
@@ -327,7 +338,7 @@ export async function cancelMobileSmartCaSigningSession(
   sessionId: string
 ): Promise<MobileSmartCaSigningSession> {
   return apiClient.post<MobileSmartCaSigningSession>(
-    `/contracts/${contractId}/smartca/signing-sessions/${sessionId}/cancel`,
+    `/contracts/${encodeURIComponent(contractId)}/smartca/signing-sessions/${encodeURIComponent(sessionId)}/cancel`,
     {}
   )
 }
@@ -352,7 +363,7 @@ export async function getMobileSigningMethods(
   contractId: string
 ): Promise<MobileSigningMethod[]> {
   return apiClient.get<MobileSigningMethod[]>(
-    `/contracts/${contractId}/signing-methods`
+    `/contracts/${encodeURIComponent(contractId)}/signing-methods`
   )
 }
 
@@ -362,7 +373,7 @@ export async function signMobileSmartCaV2(
   input: { smartCaPassword: string; smartCaOtp: string }
 ): Promise<MobileSmartCaSigningSession> {
   return apiClient.post<MobileSmartCaSigningSession>(
-    `/contracts/${contractId}/smartca/sign-v2`,
+    `/contracts/${encodeURIComponent(contractId)}/smartca/sign-v2`,
     input
   )
 }
@@ -372,7 +383,7 @@ export async function testSignMobileContract(
   contractId: string
 ): Promise<MobileContract> {
   return apiClient.post<MobileContract>(
-    `/contracts/${contractId}/test-sign`,
+    `/contracts/${encodeURIComponent(contractId)}/test-sign`,
     {}
   )
 }

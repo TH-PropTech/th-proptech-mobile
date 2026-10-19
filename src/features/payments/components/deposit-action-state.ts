@@ -48,14 +48,6 @@ export type DepositEscrowStage =
   | 'refunding'
   | 'refunded'
 
-const ESCROW_STAGE_LABEL: Record<DepositEscrowStage, string> = {
-  held: 'Đang ký quỹ',
-  releasing: 'Đang chuyển cho chủ nhà',
-  released: 'Đã chuyển cho chủ nhà',
-  refunding: 'Đang hoàn cho khách thuê',
-  refunded: 'Đã hoàn cho khách thuê',
-}
-
 /**
  * Where the escrowed deposit is right now, or null for legacy (direct-paid)
  * agreements and for escrow that has not been funded yet.
@@ -64,9 +56,11 @@ export function getDepositEscrowStage(
   status: string,
   escrow: MobileDepositEscrow | null | undefined
 ): DepositEscrowStage | null {
+  // Legacy direct-paid deposits have no escrow record; status alone (even
+  // released/refunded) must not be read as an escrow stage for them.
+  if (!escrow) return null
   if (status === 'released') return 'released'
   if (status === 'refunded') return 'refunded'
-  if (!escrow) return null
   if (escrow.status === 'AUTO_REFUNDED') return 'refunded'
   const settlement = escrow.settlement
   if (settlement) {
@@ -75,12 +69,4 @@ export function getDepositEscrowStage(
     return done ? 'refunded' : 'refunding'
   }
   return escrow.status === 'HELD' ? 'held' : null
-}
-
-export function getDepositEscrowLabel(
-  status: string,
-  escrow: MobileDepositEscrow | null | undefined
-): string | null {
-  const stage = getDepositEscrowStage(status, escrow)
-  return stage ? ESCROW_STAGE_LABEL[stage] : null
 }

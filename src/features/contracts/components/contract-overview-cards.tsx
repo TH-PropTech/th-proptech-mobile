@@ -11,6 +11,7 @@ import type {
   MobileContractParty,
   MobileContractStatus,
 } from '../api/contracts-api'
+import type { DepositEscrowStage } from '@/features/payments/components/deposit-action-state'
 import { getMobileDepositEscrowPresentation } from './contract-trust-state'
 import {
   buildProgressSteps,
@@ -87,13 +88,16 @@ export function ContractSummaryCard({
   )
 }
 
-const ESCROW_BADGE_VARIANT = {
+const ESCROW_BADGE_VARIANT: Record<
+  DepositEscrowStage,
+  'primary' | 'warning' | 'success' | 'muted'
+> = {
   held: 'primary',
   releasing: 'warning',
   released: 'success',
   refunding: 'warning',
   refunded: 'muted',
-} as const
+}
 
 /** Where the deposit sits (escrow, released or refunded); hidden for legacy deposits. */
 export function ContractDepositEscrowCard({

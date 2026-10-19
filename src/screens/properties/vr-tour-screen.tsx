@@ -1,58 +1,32 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { WebView } from 'react-native-webview'
-
-const DEFAULT_360_IMAGES = [
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
-]
+import { WebView, type WebViewMessageEvent } from 'react-native-webview'
+import { resolveImages360, safeJsonForScript } from './vr-tour-utils'
 
 export function VrTourScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams()
 
   const title = (params.title as string) || 'Căn hộ'
-  const images360: string[] = useMemo(() => {
-    try {
-      if (params.images360) {
-        if (Array.isArray(params.images360)) {
-          const list = params.images360.filter(Boolean)
-          if (list.length > 0) return list
-        }
-        if (typeof params.images360 === 'string') {
-          const raw = params.images360.trim()
-          if (raw.startsWith('[')) {
-            const parsed = JSON.parse(raw) as string[]
-            if (Array.isArray(parsed) && parsed.length > 0) return parsed
-          } else if (raw.includes(',')) {
-            const split = raw
-              .split(',')
-              .map(s => s.trim())
-              .filter(Boolean)
-            if (split.length > 0) return split
-          } else if (raw.startsWith('http')) {
-            return [raw]
-          }
-        }
-      }
-    } catch (e) {
-      // eslint-disable-next-line no-console
-      console.warn('Failed to parse images360 from params, using defaults', e)
-    }
-    return DEFAULT_360_IMAGES
-  }, [params.images360])
+  const images360: string[] = useMemo(
+    () => resolveImages360(params.images360),
+    [params.images360]
+  )
+
+  const [loadError, setLoadError] = useState(false)
+  const [retryKey, setRetryKey] = useState(0)
+  const onMessage = (e: WebViewMessageEvent): void => {
+    if (e.nativeEvent.data.includes('VR_TEXTURE_ERROR')) setLoadError(true)
+  }
 
   // Construct HTML with embedded Three.js script
   const htmlContent = useMemo(() => {
     if (images360.length === 0) return ''
-    const imagesJson = JSON.stringify(images360)
+    const imagesJson = safeJsonForScript(images360)
     return `
       <!DOCTYPE html>
       <html>
@@ -312,6 +286,7 @@ export function VrTourScreen(): React.ReactElement {
               function(err) {
                 console.error('Failed to load texture', err);
                 hideLoader();
+                if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'VR_TEXTURE_ERROR' }));
               }
             );
           }
@@ -542,18 +517,39 @@ export function VrTourScreen(): React.ReactElement {
 
       {/* Main WebView Panorama Simulator */}
       <View className="flex-1 bg-black">
-        <WebView
-          originWhitelist={['*']}
-          source={{ html: htmlContent }}
-          className="flex-1"
-          style={{ backgroundColor: '#000000' }}
-          javaScriptEnabled={true}
-          domStorageEnabled={true}
-          allowsLinkPreview={false}
-          scrollEnabled={false}
-          bounces={false}
-          overScrollMode="never"
-        />
+        {loadError ? (
+          <View className="flex-1 items-center justify-center gap-3 px-6">
+            <Text className="text-center text-sm font-bold text-white">
+              Không tải được ảnh 360°
+            </Text>
+            <Button
+              onPress={() => {
+                setLoadError(false)
+                setRetryKey(k => k + 1)
+              }}
+            >
+              Thử lại
+            </Button>
+          </View>
+        ) : (
+          <WebView
+            key={retryKey}
+            onMessage={onMessage}
+            onShouldStartLoadWithRequest={req =>
+              req.url.startsWith('about:blank')
+            }
+            originWhitelist={['about:blank']}
+            source={{ html: htmlContent }}
+            className="flex-1"
+            style={{ backgroundColor: '#000000' }}
+            javaScriptEnabled={true}
+            domStorageEnabled={true}
+            allowsLinkPreview={false}
+            scrollEnabled={false}
+            bounces={false}
+            overScrollMode="never"
+          />
+        )}
       </View>
     </Screen>
   )

@@ -4,6 +4,7 @@ import { Screen } from '@/shared/ui/screen'
 import { Button } from '@/shared/ui/button'
 import { router, type Href } from 'expo-router'
 import { useApp } from '@/hooks/use-app'
+import { canSwitchRole } from '@/domain/role'
 import { LandlordWalletCard } from '@/features/wallet/components/LandlordWalletCard'
 import { ProfileHeader } from './profile-header'
 import { TabProgress } from './tab-progress'
@@ -26,6 +27,7 @@ import { Ionicons as _Ionicons } from '@expo/vector-icons'
 export function ProfileScreen(): React.ReactElement {
   const { signOut, user } = useApp()
   const state = useProfileState()
+  const showRoleToggle = canSwitchRole(user)
 
   const handleSignOut = (): void => {
     state.handleSignOut(signOut)
@@ -37,28 +39,30 @@ export function ProfileScreen(): React.ReactElement {
       <View className="px-5 pt-14 pb-2 flex-row justify-between items-center bg-surface border-b border-border">
         <Text className="font-display text-lg font-bold text-fg">Cá nhân</Text>
 
-        <View className="bg-surface-muted border border-border p-0.5 rounded-full flex-row gap-0.5">
-          <Pressable
-            onPress={() => state.handleRoleChange('tenant')}
-            className={`px-3 py-1.5 rounded-full ${state.role === 'tenant' ? 'bg-primary' : ''}`}
-          >
-            <Text
-              className={`font-semibold text-[10px] ${state.role === 'tenant' ? 'text-white font-bold' : 'text-muted'}`}
+        {showRoleToggle ? (
+          <View className="bg-surface-muted border border-border p-0.5 rounded-full flex-row gap-0.5">
+            <Pressable
+              onPress={() => state.handleRoleChange('tenant')}
+              className={`px-3 py-1.5 rounded-full ${state.role === 'tenant' ? 'bg-primary' : ''}`}
             >
-              Khách
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => state.handleRoleChange('landlord')}
-            className={`px-3 py-1.5 rounded-full ${state.role === 'landlord' ? 'bg-primary' : ''}`}
-          >
-            <Text
-              className={`font-semibold text-[10px] ${state.role === 'landlord' ? 'text-white font-bold' : 'text-muted'}`}
+              <Text
+                className={`font-semibold text-[10px] ${state.role === 'tenant' ? 'text-white font-bold' : 'text-muted'}`}
+              >
+                Khách
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => state.handleRoleChange('landlord')}
+              className={`px-3 py-1.5 rounded-full ${state.role === 'landlord' ? 'bg-primary' : ''}`}
             >
-              Chủ nhà
-            </Text>
-          </Pressable>
-        </View>
+              <Text
+                className={`font-semibold text-[10px] ${state.role === 'landlord' ? 'text-white font-bold' : 'text-muted'}`}
+              >
+                Chủ nhà
+              </Text>
+            </Pressable>
+          </View>
+        ) : null}
       </View>
 
       <ScrollView

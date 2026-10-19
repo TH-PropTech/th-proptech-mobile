@@ -28,6 +28,8 @@ vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
+// dev_sign is hidden outside dev builds; most tests run as if in dev.
+;(globalThis as { __DEV__?: boolean }).__DEV__ = true
 
 const METHODS = [
   {
@@ -165,6 +167,22 @@ describe('SigningMethodsSheet', () => {
 
     expect(testSignMobileContract).toHaveBeenCalledWith('c1')
     expect(onSigned).toHaveBeenCalled()
+  })
+
+  it('hides dev sign outside dev builds even when the backend offers it', () => {
+    ;(globalThis as { __DEV__?: boolean }).__DEV__ = false
+    try {
+      useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v1' }))
+      const renderer = render()
+
+      expect(
+        renderer.root.findAllByProps({
+          accessibilityLabel: 'Ký thử nghiệm (dev)',
+        })
+      ).toHaveLength(0)
+    } finally {
+      ;(globalThis as { __DEV__?: boolean }).__DEV__ = true
+    }
   })
 
   it('shows a retryable error when the methods cannot be loaded', () => {

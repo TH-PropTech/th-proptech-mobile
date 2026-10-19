@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WebView, WebViewMessageEvent } from 'react-native-webview'
+import { DEFAULT_360_IMAGES } from './vr-tour-utils'
 import { BUILDING_3D_HTML } from './html-assets/building-3d-html'
 
 export function Building3dScreen(): React.ReactElement {
@@ -20,21 +21,15 @@ export function Building3dScreen(): React.ReactElement {
         const floor = data.floor || 1
         const building = data.building || 'M7'
 
-        // Preset 360 panorama URLs for floor tour experience
-        const images360 = [
-          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
-          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
-          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
-          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
-          'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
-        ]
+        // No per-floor panorama data exists; reuse sample images and label them as such
+        const images360 = DEFAULT_360_IMAGES
 
         // Route directly to native 360 VR Tour
         router.push({
           pathname: '/properties/vr-tour',
           params: {
             images360: JSON.stringify(images360),
-            title: `Tòa ${building} - Tầng ${floor}`,
+            title: `Tòa ${building} - Tầng ${floor} (ảnh 360° mẫu)`,
           },
         } as Href)
       }
@@ -70,7 +65,7 @@ export function Building3dScreen(): React.ReactElement {
       {/* 3D Overview WebView */}
       <View className="flex-1 bg-black">
         <WebView
-          originWhitelist={['*']}
+          originWhitelist={['about:blank']}
           source={{ html: BUILDING_3D_HTML }}
           onMessage={handleMessage}
           className="flex-1"

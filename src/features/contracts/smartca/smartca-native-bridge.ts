@@ -20,15 +20,21 @@ function resolveNativeModule(): SmartCaNativeModule | null {
   return candidate as SmartCaNativeModule
 }
 
-export function createDefaultSmartCaNativeAdapter(): SmartCaNativeAdapter {
+export function createDefaultSmartCaNativeAdapter(
+  getActiveTransactionId?: () => string | null | undefined
+): SmartCaNativeAdapter {
   const nativeModule = resolveNativeModule()
   if (!nativeModule) {
-    return createSmartCaNativeAdapter({ nativeModule })
+    return createSmartCaNativeAdapter({
+      nativeModule,
+      ...(getActiveTransactionId ? { getActiveTransactionId } : {}),
+    })
   }
 
   const eventEmitter = new NativeEventEmitter(nativeModule as never)
   return createSmartCaNativeAdapter({
     nativeModule,
+    ...(getActiveTransactionId ? { getActiveTransactionId } : {}),
     subscribe: listener => {
       const subscription = eventEmitter.addListener(RESULT_EVENT, listener)
       return () => subscription.remove()

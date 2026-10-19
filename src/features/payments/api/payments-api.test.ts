@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/shared/api/api-client'
 import {
+  getMobileDepositAgreement,
   getMobilePaymentProviders,
   getMobilePayments,
   initMobileDeposit,
@@ -85,6 +86,21 @@ describe('mobile payments API', () => {
 
     expect(apiClient.get).toHaveBeenCalledWith(
       '/bank/providers?purpose=deposit'
+    )
+  })
+
+  it('encodes ids containing special characters in the path and query', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue([])
+
+    const trickyId = 'c/1?&=#id'
+    await getMobilePayments(trickyId)
+    await getMobileDepositAgreement(trickyId)
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      `/payments?contractId=${encodeURIComponent(trickyId)}`
+    )
+    expect(apiClient.get).toHaveBeenCalledWith(
+      `/deposit-agreements/${encodeURIComponent(trickyId)}`
     )
   })
 })

@@ -21,14 +21,19 @@ import { Toast } from '@/shared/ui/toast'
 void SplashScreen.preventAutoHideAsync()
 
 export default function RootLayout(): React.ReactElement | null {
-  const [vietnameseLoaded] = useVietnameseFonts({
+  const [vietnameseLoaded, vietnameseError] = useVietnameseFonts({
     BeVietnamPro_400Regular,
     BeVietnamPro_500Medium,
     BeVietnamPro_600SemiBold,
     BeVietnamPro_700Bold,
   })
-  const [displayLoaded] = useDisplayFonts({ SpaceGrotesk_700Bold })
-  const fontsLoaded = vietnameseLoaded && displayLoaded
+  const [displayLoaded, displayError] = useDisplayFonts({
+    SpaceGrotesk_700Bold,
+  })
+  // A font load error falls back to the system font so the splash still hides.
+  const fontsLoaded =
+    (vietnameseLoaded || vietnameseError !== null) &&
+    (displayLoaded || displayError !== null)
 
   useEffect(() => {
     if (fontsLoaded) void SplashScreen.hideAsync()

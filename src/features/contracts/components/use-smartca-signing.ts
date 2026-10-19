@@ -29,7 +29,9 @@ import {
 export type SmartCaAppState = AppStateStatus
 
 export interface UseSmartCaSigningDependencies {
-  createNativeAdapter: () => SmartCaNativeAdapter
+  createNativeAdapter: (
+    getActiveTransactionId?: () => string | null | undefined
+  ) => SmartCaNativeAdapter
   readConfig: typeof readSmartCaMobileConfig
   now: () => number
   addAppStateListener: (
@@ -153,13 +155,17 @@ export function useSmartCaSigning(
       reconciliationRef.current = plan.state
       if (!plan.shouldStart) return
 
+      const pollSessionId = current.id
       setChecking(true)
       setError(null)
       try {
         const next = await pollMobileSmartCaSigningSession(
           contractId,
-          current.id
+          pollSessionId
         )
+        // Ignore a response for a session that was replaced or reset while
+        // this poll was in flight.
+        if (sessionRef.current?.id !== pollSessionId) return
         applySession(next)
         if (
           next.status !== 'pending' &&
@@ -191,7 +197,9 @@ export function useSmartCaSigning(
 
   useEffect(() => {
     if (!visible) return
-    const adapter = dependencies.createNativeAdapter()
+    const adapter = dependencies.createNativeAdapter(
+      () => sessionRef.current?.providerTransactionId
+    )
     adapterRef.current = adapter
     const unsubscribe = adapter.subscribe(handleNativeResult)
     return (): void => {

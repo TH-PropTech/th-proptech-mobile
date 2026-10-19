@@ -40,7 +40,10 @@ export function DepositActionCard({
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [providers, setProviders] = useState<MobilePaymentProviderOption[]>([])
-  const [provider, setProvider] = useState<PaymentProviderName>('mock-bank')
+  const [providersLoaded, setProvidersLoaded] = useState(false)
+  const [providersError, setProvidersError] = useState<string | null>(null)
+  const [providersAttempt, setProvidersAttempt] = useState(0)
+  const [provider, setProvider] = useState<PaymentProviderName | null>(null)
   const [momoMethod, setMomoMethod] = useState<MomoPaymentMethod>('wallet')
   const momoMethods =
     provider === 'momo'
@@ -57,17 +60,27 @@ export function DepositActionCard({
 
   useEffect(() => {
     let active = true
+    setProvidersError(null)
     getMobilePaymentProviders('deposit')
       .then(list => {
         if (!active) return
+        if (list.length === 0) {
+          setProvidersError('Chưa có cổng thanh toán khả dụng.')
+          return
+        }
         setProviders(list)
         setProvider(defaultGateway(list))
+        setProvidersLoaded(true)
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) {
+          setProvidersError('Không tải được cổng thanh toán.')
+        }
+      })
     return (): void => {
       active = false
     }
-  }, [])
+  }, [providersAttempt])
 
   // Returning from the gateway (app focus or thproptech://payment-result)
   // reloads canonical state; the return query is never trusted.
@@ -109,6 +122,7 @@ export function DepositActionCard({
   }
 
   const requestPayment = async (): Promise<void> => {
+    if (!provider) return
     setBusy(true)
     setError(null)
     try {
@@ -117,7 +131,7 @@ export function DepositActionCard({
         provider === 'momo' ? { provider, momoMethod } : { provider }
       )
       setRequest(next)
-      if (shouldOpenGateway(next)) void Linking.openURL(next.deepLink)
+      if (shouldOpenGateway(next)) openLink(next.deepLink)
     } catch (cause: unknown) {
       if (isDepositConflict(cause)) {
         try {
@@ -144,8 +158,26 @@ export function DepositActionCard({
     }
   }
 
+  const openLink = (url: string): void => {
+    Linking.openURL(url).catch(() => {
+      setError('Không mở được ứng dụng thanh toán')
+    })
+  }
+
   const loadExistingRequest = async (): Promise<void> => {
-    setRequest(await getMobileDepositPaymentRequest(agreement._id))
+    setBusy(true)
+    setError(null)
+    try {
+      setRequest(await getMobileDepositPaymentRequest(agreement._id))
+    } catch (cause: unknown) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : 'Không tải được yêu cầu thanh toán.'
+      )
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (
@@ -157,6 +189,17 @@ export function DepositActionCard({
         Trạng thái: {getDepositStatusLabel(agreement.status)}
       </Text>
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
+      {providersError ? (
+        <View className="gap-1">
+          <Text className="text-xs text-danger">{providersError}</Text>
+          <Pressable
+            accessibilityLabel="Tải lại cổng thanh toán"
+            onPress={() => setProvidersAttempt(count => count + 1)}
+          >
+            <Text className="text-xs font-bold text-primary">Thử lại</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {agreement.status === 'draft' ? (
         <Pressable
           disabled={busy}
@@ -239,7 +282,7 @@ export function DepositActionCard({
       {agreement.status === 'accepted' ||
       agreement.status === 'payment-pending' ? (
         <Pressable
-          disabled={busy || limitNote !== null}
+          disabled={busy || !providersLoaded || !provider || limitNote !== null}
           onPress={() => void requestPayment()}
           className="rounded-xl bg-primary p-3 disabled:opacity-50"
         >
@@ -252,7 +295,7 @@ export function DepositActionCard({
         <Pressable
           onPress={() =>
             request.deepLink
-              ? void Linking.openURL(request.deepLink)
+              ? openLink(request.deepLink)
               : void loadExistingRequest()
           }
           className="rounded-xl border border-primary/30 bg-primary-soft p-3"

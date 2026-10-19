@@ -84,4 +84,31 @@ describe('SmartCA native adapter', () => {
     expect(onResult).toHaveBeenCalledTimes(1)
     expect(onResult).toHaveBeenCalledWith({ kind: 'approved' })
   })
+
+  it('drops native callbacks for a transaction that is no longer active', () => {
+    let emit: ((payload: unknown) => void) | undefined
+    const onResult = vi.fn()
+    let activeTransactionId: string | null = 'tx-current'
+    const adapter = createSmartCaNativeAdapter({
+      nativeModule: { open: vi.fn().mockResolvedValue(undefined) },
+      subscribe: (listener): (() => void) => {
+        emit = listener
+        return () => {
+          emit = undefined
+        }
+      },
+      getActiveTransactionId: () => activeTransactionId,
+    })
+    adapter.subscribe(onResult)
+
+    emit?.({ status: '0', transactionId: 'tx-stale' })
+    expect(onResult).not.toHaveBeenCalled()
+
+    emit?.({ status: '0', transactionId: 'tx-current' })
+    expect(onResult).toHaveBeenCalledTimes(1)
+
+    activeTransactionId = null
+    emit?.({ status: '1', transactionId: 'tx-anything' })
+    expect(onResult).toHaveBeenCalledTimes(2)
+  })
 })

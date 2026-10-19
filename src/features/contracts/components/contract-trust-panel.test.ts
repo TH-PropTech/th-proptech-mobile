@@ -177,13 +177,22 @@ describe('getMobileDepositEscrowPresentation', () => {
           settlement: { kind: 'refund' as const, state: 'requested' as const },
         },
       },
-      { status: 'released', escrow: null },
-      { status: 'refunded', escrow: null },
+      { status: 'released', escrow: { status: 'HELD' as const } },
+      { status: 'refunded', escrow: { status: 'HELD' as const } },
     ]
     for (const deposit of deposits) {
       const view = getMobileDepositEscrowPresentation(deposit)
       expect(view).not.toBeNull()
       expect(`${view?.label} ${view?.guidance}`).not.toMatch(banned)
     }
+  })
+
+  it('is null for a legacy (direct-paid) deposit with no escrow', () => {
+    expect(
+      getMobileDepositEscrowPresentation({ status: 'released', escrow: null })
+    ).toBeNull()
+    expect(
+      getMobileDepositEscrowPresentation({ status: 'refunded' })
+    ).toBeNull()
   })
 })

@@ -1,5 +1,9 @@
 import { File, Paths } from 'expo-file-system'
-import { DEFAULT_API_URL, getAuthToken } from '@/shared/api/api-client'
+import {
+  ApiClientError,
+  DEFAULT_API_URL,
+  authorizedFetch,
+} from '@/shared/api/api-client'
 import {
   contractPdfFilename,
   contractPdfPath,
@@ -21,37 +25,43 @@ export async function downloadContractPdf(
   contractId: string,
   variant: ContractPdfVariant
 ): Promise<{ uri: string; filename: string }> {
-  const token = getAuthToken()
   const base = DEFAULT_API_URL.replace(/\/$/, '')
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS)
-  let response: Response
+  let fetched: Awaited<ReturnType<typeof authorizedFetch>>
   try {
-    response = await fetch(`${base}${contractPdfPath(contractId, variant)}`, {
-      headers: {
-        Accept: 'application/pdf',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      signal: controller.signal,
-    })
-  } catch {
-    throw new ContractPdfError(describeContractPdfFailure(0, variant))
-  } finally {
-    clearTimeout(timeoutId)
-  }
-  if (!response.ok) {
-    throw new ContractPdfError(
-      describeContractPdfFailure(response.status, variant)
+    fetched = await authorizedFetch(
+      `${base}${contractPdfPath(contractId, variant)}`,
+      { headers: { Accept: 'application/pdf' } },
+      { timeoutMs: DOWNLOAD_TIMEOUT_MS }
     )
+  } catch (err) {
+    // Auth/refresh failures keep their status; transport errors map to 0.
+    const status = err instanceof ApiClientError ? err.status : 0
+    throw new ContractPdfError(describeContractPdfFailure(status, variant))
   }
-
-  const filename = contractPdfFilename(contractId, variant)
-  const file = new File(Paths.cache, filename)
+  const { response, done } = fetched
   try {
-    file.create({ overwrite: true })
-    file.write(new Uint8Array(await response.arrayBuffer()))
-  } catch {
-    throw new ContractPdfError('Không thể lưu tệp PDF hợp đồng.')
+    if (!response.ok) {
+      throw new ContractPdfError(
+        describeContractPdfFailure(response.status, variant)
+      )
+    }
+
+    let bytes: Uint8Array
+    try {
+      bytes = new Uint8Array(await response.arrayBuffer())
+    } catch {
+      throw new ContractPdfError('Không thể đọc nội dung PDF hợp đồng.')
+    }
+    const filename = contractPdfFilename(contractId, variant)
+    const file = new File(Paths.cache, filename)
+    try {
+      file.create({ overwrite: true })
+      file.write(bytes)
+    } catch {
+      throw new ContractPdfError('Không thể lưu tệp PDF hợp đồng.')
+    }
+    return { uri: file.uri, filename }
+  } finally {
+    done()
   }
-  return { uri: file.uri, filename }
 }

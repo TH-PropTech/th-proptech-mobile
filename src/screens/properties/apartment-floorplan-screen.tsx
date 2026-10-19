@@ -84,6 +84,7 @@ export function ApartmentFloorplanScreen({
   const handleViewerMessage = (event: WebViewMessageEvent): void => {
     const message = parseMobileFloorplanMessage(event.nativeEvent.data)
     if (!message) {
+      if (status === 'ready') return
       setStatus('error')
       setErrorCode('INVALID_VIEWER_MESSAGE')
       return

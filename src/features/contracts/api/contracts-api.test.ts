@@ -3,6 +3,8 @@ import { apiClient } from '@/shared/api/api-client'
 import {
   cancelMobileSmartCaSigningSession,
   createMobileSmartCaSigningSession,
+  downloadMobileContract,
+  getMobileContract,
   getMobileContractView,
   issueMobileSigningGrant,
   pollMobileSmartCaSigningSession,
@@ -99,5 +101,22 @@ describe('mobile contracts API', () => {
       'idempotencyKey',
     ])
     expect(session.documentId).toBe('contract-1-r2')
+  })
+
+  it('encodes contract ids containing special characters in the path and query', async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({})
+    vi.mocked(apiClient.getBlob).mockResolvedValue(new Blob())
+
+    const trickyId = 'c/1?&=#id'
+
+    await getMobileContract(trickyId)
+    await downloadMobileContract(trickyId, 'pdf')
+
+    expect(apiClient.get).toHaveBeenCalledWith(
+      `/contracts/${encodeURIComponent(trickyId)}`
+    )
+    expect(apiClient.getBlob).toHaveBeenCalledWith(
+      `/contracts/${encodeURIComponent(trickyId)}/pdf?format=pdf`
+    )
   })
 })

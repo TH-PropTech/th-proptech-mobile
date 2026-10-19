@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo, useCallback, useEffect } from 'react'
 import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import {
@@ -20,25 +20,28 @@ import {
   INITIAL_NOTIF_CHANNELS,
 } from './mock-data'
 import { useApp } from '@/hooks/use-app'
+import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
 
 export function useProfileState(): UseProfileStateResult {
   const { user } = useApp()
-  const [role, setRole] = useState<'tenant' | 'landlord'>('tenant')
+  const [role, setRole] = useState<AppRole>(getDefaultRole(user))
+  useEffect(() => {
+    setRole(current => resolveRole(current, user))
+  }, [user])
   const [activeTab, setActiveTab] = useState<ProfileTab>('progress')
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
 
-  // Wallet & Property states
+  // Wallet & Property states — chưa có API liên kết ngân hàng thật nên
+  // không hiển thị số dư/số tài khoản giả, chỉ theo dõi trạng thái "đã liên kết".
   const [walletConnected, setWalletConnected] = useState(false)
   const [walletAddress, setWalletAddress] = useState('')
-  const [usdtBalance, setUsdtBalance] = useState(1000)
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [escrowBalance, setEscrowBalance] = useState(0)
+  const [usdtBalance, setUsdtBalance] = useState(0)
   const [activePropertyId, setActivePropertyId] = useState('prop-1')
   const [showPropertyModal, setShowPropertyModal] = useState(false)
 
   // Modals visibility states
   const [showContractModal, setShowContractModal] = useState(false)
-  const [contractViewOnly, setContractViewOnly] = useState(false)
+  const [contractViewOnly] = useState(false)
   const [showHandoverArchiveModal, setShowHandoverArchiveModal] =
     useState(false)
   const [showHandoverModal, setShowHandoverModal] = useState(false)
@@ -48,11 +51,11 @@ export function useProfileState(): UseProfileStateResult {
     user.kycStatus === 'verified'
   )
   const [cccdUploaded, setCccdUploaded] = useState(false)
-  const [depositPaid, setDepositPaid] = useState(false)
-  const [contractSigned, setContractSigned] = useState(false)
-  const [firstMonthPaid, setFirstMonthPaid] = useState(false)
-  const [handoverSigned, setHandoverSigned] = useState(false)
-  const [leaseTerminated, setLeaseTerminated] = useState(false)
+  const [depositPaid] = useState(false)
+  const [contractSigned] = useState(false)
+  const [firstMonthPaid] = useState(false)
+  const [handoverSigned] = useState(false)
+  const [leaseTerminated] = useState(false)
 
   const [handoverChecks, setHandoverChecks] = useState<HandoverChecks>({
     livingRoom: 'good',
@@ -67,10 +70,8 @@ export function useProfileState(): UseProfileStateResult {
   >(INITIAL_MAINTENANCE_TICKETS)
   const [newTicketTitle, setNewTicketTitle] = useState('')
   const [newTicketDesc, setNewTicketDesc] = useState('')
-  const [blockchainLogs, setBlockchainLogs] = useState<BlockchainLog[]>(
-    INITIAL_BLOCKCHAIN_LOGS
-  )
-  const [bills, setBills] = useState<RentalBill[]>(INITIAL_BILLS)
+  const [blockchainLogs] = useState<BlockchainLog[]>(INITIAL_BLOCKCHAIN_LOGS)
+  const [bills] = useState<RentalBill[]>(INITIAL_BILLS)
   const [hasPasskey, setHasPasskey] = useState(false)
   const [activeSessions, setActiveSessions] = useState<ActiveSession[]>(
     INITIAL_ACTIVE_SESSIONS
@@ -80,6 +81,13 @@ export function useProfileState(): UseProfileStateResult {
   )
 
   const properties = INITIAL_PROPERTIES
+
+  const activeProperty = useMemo(
+    () =>
+      (properties.find(p => p.id === activePropertyId) ||
+        properties[0]) as Property,
+    [properties, activePropertyId]
+  )
 
   const handleKycUpload = useCallback((): void => {
     setCccdUploaded(true)
@@ -98,142 +106,65 @@ export function useProfileState(): UseProfileStateResult {
     )
   }, [cccdUploaded])
 
+  // Chưa có API liên kết ngân hàng thật cho mobile. Không giả lập số dư/số
+  // tài khoản: chỉ bật/tắt một cờ "đã liên kết" trống để UI không bị vỡ.
   const handleConnectWallet = useCallback((): void => {
     if (walletConnected) {
       setWalletConnected(false)
       setWalletAddress('')
-      setEscrowBalance(0)
+      setUsdtBalance(0)
       Alert.alert('Ngân hàng', 'Đã hủy liên kết tài khoản ngân hàng.')
     } else {
-      setWalletConnected(true)
-      setWalletAddress(
-        role === 'tenant'
-          ? 'Techcombank - 19023456789012'
-          : 'Techcombank - 04382910301'
-      )
-      setUsdtBalance(role === 'tenant' ? 50000000 : 150000000)
-      if (depositPaid && !leaseTerminated) setEscrowBalance(18000000)
       Alert.alert(
-        'Ngân hàng',
-        'Liên kết tài khoản ngân hàng Techcombank thành công!'
+        'Chưa liên kết',
+        'Tính năng liên kết tài khoản ngân hàng chưa khả dụng trên ứng dụng di động. Vui lòng sử dụng quy trình thanh toán trong chi tiết hợp đồng.'
       )
     }
-  }, [walletConnected, role, depositPaid, leaseTerminated])
+  }, [walletConnected])
+
+  // Không có hành động đặt cọc/ký/thanh toán/bàn giao độc lập cho PROPERTY
+  // giả định ở đây — các luồng này chạy thật tại màn chi tiết hợp đồng
+  // (/contracts/[id]) với DepositActionCard/Settlement/Handover thật.
+  const goToContractDetail = useCallback((): void => {
+    router.push(`/contracts/${activeProperty.code}` as never)
+  }, [activeProperty.code])
 
   const handlePayDeposit = useCallback((): void => {
-    setDepositPaid(true)
-    setBills(prev =>
-      prev.map(b =>
-        b.id === 'BILL-DEP-001'
-          ? {
-              ...b,
-              status: 'paid',
-              txHash:
-                '2d9a3b8e4f1a4e1272c41e8aa2206b7d27e3d09a25b18920138d89f2c1e8aa22',
-            }
-          : b
-      )
-    )
-    if (walletConnected) setEscrowBalance(18000000)
-    const newLog: BlockchainLog = {
-      id: `LOG-${Date.now()}`,
-      event: 'DEPOSIT_CONFIRMED',
-      timestamp: 'Vừa xong',
-      hash: '2d9a3b8e4f1a4e1272c41e8aa2206b7d27e3d09a25b18920138d89f2c1e8aa22',
-      status: 'verified',
-    }
-    setBlockchainLogs(prev => [newLog, ...prev])
     Alert.alert(
-      'Thành công',
-      'Thanh toán đặt cọc thành công! Tiền được ký quỹ an toàn.'
+      'Chuyển đến hợp đồng',
+      'Thanh toán đặt cọc được thực hiện trong chi tiết hợp đồng.',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        { text: 'Đi tới', onPress: goToContractDetail },
+      ]
     )
-  }, [walletConnected])
+  }, [goToContractDetail])
 
   const handleOpenContractModal = useCallback((): void => {
     if (!isKycVerified) {
-      Alert.alert(
-        'Cảnh báo',
-        'Vui lòng hoàn tất xác minh KYC để kích hoạt Fabric CA!'
-      )
+      Alert.alert('Cảnh báo', 'Vui lòng hoàn tất xác minh KYC trước.')
       return
     }
-    if (!walletConnected) {
-      Alert.alert(
-        'Cảnh báo',
-        'Vui lòng liên kết tài khoản ngân hàng để thanh toán & ký hợp đồng!'
-      )
-      return
-    }
-    setContractViewOnly(false)
-    setShowContractModal(true)
-  }, [isKycVerified, walletConnected])
+    goToContractDetail()
+  }, [isKycVerified, goToContractDetail])
 
   const handleViewSignedContract = useCallback((): void => {
-    setContractViewOnly(true)
-    setShowContractModal(true)
-  }, [])
+    goToContractDetail()
+  }, [goToContractDetail])
 
   const handleSignContract = useCallback((): void => {
-    setContractSigned(true)
-    const newLog: BlockchainLog = {
-      id: `LOG-${Date.now()}`,
-      event: role === 'tenant' ? 'TENANT_SIGNED' : 'LANDLORD_SIGNED',
-      timestamp: 'Vừa xong',
-      hash: '8f319a9213cd990112d430a0be1c99f109b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1',
-      status: 'verified',
-    }
-    setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert(
-      'Thành công',
-      role === 'tenant'
-        ? 'Ký hợp đồng số bằng chứng chỉ Fabric!'
-        : 'Ký duyệt hợp đồng bằng chứng chỉ Fabric!'
-    )
-  }, [role])
+    setShowContractModal(false)
+    goToContractDetail()
+  }, [goToContractDetail])
 
   const handlePayRent = useCallback((): void => {
-    setFirstMonthPaid(true)
-    setBills(prev =>
-      prev.map(b =>
-        b.id === 'BILL-RENT-001'
-          ? {
-              ...b,
-              status: 'paid',
-              txHash:
-                '3a2c91ba40fe93b8219c009d12d4109b7d8e9f0a1b2c3d4e5f6g7h8i9j0k1l2m',
-            }
-          : b
-      )
-    )
-    const newLog: BlockchainLog = {
-      id: `LOG-${Date.now()}`,
-      event: 'RENT_PAID_CONFIRMED',
-      timestamp: 'Vừa xong',
-      hash: '3a2c91ba40fe93b8219c009d12d4109b7d8e9f0a1b2c3d4e5f6g7h8i9j0k1l2m',
-      status: 'verified',
-    }
-    setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', 'Thanh toán tiền nhà tháng đầu tiên thành công!')
-  }, [])
+    goToContractDetail()
+  }, [goToContractDetail])
 
   const handleConfirmHandover = useCallback((): void => {
-    setHandoverSigned(true)
     setShowHandoverModal(false)
-    const newLog: BlockchainLog = {
-      id: `LOG-${Date.now()}`,
-      event: 'HANDOVER_SIGNED',
-      timestamp: 'Vừa xong',
-      hash: '5c9f9a9213cd990112d430a0be1c99f1a2098bcfd8e9f0a1b2c3d4e5f6g7h8i',
-      status: 'verified',
-    }
-    setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert(
-      'Thành công',
-      role === 'tenant'
-        ? 'Ký nhận bàn giao bằng chứng chỉ Fabric!'
-        : 'Xác nhận bàn giao căn hộ bằng chứng chỉ Fabric!'
-    )
-  }, [role])
+    goToContractDetail()
+  }, [goToContractDetail])
 
   const handleNewMaintenanceTicket = useCallback((): void => {
     if (!newTicketTitle.trim() || !newTicketDesc.trim()) {
@@ -253,89 +184,49 @@ export function useProfileState(): UseProfileStateResult {
     Alert.alert('Thành công', 'Đã gửi yêu cầu bảo trì sự cố thiết bị!')
   }, [newTicketTitle, newTicketDesc])
 
-  const handleApproveTicket = useCallback((id: string): void => {
-    setMaintenanceTickets(prev =>
-      prev.map(t =>
-        t.id === id ? { ...t, status: 'processing', cost: t.cost || 350000 } : t
+  const handleApproveTicket = useCallback(
+    (id: string): void => {
+      if (role !== 'landlord') {
+        Alert.alert('Không có quyền', 'Chỉ chủ nhà mới có thể phê duyệt.')
+        return
+      }
+      setMaintenanceTickets(prev =>
+        prev.map(t =>
+          t.id === id
+            ? { ...t, status: 'processing', cost: t.cost || 350000 }
+            : t
+        )
       )
-    )
-    const newLog: BlockchainLog = {
-      id: `LOG-${Date.now()}`,
-      event: 'MAINTENANCE_APPROVED_BY_LANDLORD',
-      timestamp: 'Vừa xong',
-      hash:
-        Math.random().toString(16).substring(2, 10) +
-        '27e3d09a25b18920138d89f2c1e8aa2206b7d8e9f0a1b2c3d4e5f6g7h8i9',
-      status: 'verified',
-    }
-    setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert('Thành công', 'Đã phê duyệt yêu cầu bảo trì sửa chữa.')
-  }, [])
+      Alert.alert('Thành công', 'Đã phê duyệt yêu cầu bảo trì sửa chữa.')
+    },
+    [role]
+  )
 
   const handleTerminateLease = useCallback((): void => {
-    setLeaseTerminated(true)
-    setEscrowBalance(0)
-    const newLog: BlockchainLog = {
-      id: `LOG-${Date.now()}`,
-      event: 'LEASE_TERMINATED',
-      timestamp: 'Vừa xong',
-      hash: '9a8b7c6d5e4f3a2b1c0d9e8f7a6b5c4d3e2f1a0b7c8d9e0f1a2b3c4d5e6f7a8',
-      status: 'verified',
-    }
-    setBlockchainLogs(prev => [newLog, ...prev])
-    Alert.alert(
-      'Thành công',
-      'Thanh lý hợp đồng và giải tỏa tiền ký quỹ đặt cọc hoàn tất.'
-    )
-  }, [])
+    goToContractDetail()
+  }, [goToContractDetail])
 
   const handlePropertyChange = useCallback(
     (propertyId: string): void => {
       setActivePropertyId(propertyId)
       setShowPropertyModal(false)
       const propName = properties.find(p => p.id === propertyId)?.name || ''
-
-      if (propertyId === 'prop-1') {
-        setDepositPaid(true)
-        setContractSigned(true)
-        setFirstMonthPaid(true)
-        setHandoverSigned(true)
-        setLeaseTerminated(false)
-        setEscrowBalance(walletConnected ? 18000000 : 0)
-      } else {
-        setDepositPaid(false)
-        setContractSigned(false)
-        setFirstMonthPaid(false)
-        setHandoverSigned(false)
-        setLeaseTerminated(false)
-        setEscrowBalance(0)
-      }
       Alert.alert('Chuyển căn hộ', `Đã chuyển sang quản lý: ${propName}`)
     },
-    [properties, walletConnected]
+    [properties]
   )
 
   const handleRoleChange = useCallback(
-    (newRole: 'tenant' | 'landlord'): void => {
-      setRole(newRole)
-      setWalletConnected(false)
-      setWalletAddress('')
-      setEscrowBalance(0)
+    (newRole: AppRole): void => {
+      const resolved = resolveRole(newRole, user)
+      if (resolved !== newRole) {
+        Alert.alert('Không có quyền', 'Tài khoản của bạn không có vai trò này.')
+      }
+      setRole(resolved)
       setActivePropertyId('prop-1')
       setActiveTab('progress')
-      setIsKycVerified(false)
-      setCccdUploaded(false)
-      setDepositPaid(false)
-      setContractSigned(false)
-      setFirstMonthPaid(false)
-      setHandoverSigned(false)
-      setLeaseTerminated(false)
-      Alert.alert(
-        'Chuyển vai trò',
-        `Đã chuyển sang vai trò: ${newRole === 'tenant' ? 'Khách thuê' : 'Chủ nhà'}`
-      )
     },
-    []
+    [user]
   )
 
   const handleSignOut = useCallback((signOutFn: () => void): void => {
@@ -369,13 +260,6 @@ export function useProfileState(): UseProfileStateResult {
     contractSigned,
     depositPaid,
   ])
-
-  const activeProperty = useMemo(
-    () =>
-      (properties.find(p => p.id === activePropertyId) ||
-        properties[0]) as Property,
-    [properties, activePropertyId]
-  )
 
   const handleToggleLogExpand = useCallback((id: string): void => {
     setExpandedLogId(prev => (prev === id ? null : id))

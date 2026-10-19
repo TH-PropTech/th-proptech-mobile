@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MobileDepositEscrow } from '../api/payments-api'
 import {
-  getDepositEscrowLabel,
   getDepositEscrowStage,
   getDepositStatusLabel,
   isDepositConflict,
@@ -126,7 +125,9 @@ describe('getDepositEscrowStage', () => {
   })
 
   it('trusts terminal agreement status over escrow data', () => {
-    expect(getDepositEscrowStage('released', null)).toBe('released')
+    expect(getDepositEscrowStage('released', held)).toBe('released')
+    expect(getDepositEscrowStage('released', null)).toBeNull()
+    expect(getDepositEscrowStage('refunded', undefined)).toBeNull()
     expect(getDepositEscrowStage('refunded', held)).toBe('refunded')
   })
 
@@ -138,24 +139,5 @@ describe('getDepositEscrowStage', () => {
 
   it('does not guess when escrow is settled without settlement info', () => {
     expect(getDepositEscrowStage('paid', { status: 'SETTLED' })).toBeNull()
-  })
-})
-
-describe('getDepositEscrowLabel', () => {
-  it('uses the agreed plain-language labels', () => {
-    expect(getDepositEscrowLabel('paid', held)).toBe('Đang ký quỹ')
-    expect(
-      getDepositEscrowLabel('paid', withSettlement('release', 'requested'))
-    ).toBe('Đang chuyển cho chủ nhà')
-    expect(getDepositEscrowLabel('released', held)).toBe(
-      'Đã chuyển cho chủ nhà'
-    )
-    expect(getDepositEscrowLabel('refunded', held)).toBe(
-      'Đã hoàn cho khách thuê'
-    )
-  })
-
-  it('is null when there is nothing to show', () => {
-    expect(getDepositEscrowLabel('paid', null)).toBeNull()
   })
 })
