@@ -7,7 +7,6 @@ import type {
   Payment,
   BlockchainRecord,
   UserProfile,
-  BuildingDetail,
   PropertyFilters,
   SurveyState,
   RecommendationResult,
@@ -173,26 +172,6 @@ export const mobileRepository = {
       // eslint-disable-next-line no-console
       console.warn('Failed to fetch mobile projects from API, using mock:', err)
       return projects
-    }
-  },
-  listBuildings: async (projectId?: string): Promise<BuildingDetail[]> => {
-    try {
-      const path = projectId
-        ? `/buildings?projectId=${projectId}`
-        : '/buildings'
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await apiClient.get<any[]>(path)
-      if (data && Array.isArray(data)) {
-        return data.map(item => ({
-          ...item,
-          id: item.id || item._id?.toString() || item._id,
-        }))
-      }
-      return []
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn(`Failed to fetch buildings for project ${projectId}:`, err)
-      return []
     }
   },
   getProject: (id: string): Promise<ProjectDetail | undefined> =>

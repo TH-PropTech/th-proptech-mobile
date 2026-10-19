@@ -34,7 +34,7 @@ interface KYCSuccessViewProps {
   }
   recommendations: RecommendationItem[]
   feedbackGiven: Record<number, 'like' | 'dislike'>
-  handleFeedback: (buildingId: number, type: 'like' | 'dislike') => void
+  handleFeedback: (itemId: number, type: 'like' | 'dislike') => void
   formatCurrency: (valStr: string) => string
   onBack: () => void
 }

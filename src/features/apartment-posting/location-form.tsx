@@ -9,7 +9,7 @@ import {
 import { TextField } from '@/shared/ui/text-field'
 import { Button } from '@/shared/ui/button'
 import { mobileRepository } from '@/data/repository'
-import type { ProjectDetail, BuildingDetail } from '@/domain/types'
+import type { ProjectDetail } from '@/domain/types'
 import { Ionicons } from '@expo/vector-icons'
 
 interface LocationFormProps {
@@ -20,8 +20,6 @@ interface LocationFormProps {
     street: string
     projectName: string
     projectId: string
-    buildingName: string
-    buildingId: string
   }
   updateFormData: (data: Partial<LocationFormProps['formData']>) => void
   onNext: () => void
@@ -33,16 +31,12 @@ export function LocationForm({
   onNext,
 }: LocationFormProps): React.ReactElement {
   const [projectInput, setProjectInput] = useState(formData.projectName)
-  const [buildingInput, setBuildingInput] = useState(formData.buildingName)
 
   const [projects, setProjects] = useState<ProjectDetail[]>([])
-  const [buildings, setBuildings] = useState<BuildingDetail[]>([])
 
   const [loadingProjects, setLoadingProjects] = useState(false)
-  const [loadingBuildings, setLoadingBuildings] = useState(false)
 
   const [showProjectSuggestions, setShowProjectSuggestions] = useState(false)
-  const [showBuildingSuggestions, setShowBuildingSuggestions] = useState(false)
 
   // Fetch project suggestions
   useEffect(() => {
@@ -68,54 +62,13 @@ export function LocationForm({
     return (): void => clearTimeout(delayDebounce)
   }, [projectInput])
 
-  // Fetch building suggestions when project changes or building input changes
-  useEffect(() => {
-    const projId = formData.projectId
-    if (!projId) {
-      setBuildings([])
-      return
-    }
-
-    const delayDebounce = setTimeout(async (): Promise<void> => {
-      setLoadingBuildings(true)
-      try {
-        const results = await mobileRepository.listBuildings(projId)
-        // Filter by building input if typed
-        const filtered = buildingInput
-          ? results.filter(b =>
-              b.name.toLowerCase().includes(buildingInput.toLowerCase())
-            )
-          : results
-        setBuildings(filtered)
-      } catch (err) {
-        console.warn('Error fetching building suggestions:', err)
-      } finally {
-        setLoadingBuildings(false)
-      }
-    }, 300)
-
-    return (): void => clearTimeout(delayDebounce)
-  }, [buildingInput, formData.projectId])
-
   const handleSelectProject = (project: ProjectDetail): void => {
     setProjectInput(project.title)
     updateFormData({
       projectName: project.title,
       projectId: project.id,
-      buildingName: '',
-      buildingId: '',
     })
-    setBuildingInput('')
     setShowProjectSuggestions(false)
-  }
-
-  const handleSelectBuilding = (building: BuildingDetail): void => {
-    setBuildingInput(building.name)
-    updateFormData({
-      buildingName: building.name,
-      buildingId: building.id,
-    })
-    setShowBuildingSuggestions(false)
   }
 
   const isFormValid =
@@ -233,71 +186,6 @@ export function LocationForm({
                           size={14}
                           color="#A49389"
                         />
-                      </Pressable>
-                    ))}
-                  </ScrollView>
-                )}
-              </View>
-            )}
-        </View>
-
-        {/* Building Name Autocomplete */}
-        <View className="z-10 relative">
-          <TextField
-            label="Tòa nhà / Tháp (Không bắt buộc)"
-            placeholder={
-              formData.projectId
-                ? 'Chọn tòa nhà trong dự án'
-                : 'Nhập tên tòa nhà'
-            }
-            value={buildingInput}
-            onChangeText={text => {
-              setBuildingInput(text)
-              updateFormData({ buildingName: text, buildingId: '' })
-              setShowBuildingSuggestions(true)
-            }}
-            onFocus={() => setShowBuildingSuggestions(true)}
-            onBlur={() =>
-              setTimeout(() => setShowBuildingSuggestions(false), 200)
-            }
-          />
-          {showBuildingSuggestions &&
-            (formData.projectId || buildingInput.length > 0) && (
-              <View className="absolute top-[80px] left-0 right-0 bg-white border border-border rounded-xl shadow-lg z-50 max-h-48 overflow-hidden">
-                {loadingBuildings ? (
-                  <View className="p-4 items-center">
-                    <ActivityIndicator size="small" color="#C65A3A" />
-                  </View>
-                ) : buildings.length === 0 ? (
-                  <Pressable
-                    className="p-4 border-b border-border active:bg-surface-muted"
-                    onPress={() => {
-                      updateFormData({
-                        buildingName: buildingInput,
-                        buildingId: '',
-                      })
-                      setShowBuildingSuggestions(false)
-                    }}
-                  >
-                    <Text className="font-semibold text-xs text-primary">
-                      {`+ Thêm tòa nhà mới: "${buildingInput || 'Nhập tên tòa'}"`}
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <ScrollView
-                    keyboardShouldPersistTaps="handled"
-                    nestedScrollEnabled
-                  >
-                    {buildings.map(b => (
-                      <Pressable
-                        key={b.id}
-                        onPress={() => handleSelectBuilding(b)}
-                        className="p-3 border-b border-border flex-row items-center justify-between active:bg-surface-muted"
-                      >
-                        <Text className="font-semibold text-xs text-fg">
-                          {b.name}
-                        </Text>
-                        <Ionicons name="checkmark" size={14} color="#C65A3A" />
                       </Pressable>
                     ))}
                   </ScrollView>

@@ -318,10 +318,10 @@ export function KYCScreen(): React.ReactElement {
   }
 
   const handleFeedback = async (
-    buildingId: number,
+    itemId: number,
     type: 'like' | 'dislike'
   ): Promise<void> => {
-    setFeedbackGiven(prev => ({ ...prev, [buildingId]: type }))
+    setFeedbackGiven(prev => ({ ...prev, [itemId]: type }))
     alert(
       type === 'like'
         ? 'Đã lưu phản hồi học máy Naïve Bayes!'
