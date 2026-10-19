@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react'
+import { useState, useCallback, useRef } from 'react'
 import { mobileRepository } from '@/data/repository'
 import type { SurveyState, RecommendationResult } from '@/domain/types'
 
@@ -20,6 +20,7 @@ export const useRecommendation = () => {
     has_parking: false,
   })
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(false)
+  const requestIdRef = useRef(0)
 
   const updateSurvey = useCallback((fields: Partial<SurveyState>) => {
     setSurvey(prev => ({ ...prev, ...fields }))
@@ -29,6 +30,8 @@ export const useRecommendation = () => {
   const prevStep = useCallback(() => setStep(prev => Math.max(1, prev - 1)), [])
 
   const resetSurvey = useCallback(() => {
+    requestIdRef.current += 1
+    setIsLoading(false)
     setStep(1)
     setResults([])
     setError(null)
@@ -37,20 +40,23 @@ export const useRecommendation = () => {
   }, [])
 
   const submitSurvey = useCallback(async () => {
+    const requestId = ++requestIdRef.current
     setIsLoading(true)
     setError(null)
     try {
       const data = await mobileRepository.getRecommendations(survey)
+      if (requestId !== requestIdRef.current) return
       setResults(data)
       setHasSubmitted(true)
       setStep(4) // Go to results screen directly to avoid dependency on nextStep
     } catch (err: unknown) {
+      if (requestId !== requestIdRef.current) return
       const errMsg = err instanceof Error ? err.message : String(err)
       setError(
         errMsg || 'Không thể lấy gợi ý AI vào lúc này. Vui lòng thử lại sau.'
       )
     } finally {
-      setIsLoading(false)
+      if (requestId === requestIdRef.current) setIsLoading(false)
     }
   }, [survey])
 

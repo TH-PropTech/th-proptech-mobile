@@ -29,6 +29,18 @@ export interface SmartCaNativeAdapter {
 interface CreateSmartCaNativeAdapterOptions {
   nativeModule?: SmartCaNativeModule | null
   subscribe?: (listener: (payload: unknown) => void) => () => void
+  /**
+   * Returns the active session's providerTransactionId, if any. When set, a
+   * native callback for a different (stale) transaction is dropped instead
+   * of being dispatched to listeners.
+   */
+  getActiveTransactionId?: () => string | null | undefined
+}
+
+function readTransactionId(payload: unknown): string | null {
+  if (!payload || typeof payload !== 'object') return null
+  const value = (payload as Record<string, unknown>).transactionId
+  return typeof value === 'string' ? value : null
 }
 
 function readStatus(payload: Record<string, unknown>): string | null {
@@ -85,6 +97,16 @@ export function createSmartCaNativeAdapter(
     const key = callbackKey(payload)
     if (seenCallbacks.has(key)) return
     seenCallbacks.add(key)
+    const activeTransactionId = options.getActiveTransactionId?.()
+    if (activeTransactionId) {
+      const callbackTransactionId = readTransactionId(payload)
+      if (
+        callbackTransactionId !== null &&
+        callbackTransactionId !== activeTransactionId
+      ) {
+        return
+      }
+    }
     const result = normalizeSmartCaNativeResult(payload)
     for (const listener of listeners) listener(result)
   })

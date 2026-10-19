@@ -1,7 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Alert } from 'react-native'
+import { router } from 'expo-router'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
+import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
 import { mobileRepository } from '@/data/repository'
+import { useApp } from '@/hooks/use-app'
 import type { TxData } from '@/features/journey/journey-modals'
 import type {
   JourneyStep,
@@ -14,8 +17,8 @@ import type {
 export type ActiveTab = 'progress' | 'transactions' | 'blockchain'
 
 export interface UseJourneyStateResult {
-  roleTab: 'tenant' | 'landlord'
-  setRoleTab: React.Dispatch<React.SetStateAction<'tenant' | 'landlord'>>
+  roleTab: AppRole
+  setRoleTab: React.Dispatch<React.SetStateAction<AppRole>>
   activeTab: ActiveTab
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>
   steps: JourneyStep[]
@@ -57,6 +60,8 @@ export interface UseJourneyStateResult {
   setRefundDone: React.Dispatch<React.SetStateAction<boolean>>
   progress: number
   nextStep: JourneyStep | undefined
+  isLoading: boolean
+  loadError: string | null
   handlePayDeposit: () => void
   handleSignContract: () => void
   handlePayFirstRent: () => void
@@ -74,7 +79,11 @@ export interface UseJourneyStateResult {
 }
 
 export function useJourneyState(): UseJourneyStateResult {
-  const [roleTab, setRoleTab] = useState<'tenant' | 'landlord'>('tenant')
+  const { user } = useApp()
+  const [roleTab, setRoleTab] = useState<AppRole>(getDefaultRole(user))
+  useEffect(() => {
+    setRoleTab(current => resolveRole(current, user))
+  }, [user])
   const [activeTab, setActiveTab] = useState<ActiveTab>('progress')
 
   const [steps, setSteps] = useState<JourneyStep[]>([])
@@ -82,6 +91,8 @@ export function useJourneyState(): UseJourneyStateResult {
   const [contracts, setContracts] = useState<Contract[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
   const [records, setRecords] = useState<BlockchainRecord[]>([])
+  const [isLoading, setIsLoading] = useState(false)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const [selectedTx, setSelectedTx] = useState<{
     type: 'booking' | 'contract' | 'payment'
@@ -98,6 +109,7 @@ export function useJourneyState(): UseJourneyStateResult {
   const [refundDone, setRefundDone] = useState(false)
 
   useEffect(() => {
+    let active = true
     setRefundDone(false)
     setSignature('')
     setHandoverChecklist({
@@ -106,11 +118,10 @@ export function useJourneyState(): UseJourneyStateResult {
       kitchen: 'Tốt',
       bathroom: 'Tốt',
     })
+    setLoadError(null)
+    setIsLoading(true)
 
-    const prepSteps = (
-      raw: JourneyStep[],
-      mode: 'tenant' | 'landlord'
-    ): JourneyStep[] => [
+    const prepSteps = (raw: JourneyStep[], mode: AppRole): JourneyStep[] => [
       ...raw,
       {
         id: 'handover',
@@ -132,243 +143,103 @@ export function useJourneyState(): UseJourneyStateResult {
       },
     ]
 
-    if (roleTab === 'tenant') {
-      void mobileRepository.getJourney().then(data => {
-        setSteps(prepSteps(data.steps, 'tenant'))
+    const loader =
+      roleTab === 'tenant'
+        ? mobileRepository.getJourney()
+        : mobileRepository.getLandlordJourney()
+
+    loader
+      .then(data => {
+        if (!active) return
+        setSteps(prepSteps(data.steps, roleTab))
         setBookings(data.bookings)
         setContracts(data.contracts)
         setPayments(data.payments)
         setRecords(data.blockchainRecords)
       })
-    } else {
-      void mobileRepository.getLandlordJourney().then(data => {
-        setSteps(prepSteps(data.steps, 'landlord'))
-        setBookings(data.bookings)
-        setContracts(data.contracts)
-        setPayments(data.payments)
-        setRecords(data.blockchainRecords)
+      .catch(err => {
+        if (!active) return
+        // eslint-disable-next-line no-console
+        console.warn('Failed to load journey data:', err)
+        setLoadError('Không thể tải tiến trình hồ sơ thuê. Vui lòng thử lại.')
       })
+      .finally(() => {
+        if (active) setIsLoading(false)
+      })
+
+    return (): void => {
+      active = false
     }
   }, [roleTab])
 
   const progress = getJourneyProgress(steps)
   const nextStep = getNextJourneyStep(steps)
 
-  const updateStep = useCallback(
-    (id: string, updates: Partial<JourneyStep>): void => {
-      setSteps(prev => prev.map(s => (s.id === id ? { ...s, ...updates } : s)))
-    },
-    []
-  )
-
-  const addRecord = useCallback((event: string, hash: string): void => {
-    const newRecord: BlockchainRecord = {
-      id: `LOG-${Date.now()}`,
-      event,
-      timestamp: 'Vừa xong',
-      hash,
-      status: 'verified',
-    }
-    setRecords(prev => [newRecord, ...prev])
-  }, [])
-
-  // Tenant Actions
-  const handlePayDeposit = useCallback((): void => {
-    updateStep('deposit', {
-      status: 'completed',
-      proofHash: '0x2d9a3b8e4f1a4e12',
-      description: 'Đặt cọc đã được ghi nhận trên blockchain.',
-    })
-    updateStep('contract', { status: 'current' })
-    setPayments(prev =>
-      prev.map(p =>
-        p.id === 'PAY-DEP-0048'
-          ? {
-              ...p,
-              status: 'paid',
-              method: 'Chuyển khoản ngân hàng',
-              transactionHash: '0x2d9a3b8e4f1a4e12',
-            }
-          : p
+  // Các bước ký/thanh toán/bàn giao thực hiện qua quy trình hợp đồng thật
+  // tại /contracts/[id]; không còn ghi nhận hash giả hay cập nhật trạng thái
+  // "thành công" cục bộ ở đây.
+  const goToActiveContract = useCallback((): void => {
+    const contractId = contracts[0]?.id
+    if (!contractId) {
+      Alert.alert(
+        'Chưa có hợp đồng',
+        'Hiện chưa có hợp đồng nào để thực hiện bước này.'
       )
-    )
-    addRecord('DEPOSIT_CONFIRMED', '0x2d9a3b8e4f1a4e1272c41e8aa2206b7d')
-    Alert.alert(
-      'Thành công',
-      'Đặt cọc giữ chỗ 18.000.000đ thành công và đã được hash lên Blockchain!'
-    )
-  }, [updateStep, addRecord])
+      return
+    }
+    router.push(`/contracts/${contractId}` as never)
+  }, [contracts])
+
+  const handlePayDeposit = useCallback((): void => {
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const handleSignContract = useCallback((): void => {
-    updateStep('contract', {
-      status: 'completed',
-      proofHash: '0x8f319a9213cd9901',
-      description: 'Hợp đồng được ký bởi 2 bên và băm bảo mật.',
-    })
-    updateStep('payment', { status: 'current' })
-    setContracts(prev =>
-      prev.map(c =>
-        c.id === 'CTR-2026-0048'
-          ? { ...c, status: 'active', signedByTenant: true }
-          : c
-      )
-    )
-    addRecord('CONTRACT_SIGNED', '0x8f319a9213cd990112d430a0be1c99f1')
     setShowSignModal(false)
-    Alert.alert(
-      'Thành công',
-      'Ký hợp đồng thuê nhà thành công. Mã hash lưu trữ đã được xác thực!'
-    )
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const handlePayFirstRent = useCallback((): void => {
-    updateStep('payment', {
-      status: 'completed',
-      proofHash: '0x3f1a2b9c3d4e5f6g',
-      description: 'Tiền thuê tháng đầu tiên đã được ghi nhận.',
-    })
-    updateStep('handover', { status: 'current' })
-    addRecord('RENT_PAID', '0x3f1a2b9c3d4e5f6g7h8i9j0k1l2m3n4o')
-    Alert.alert('Thành công', 'Thanh toán tiền nhà tháng đầu tiên thành công!')
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const handleConfirmHandover = useCallback((): void => {
     if (!signature.trim()) {
       Alert.alert('Lưu ý', 'Vui lòng nhập họ tên làm chữ ký xác nhận bàn giao.')
       return
     }
-    updateStep('handover', {
-      status: 'completed',
-      proofHash: '0x4f5g6h7i8j9k0l1m',
-      description: 'Biên bản bàn giao đã ký số bởi khách thuê.',
-    })
-    updateStep('termination', { status: 'current' })
-    addRecord('HANDOVER_VERIFIED', '0x4f5g6h7i8j9k0l1m2n3o4p5q6r7s8t9u')
-    Alert.alert(
-      'Thành công',
-      'Ký xác nhận biên bản bàn giao căn hộ thành công!'
-    )
-  }, [signature, updateStep, addRecord])
+    goToActiveContract()
+  }, [signature, goToActiveContract])
 
   const handleWithdrawEscrow = useCallback((): void => {
-    setRefundDone(true)
-    updateStep('termination', {
-      status: 'completed',
-      proofHash: '0x5q6r7s8t9u0v1w2x',
-      description: 'Thanh lý hoàn tất và hoàn tiền từ Escrow.',
-    })
-    addRecord('ESCROW_REFUNDED', '0x5q6r7s8t9u0v1w2x3y4z5a6b7c8d9e0f')
-    Alert.alert(
-      'Thành công',
-      'Giao dịch giải tỏa Escrow thành công! 35.500.000đ đã được chuyển về tài khoản ngân hàng của bạn.'
-    )
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   // Landlord Actions
   const handleApproveBooking = useCallback((): void => {
-    updateStep('booking', {
-      status: 'completed',
-      proofHash: '0xabc123bookinghash',
-      description: 'Lịch hẹn xem nhà đã được chủ nhà duyệt.',
-    })
-    updateStep('deposit', { status: 'current' })
-    setBookings(prev =>
-      prev.map(b =>
-        b.id === 'BK-LAND-2026' ? { ...b, status: 'confirmed' } : b
-      )
-    )
-    addRecord(
-      'BOOKING_APPROVED_BY_LANDLORD',
-      '0xabc123bookinghash72c41e8aa2206b7d'
-    )
-    Alert.alert(
-      'Thành công',
-      'Phê duyệt lịch xem phòng của khách thuê thành công!'
-    )
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const handleConfirmLandlordDeposit = useCallback((): void => {
-    updateStep('deposit', {
-      status: 'completed',
-      proofHash: '0x2d9a3b8e4f1a4e12',
-      description: 'Khoản cọc giữ chỗ đã được khóa vào Smart Contract Escrow.',
-    })
-    updateStep('contract', { status: 'current' })
-    setPayments(prev =>
-      prev.map(p =>
-        p.id === 'PAY-LAND-DEP'
-          ? {
-              ...p,
-              status: 'paid',
-              method: 'Smart Contract Escrow',
-              transactionHash: '0x2d9a3b8e4f1a4e12',
-            }
-          : p
-      )
-    )
-    addRecord('DEPOSIT_LOCKED_IN_ESCROW', '0x2d9a3b8e4f1a4e1272c41e8aa2206b7d')
-    Alert.alert(
-      'Thành công',
-      'Đã xác nhận nhận cọc ký quỹ 18.000.000đ từ khách thuê!'
-    )
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const handleSignLandlordContract = useCallback((): void => {
-    updateStep('contract', {
-      status: 'completed',
-      proofHash: '0x8f319a9213cd9901',
-      description: 'Chủ nhà đã ký số hợp đồng thuê nhà.',
-    })
-    updateStep('payment', { status: 'current' })
-    setContracts(prev =>
-      prev.map(c =>
-        c.id === 'CTR-LAND-0048'
-          ? { ...c, status: 'active', signedByTenant: true }
-          : c
-      )
-    )
-    addRecord(
-      'CONTRACT_SIGNED_BY_LANDLORD',
-      '0x8f319a9213cd990112d430a0be1c99f1'
-    )
     setShowSignModal(false)
-    Alert.alert('Thành công', 'Chủ nhà ký số hợp đồng thuê thành công!')
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const handleConfirmLandlordHandover = useCallback((): void => {
     if (!signature.trim()) {
       Alert.alert('Lưu ý', 'Vui lòng nhập họ tên để ký xác nhận bàn giao.')
       return
     }
-    updateStep('handover', {
-      status: 'completed',
-      proofHash: '0x4f5g6h7i8j9k0l1m',
-      description: 'Biên bản bàn giao đã ký số bởi chủ nhà.',
-    })
-    updateStep('termination', { status: 'current' })
-    addRecord(
-      'HANDOVER_VERIFIED_BY_LANDLORD',
-      '0x4f5g6h7i8j9k0l1m2n3o4p5q6r7s8t9u'
-    )
-    Alert.alert('Thành công', 'Chủ nhà xác nhận bàn giao căn hộ thành công!')
-  }, [signature, updateStep, addRecord])
+    goToActiveContract()
+  }, [signature, goToActiveContract])
 
   const handleApproveEscrowRelease = useCallback((): void => {
-    setRefundDone(true)
-    updateStep('termination', {
-      status: 'completed',
-      proofHash: '0x5q6r7s8t9u0v1w2x',
-      description: 'Thanh lý hoàn tất và giải tỏa Escrow.',
-    })
-    addRecord(
-      'ESCROW_RELEASED_BY_LANDLORD',
-      '0x5q6r7s8t9u0v1w2x3y4z5a6b7c8d9e0f'
-    )
-    Alert.alert(
-      'Thành công',
-      'Đã phê duyệt tất toán hợp đồng và giải tỏa cọc ký quỹ 35.500.000đ về tài khoản ngân hàng khách thuê!'
-    )
-  }, [updateStep, addRecord])
+    goToActiveContract()
+  }, [goToActiveContract])
 
   const toggleHandoverItem = useCallback(
     (key: 'livingRoom' | 'bedroom' | 'kitchen' | 'bathroom'): void => {
@@ -414,6 +285,8 @@ export function useJourneyState(): UseJourneyStateResult {
     setRefundDone,
     progress,
     nextStep,
+    isLoading,
+    loadError,
     handlePayDeposit,
     handleSignContract,
     handlePayFirstRent,

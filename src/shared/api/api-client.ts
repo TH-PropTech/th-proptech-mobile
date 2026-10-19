@@ -37,30 +37,63 @@ export async function initApiClient(): Promise<{
   return { accessToken: authToken, refreshToken }
 }
 
-export function setAuthToken(token: string | null): void {
+// Serialized per key so an older write (e.g. a stale refresh racing a logout)
+// can never land after a newer one and resurrect a dead/wrong token.
+const persistTails = new Map<string, Promise<void>>()
+
+function persistToken(key: string, token: string | null): Promise<void> {
+  const previous = persistTails.get(key) ?? Promise.resolve()
+  const next = previous.then(async () => {
+    try {
+      if (token) await SecureStore.setItemAsync(key, token)
+      else await SecureStore.deleteItemAsync(key)
+    } catch (err) {
+      globalThis.console.warn(`Failed to persist ${key}:`, err)
+    }
+  })
+  persistTails.set(key, next)
+  return next
+}
+
+/** Sets the in-memory token synchronously; resolves once persisted (never rejects). */
+export function setAuthToken(token: string | null): Promise<void> {
   authToken = token
-  if (token) {
-    SecureStore.setItemAsync('accessToken', token).catch(() => {})
-  } else {
-    SecureStore.deleteItemAsync('accessToken').catch(() => {})
-  }
+  return persistToken('accessToken', token)
 }
 
 export function getAuthToken(): string | null {
   return authToken
 }
 
-export function setRefreshToken(token: string | null): void {
+export function setRefreshToken(token: string | null): Promise<void> {
   refreshToken = token
-  if (token) {
-    SecureStore.setItemAsync('refreshToken', token).catch(() => {})
-  } else {
-    SecureStore.deleteItemAsync('refreshToken').catch(() => {})
-  }
+  return persistToken('refreshToken', token)
 }
 
 export function getRefreshToken(): string | null {
   return refreshToken
+}
+
+type SessionExpiredListener = () => void
+const sessionExpiredListeners = new Set<SessionExpiredListener>()
+
+/** Subscribe to forced session end (refresh token rejected). Returns unsubscribe. */
+export function onSessionExpired(cb: SessionExpiredListener): () => void {
+  sessionExpiredListeners.add(cb)
+  return () => {
+    sessionExpiredListeners.delete(cb)
+  }
+}
+
+async function expireSession(): Promise<void> {
+  await Promise.all([setAuthToken(null), setRefreshToken(null)])
+  for (const cb of [...sessionExpiredListeners]) {
+    try {
+      cb()
+    } catch (err) {
+      globalThis.console.warn('Session expired listener failed:', err)
+    }
+  }
 }
 
 interface RefreshResponseData {
@@ -84,6 +117,158 @@ export class ApiClientError extends Error {
     super(message)
     this.name = 'ApiClientError'
   }
+}
+
+function normalizeBase(baseUrl: string): string {
+  return baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`
+}
+
+/**
+ * Refresh tokens (single-flight). Resolves null only when the server rejected
+ * the refresh token (401/403/invalid) - session is then cleared. Transient
+ * failures (5xx/429/network) throw and keep the session.
+ */
+function refreshSession(
+  normalizedBase: string
+): Promise<RefreshResponseData | null> {
+  if (refreshTokenPromise) return refreshTokenPromise
+  const activeRefreshToken = getRefreshToken()
+  if (!activeRefreshToken) return Promise.resolve(null)
+
+  const p: Promise<RefreshResponseData | null> = (async () => {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 15000)
+    try {
+      let refreshRes: Response
+      let refreshText: string
+      try {
+        refreshRes = await fetch(`${normalizedBase}auth/refresh`, {
+          method: 'POST',
+          headers: {
+            Accept: 'application/json',
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ refreshToken: activeRefreshToken }),
+          signal: controller.signal,
+        })
+        refreshText = await refreshRes.text()
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') {
+          throw new Error('Kết nối tới máy chủ quá hạn (Timeout)')
+        }
+        throw err
+      }
+
+      if (refreshRes.status === 401 || refreshRes.status === 403) {
+        await expireSession()
+        return null
+      }
+      if (!refreshRes.ok) {
+        throw new ApiClientError(
+          'Không thể làm mới phiên đăng nhập',
+          refreshRes.status,
+          null
+        )
+      }
+
+      let refreshPayload: ApiResponse<RefreshResponseData> | null = null
+      try {
+        refreshPayload = refreshText.trim()
+          ? (JSON.parse(refreshText) as ApiResponse<RefreshResponseData>)
+          : null
+      } catch {
+        throw new ApiClientError(
+          'Phản hồi làm mới phiên không hợp lệ',
+          refreshRes.status,
+          null
+        )
+      }
+      if (refreshPayload?.success && refreshPayload.data?.accessToken) {
+        const data = refreshPayload.data
+        await Promise.all([
+          setAuthToken(data.accessToken),
+          setRefreshToken(data.refreshToken),
+        ])
+        return data
+      }
+      // 2xx but token rejected / malformed -> invalid token
+      await expireSession()
+      return null
+    } finally {
+      clearTimeout(timeoutId)
+    }
+  })()
+
+  refreshTokenPromise = p
+  const clear = (): void => {
+    if (refreshTokenPromise === p) refreshTokenPromise = null
+  }
+  p.then(clear, clear)
+  return p
+}
+
+/** Result of an authorized fetch; call `done()` once the body has been read. */
+export interface AuthorizedFetchResult {
+  response: Response
+  done: () => void
+}
+
+/**
+ * fetch with Bearer token, one 401-refresh retry, and a fresh
+ * AbortController+timeout per attempt. The timeout of the returned attempt stays
+ * armed until `done()` so body reads are covered. Fetch/timeouts surface as
+ * ApiClientError(status 0); refresh errors propagate unchanged.
+ */
+export async function authorizedFetch(
+  url: string,
+  init: Omit<RequestInit, 'signal'> & { headers?: HeadersInit },
+  options: { timeoutMs?: number; baseUrl?: string; skipRefresh?: boolean } = {}
+): Promise<AuthorizedFetchResult> {
+  const { timeoutMs = 15000, baseUrl = DEFAULT_API_URL, skipRefresh } = options
+
+  let sentToken: string | null = null
+  const attempt = async (): Promise<AuthorizedFetchResult> => {
+    const headers = new Headers(init.headers)
+    const token = getAuthToken()
+    sentToken = token
+    if (token) headers.set('Authorization', `Bearer ${token}`)
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const response = await fetch(url, {
+        ...init,
+        headers,
+        signal: controller.signal,
+      })
+      return { response, done: () => clearTimeout(timeoutId) }
+    } catch (err) {
+      clearTimeout(timeoutId)
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error('Kết nối tới máy chủ quá hạn (Timeout)')
+      }
+      throw err
+    }
+  }
+
+  let result = await attempt()
+  if (
+    result.response.status === 401 &&
+    !skipRefresh &&
+    getRefreshToken() !== null
+  ) {
+    // Token already rotated by a concurrent refresh: just retry.
+    const rotated = getAuthToken() !== null && getAuthToken() !== sentToken
+    const newTokens = rotated
+      ? { accessToken: getAuthToken() }
+      : await refreshSession(normalizeBase(baseUrl))
+    if (newTokens?.accessToken) {
+      // Only now discard the original 401 response; its timer stays armed
+      // (for the caller's body read) until we actually have a replacement.
+      result.done()
+      result = await attempt()
+    }
+  }
+  return result
 }
 
 export class ApiClient {
@@ -114,22 +299,19 @@ export class ApiClient {
   }
 
   async getBlob(path: string): Promise<Blob> {
-    const token = getAuthToken()
-    const normalizedBase = this.baseUrl.endsWith('/')
-      ? this.baseUrl
-      : `${this.baseUrl}/`
+    const normalizedBase = normalizeBase(this.baseUrl)
     const normalizedPath = path.startsWith('/') ? path.slice(1) : path
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), 15000)
-    try {
-      const response = await fetch(`${normalizedBase}${normalizedPath}`, {
+    const { response, done } = await authorizedFetch(
+      `${normalizedBase}${normalizedPath}`,
+      {
         headers: {
           Accept:
             'application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        signal: controller.signal,
-      })
+      },
+      { baseUrl: this.baseUrl }
+    )
+    try {
       if (!response.ok) {
         throw new ApiClientError(
           'Không tải được tài liệu bảo vệ',
@@ -137,9 +319,17 @@ export class ApiClient {
           null
         )
       }
-      return response.blob()
+      try {
+        return await response.blob()
+      } catch (err) {
+        throw new Error(
+          `Không đọc được nội dung tài liệu: ${
+            err instanceof Error ? err.message : String(err)
+          }`
+        )
+      }
     } finally {
-      clearTimeout(timeoutId)
+      done()
     }
   }
 
@@ -155,7 +345,6 @@ export class ApiClient {
     options: RequestOptions
   ): Promise<TData> {
     const { body, timeoutMs = 15000, ...requestInit } = options
-    const token = getAuthToken()
     const headers = new Headers(options.headers)
 
     headers.set('Accept', 'application/json')
@@ -164,18 +353,8 @@ export class ApiClient {
       headers.set('Content-Type', 'application/json')
     }
 
-    if (token) {
-      headers.set('Authorization', `Bearer ${token}`)
-    }
-
-    const controller = new AbortController()
-    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
-
-    const init: RequestInit = {
-      ...requestInit,
-      headers,
-      signal: controller.signal,
-    }
+    const init: Omit<RequestInit, 'signal'> = { ...requestInit, headers }
+    delete (init as { signal?: unknown }).signal
 
     if (body !== undefined) {
       if (body instanceof FormData) {
@@ -185,23 +364,9 @@ export class ApiClient {
       }
     }
 
-    const normalizedBase = this.baseUrl.endsWith('/')
-      ? this.baseUrl
-      : `${this.baseUrl}/`
+    const normalizedBase = normalizeBase(this.baseUrl)
     const normalizedPath = path.startsWith('/') ? path.slice(1) : path
     const url = `${normalizedBase}${normalizedPath}`
-
-    let response: Response
-    try {
-      response = await fetch(url, init)
-    } catch (err: unknown) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error('Kết nối tới máy chủ quá hạn (Timeout)')
-      }
-      throw err
-    } finally {
-      clearTimeout(timeoutId)
-    }
 
     const readPayload = async (
       nextResponse: Response
@@ -223,66 +388,35 @@ export class ApiClient {
           meta: null,
         }
       }
-      return JSON.parse(raw) as ApiResponse<TData>
+      try {
+        return JSON.parse(raw) as ApiResponse<TData>
+      } catch {
+        throw new ApiClientError(
+          nextResponse.ok
+            ? 'Phản hồi từ máy chủ không hợp lệ'
+            : `Máy chủ trả về lỗi (${nextResponse.status})`,
+          nextResponse.status,
+          null
+        )
+      }
     }
 
-    let payload = await readPayload(response)
-
-    // Auto-refresh token on 401 unauthorized
-    if (response.status === 401 && !path.includes('/auth/refresh')) {
-      const activeRefreshToken = getRefreshToken()
-      if (activeRefreshToken) {
-        try {
-          if (!refreshTokenPromise) {
-            refreshTokenPromise =
-              (async (): Promise<RefreshResponseData | null> => {
-                const refreshRes = await fetch(
-                  `${normalizedBase}auth/refresh`,
-                  {
-                    method: 'POST',
-                    headers: {
-                      Accept: 'application/json',
-                      'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify({ refreshToken: activeRefreshToken }),
-                  }
-                )
-                if (refreshRes.ok) {
-                  const refreshText = await refreshRes.text()
-                  const refreshPayload = refreshText.trim()
-                    ? (JSON.parse(
-                        refreshText
-                      ) as ApiResponse<RefreshResponseData>)
-                    : null
-                  if (refreshPayload?.success && refreshPayload.data) {
-                    const data = refreshPayload.data
-                    setAuthToken(data.accessToken)
-                    setRefreshToken(data.refreshToken)
-                    return data
-                  }
-                }
-                // Clear session if refresh failed
-                setAuthToken(null)
-                setRefreshToken(null)
-                return null
-              })()
-          }
-
-          const newTokens = await refreshTokenPromise
-          refreshTokenPromise = null
-
-          if (newTokens && newTokens.accessToken) {
-            const newHeaders = new Headers(init.headers)
-            newHeaders.set('Authorization', `Bearer ${newTokens.accessToken}`)
-            init.headers = newHeaders
-            response = await fetch(url, init)
-            payload = await readPayload(response)
-          }
-        } catch (error) {
-          globalThis.console.warn('Token refresh failed:', error)
-          refreshTokenPromise = null
-        }
+    const isRefreshCall = path.includes('/auth/refresh')
+    const { response, done } = await authorizedFetch(url, init, {
+      timeoutMs,
+      baseUrl: this.baseUrl,
+      skipRefresh: isRefreshCall,
+    })
+    let payload: ApiResponse<TData>
+    try {
+      payload = await readPayload(response)
+    } catch (err) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error('Kết nối tới máy chủ quá hạn (Timeout)')
       }
+      throw err
+    } finally {
+      done()
     }
 
     if (!response.ok || !payload.success) {

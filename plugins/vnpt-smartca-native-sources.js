@@ -21,6 +21,9 @@ class VNPTSmartCAModule(
     context.addActivityEventListener(this)
   }
 
+  /** Transaction the most recent \`open()\` was launched with; echoed back to JS on result. */
+  private var pendingTransactionId: String? = null
+
   override fun getName(): String = "VNPTSmartCA"
 
   @ReactMethod
@@ -33,6 +36,7 @@ class VNPTSmartCAModule(
       promise.reject("SMARTCA_INVALID_INPUT", "SmartCA requires an activity, clientId, and transactionId")
       return
     }
+    pendingTransactionId = transactionId
 
     val targetEnvironment = if (environment == "PRODUCTION") {
       Transaction.ENVIRONMENT.PRODUCTION
@@ -68,6 +72,7 @@ class VNPTSmartCAModule(
     } else {
       payload.putString("status", extras.get("status").toString())
     }
+    pendingTransactionId?.let { payload.putString("transactionId", it) }
     context
       .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
       .emit("VNPTSmartCAResult", payload)

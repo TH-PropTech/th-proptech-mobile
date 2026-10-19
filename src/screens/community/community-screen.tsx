@@ -127,7 +127,21 @@ export function CommunityScreen(): React.ReactElement {
       >
         <View className="px-4 py-5 gap-4">
           {/* Feed Content */}
-          {state.approvedPosts.length === 0 ? (
+          {state.loadError ? (
+            <View className="bg-white border border-border border-dashed rounded-2xl p-8 items-center gap-3">
+              <Text className="font-body text-xs text-muted">
+                {state.loadError}
+              </Text>
+              <Pressable
+                onPress={() => void state.reloadPosts()}
+                className="bg-primary px-4 py-2 rounded-xl"
+              >
+                <Text className="font-semibold text-xs text-white">
+                  Thử lại
+                </Text>
+              </Pressable>
+            </View>
+          ) : state.approvedPosts.length === 0 ? (
             <View className="bg-white border border-border border-dashed rounded-2xl p-8 items-center">
               <Ionicons name="chatbubbles-outline" size={32} color="#A49389" />
               <Text className="font-body text-xs text-muted mt-2">

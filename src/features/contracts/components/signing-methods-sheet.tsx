@@ -64,38 +64,46 @@ export function SigningMethodsSheet({
       ) : null}
 
       <View accessibilityRole="radiogroup" className="gap-2">
-        {state.methods.map(method => {
-          const unsupported = MOBILE_UNSUPPORTED_METHODS.includes(method.id)
-          const disabled = !method.available || unsupported
-          const checked = state.selected === method.id
-          return (
-            <Pressable
-              key={method.id}
-              accessibilityRole="radio"
-              accessibilityLabel={method.label}
-              accessibilityState={{ checked, disabled }}
-              disabled={disabled}
-              onPress={() => state.select(method.id)}
-              className={`rounded-xl border p-3 ${
-                checked ? 'border-primary bg-primary-soft' : 'border-border'
-              } ${disabled ? 'opacity-50' : ''}`}
-            >
-              <Text className="text-xs font-bold text-fg">{method.label}</Text>
-              <Text className="text-[11px] text-muted">
-                {method.description}
-              </Text>
-              {unsupported ? (
-                <Text className="text-[11px] text-warning">
-                  Chỉ hỗ trợ trên web.
-                </Text>
-              ) : !method.available && method.reason ? (
-                <Text className="text-[11px] text-warning">
-                  Chưa dùng được: {method.reason}
-                </Text>
-              ) : null}
-            </Pressable>
+        {state.methods
+          .filter(
+            method =>
+              method.id !== 'dev_sign' ||
+              (typeof __DEV__ !== 'undefined' && __DEV__)
           )
-        })}
+          .map(method => {
+            const unsupported = MOBILE_UNSUPPORTED_METHODS.includes(method.id)
+            const disabled = !method.available || unsupported
+            const checked = state.selected === method.id
+            return (
+              <Pressable
+                key={method.id}
+                accessibilityRole="radio"
+                accessibilityLabel={method.label}
+                accessibilityState={{ checked, disabled }}
+                disabled={disabled}
+                onPress={() => state.select(method.id)}
+                className={`rounded-xl border p-3 ${
+                  checked ? 'border-primary bg-primary-soft' : 'border-border'
+                } ${disabled ? 'opacity-50' : ''}`}
+              >
+                <Text className="text-xs font-bold text-fg">
+                  {method.label}
+                </Text>
+                <Text className="text-[11px] text-muted">
+                  {method.description}
+                </Text>
+                {unsupported ? (
+                  <Text className="text-[11px] text-warning">
+                    Chỉ hỗ trợ trên web.
+                  </Text>
+                ) : !method.available && method.reason ? (
+                  <Text className="text-[11px] text-warning">
+                    Chưa dùng được: {method.reason}
+                  </Text>
+                ) : null}
+              </Pressable>
+            )
+          })}
       </View>
 
       {state.selected === 'smartca_v1' ? (
@@ -112,7 +120,9 @@ export function SigningMethodsSheet({
           {...(onSigned ? { onSigned } : {})}
         />
       ) : null}
-      {state.selected === 'dev_sign' ? (
+      {state.selected === 'dev_sign' &&
+      typeof __DEV__ !== 'undefined' &&
+      __DEV__ ? (
         <View className="gap-2 rounded-xl border border-dashed border-warning p-3">
           <Text className="text-xs text-muted">
             Chế độ test: bỏ qua SmartCA, chỉ ghi nhận bạn đã ký. Không phải chữ

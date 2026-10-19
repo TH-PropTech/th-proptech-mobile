@@ -154,8 +154,8 @@ const coord = (v: unknown): number | undefined =>
 const angle = (v: unknown): number | undefined =>
   isNum(v) ? round(v % (Math.PI * 2), 10000) : undefined
 const cleanName = (v: unknown): string | undefined =>
-  typeof v === 'string' && v.trim()
-    ? v.trim().slice(0, LAYOUT_LIMITS.nameMax)
+  typeof v === 'string' && v.replace(/[<>]/g, '').trim()
+    ? v.replace(/[<>]/g, '').trim().slice(0, LAYOUT_LIMITS.nameMax)
     : undefined
 const material = (v: unknown): LayoutFloorMaterial | undefined =>
   (LAYOUT_FLOOR_MATERIALS as readonly unknown[]).includes(v)

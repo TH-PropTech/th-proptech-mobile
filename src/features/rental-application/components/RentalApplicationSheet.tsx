@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Modal,
@@ -61,8 +61,14 @@ export function RentalApplicationSheet({
   const [submittedExecutionPolicy, setSubmittedExecutionPolicy] =
     useState<MobileRentalExecutionPolicyRef | null>(null)
 
+  const requestIdRef = useRef(0)
+
   const loadContext = useCallback(async (): Promise<void> => {
+    const requestId = ++requestIdRef.current
     const result = await getRentalApplicationContextMobile(apartmentId)
+    // A stale response (superseded by a newer request) must never overwrite
+    // context, selectedPackageId or policy defaults.
+    if (requestIdRef.current !== requestId) return
     setContext(result)
     const first = getSelectableRentalPackages(result.packages)[0]
     setSelectedPackageId(first?.packageId ?? '')

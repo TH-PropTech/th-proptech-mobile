@@ -40,3 +40,10 @@ describe('mobile apartment floorplan bundle', () => {
     expect(APARTMENT_FLOORPLAN_HTML).toContain('Căn hộ studio')
   })
 })
+
+describe('room label escaping', () => {
+  it('escapes the room name before writing innerHTML', () => {
+    expect(APARTMENT_FLOORPLAN_HTML).toContain('<b>${Xt(n.name)}</b>')
+    expect(APARTMENT_FLOORPLAN_HTML).not.toContain('<b>${n.name}</b>')
+  })
+})

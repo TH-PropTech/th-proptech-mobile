@@ -20,6 +20,7 @@ export const MOBILE_UNSUPPORTED_METHODS: readonly MobileSigningMethodId[] = [
 ]
 
 function isUsable(method: MobileSigningMethod): boolean {
+  if (method.id === 'dev_sign' && !__DEV__) return false
   return method.available && !MOBILE_UNSUPPORTED_METHODS.includes(method.id)
 }
 

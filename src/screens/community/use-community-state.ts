@@ -41,68 +41,6 @@ interface BackendPostResponse {
   createdAt?: string
 }
 
-const SEED_POSTS: CommunityPost[] = [
-  {
-    id: 'post-1',
-    authorName: 'Nguyễn Văn Hải',
-    authorRole: 'tenant',
-    authorAvatar:
-      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
-    title: 'Hỏi về phí quản lý Vinhomes Central Park?',
-    content:
-      'Mọi người cho mình hỏi phí dịch vụ/quản lý hiện tại ở Landmark 3 là bao nhiêu một m2? Ban quản lý có nhiệt tình sửa chữa thiết bị hỏng hóc không?',
-    projectName: 'Vinhomes Central Park',
-    topic: 'qa',
-    upvotes: 12,
-    hasUpvoted: false,
-    commentsCount: 4,
-    images: [],
-    status: 'approved',
-    createdAt: '2 giờ trước',
-    isOwn: false,
-  },
-  {
-    id: 'post-2',
-    authorName: 'Lê Minh Thuận',
-    authorRole: 'landlord',
-    authorAvatar:
-      'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&auto=format&fit=crop&q=80',
-    title: 'Review thực tế Masteri Thảo Điền sau 2 năm cho thuê',
-    content:
-      'Chất lượng xây dựng khá ổn, cách âm tốt. Phí quản lý hơi cao nhưng dịch vụ vệ sinh và bảo an rất chuyên nghiệp.',
-    projectName: 'Masteri Thảo Điền',
-    topic: 'review',
-    upvotes: 24,
-    hasUpvoted: false,
-    commentsCount: 6,
-    images: [
-      'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=300&auto=format&fit=crop&q=80',
-    ],
-    status: 'approved',
-    createdAt: '1 ngày trước',
-    isOwn: false,
-  },
-  {
-    id: 'post-3',
-    authorName: 'Trần Thị Thảo',
-    authorRole: 'tenant',
-    authorAvatar:
-      'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
-    title: 'Tìm bạn nữ ở ghép chung phòng Landmark Plus',
-    content:
-      'Mình đang thuê căn 2PN Landmark Plus, cần tìm 1 bạn nữ ở ghép. Ưu tiên sinh viên hoặc người đi làm sạch sẽ.',
-    projectName: 'Vinhomes Central Park',
-    topic: 'roommate',
-    upvotes: 8,
-    hasUpvoted: false,
-    commentsCount: 2,
-    images: [],
-    status: 'approved',
-    createdAt: '2 ngày trước',
-    isOwn: false,
-  },
-]
-
 function formatTimeAgo(dateStr: string): string {
   try {
     const date = new Date(dateStr)
@@ -124,7 +62,9 @@ function formatTimeAgo(dateStr: string): string {
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export function useCommunityState() {
   const { user, authenticated } = useApp()
-  const [posts, setPosts] = useState<CommunityPost[]>(SEED_POSTS)
+  const [posts, setPosts] = useState<CommunityPost[]>([])
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
   const [topicFilter, setTopicFilter] = useState<
     'all' | 'qa' | 'review' | 'roommate'
   >('all')
@@ -160,7 +100,6 @@ export function useCommunityState() {
   }, [])
 
   const userId = user?.id || ''
-  const userName = user?.fullName || 'Thành viên TH'
 
   const mapPost = useCallback(
     (p: BackendPostResponse): CommunityPost => {
@@ -191,6 +130,8 @@ export function useCommunityState() {
   )
 
   const loadPosts = useCallback(async () => {
+    setIsLoading(true)
+    setLoadError(null)
     try {
       const path =
         topicFilter === 'all'
@@ -216,32 +157,13 @@ export function useCommunityState() {
 
       setPosts(mapped)
     } catch (error) {
-      console.warn(
-        'Failed to fetch posts in mobile, falling back to mock state:',
-        error
-      )
-      const initialOwnPost: CommunityPost = {
-        id: 'post-pending-1',
-        authorName: userName + ' (Bạn)',
-        authorRole: 'tenant',
-        authorAvatar:
-          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-        title: 'Giá điện nước ở The Sun Avenue tính thế nào?',
-        content:
-          'Mình mới ký hợp đồng thuê ở The Sun Avenue Q2. Giá điện nước BQL tính theo giá nhà nước hay riêng ạ?',
-        projectName: 'The Sun Avenue',
-        topic: 'qa',
-        upvotes: 0,
-        hasUpvoted: false,
-        commentsCount: 0,
-        images: [],
-        status: 'pending',
-        createdAt: 'Vừa xong',
-        isOwn: true,
-      }
-      setPosts([initialOwnPost, ...SEED_POSTS])
+      console.warn('Failed to fetch posts in mobile:', error)
+      setPosts([])
+      setLoadError('Không thể tải bài viết. Vui lòng thử lại.')
+    } finally {
+      setIsLoading(false)
     }
-  }, [topicFilter, authenticated, userId, userName, mapPost])
+  }, [topicFilter, authenticated, userId, mapPost])
 
   useEffect(() => {
     loadPosts()
@@ -277,29 +199,11 @@ export function useCommunityState() {
   )
 
   const handlePickImage = useCallback((): void => {
-    if (images.length >= 5) {
-      Alert.alert('Giới hạn', 'Bạn chỉ có thể tải lên tối đa 5 hình ảnh.')
-      return
-    }
-    const isExceeding = Math.random() < 0.3
-    if (isExceeding) {
-      Alert.alert(
-        'Không thể tải ảnh',
-        'Dung lượng ảnh vượt quá 5MB. Vui lòng chọn ảnh khác.'
-      )
-      return
-    }
-    const mockImages = [
-      'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=350&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?w=350&auto=format&fit=crop&q=80',
-      'https://images.unsplash.com/photo-1484154218962-a197022b5858?w=350&auto=format&fit=crop&q=80',
-    ]
-    const idx = Math.floor(Math.random() * mockImages.length)
-    const picked = mockImages[idx]
-    if (picked) {
-      setImages(prev => [...prev, picked])
-    }
-  }, [images])
+    Alert.alert(
+      'Chưa hỗ trợ',
+      'Đính kèm ảnh cho bài viết cộng đồng chưa khả dụng vì hệ thống chưa có API tải ảnh cho bài viết.'
+    )
+  }, [])
 
   const handleRemoveImage = useCallback((index: number): void => {
     setImages(prev => prev.filter((_, i) => i !== index))
@@ -331,41 +235,19 @@ export function useCommunityState() {
         'Bài viết đang chờ kiểm duyệt từ đội ngũ hệ thống.'
       )
     } catch (error) {
-      console.warn(
-        'Failed to submit post in mobile API, fallback to local state:',
-        error
-      )
-      const newPost: CommunityPost = {
-        id: `post-${Date.now()}`,
-        authorName: userName + ' (Bạn)',
-        authorRole: 'tenant',
-        authorAvatar:
-          'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&auto=format&fit=crop&q=80',
-        title,
-        content,
-        projectName,
-        topic,
-        upvotes: 0,
-        hasUpvoted: false,
-        commentsCount: 0,
-        images,
-        status: 'pending',
-        createdAt: 'Vừa xong',
-        isOwn: true,
-      }
-
-      setPosts(prev => [newPost, ...prev])
+      console.warn('Failed to submit post in mobile API:', error)
       Alert.alert(
-        'Gửi bài thành công',
-        'Bài viết đang chờ kiểm duyệt từ đội ngũ hệ thống (Fallback).'
+        'Gửi bài thất bại',
+        'Không thể gửi bài viết. Vui lòng thử lại.'
       )
+      return
     }
 
     setShowCreateModal(false)
     setTitle('')
     setContent('')
     setImages([])
-  }, [title, content, topic, projectName, images, userName, mapPost])
+  }, [title, content, topic, projectName, images, mapPost])
 
   const handleUpvote = useCallback(
     async (id: string): Promise<void> => {
@@ -377,15 +259,8 @@ export function useCommunityState() {
         const mapped = mapPost(updated)
         setPosts(prev => prev.map(p => (p.id === id ? mapped : p)))
       } catch (error) {
-        console.warn('API Upvote in mobile failed, fallback to local:', error)
-        setPosts(prev =>
-          prev.map(p => {
-            if (p.id !== id) return p
-            return p.hasUpvoted
-              ? { ...p, upvotes: p.upvotes - 1, hasUpvoted: false }
-              : { ...p, upvotes: p.upvotes + 1, hasUpvoted: true }
-          })
-        )
+        console.warn('API Upvote in mobile failed:', error)
+        Alert.alert('Lỗi', 'Không thể bình chọn lúc này. Vui lòng thử lại.')
       }
     },
     [mapPost]
@@ -406,8 +281,8 @@ export function useCommunityState() {
       await apiClient.delete(`/community/posts/${postId}`)
       setPosts(prev => prev.filter(p => p.id !== postId))
     } catch (error) {
-      console.warn('API Delete post in mobile failed, fallback:', error)
-      setPosts(prev => prev.filter(p => p.id !== postId))
+      console.warn('API Delete post in mobile failed:', error)
+      Alert.alert('Lỗi', 'Không thể xóa bài viết. Vui lòng thử lại.')
     }
   }, [])
 
@@ -451,5 +326,8 @@ export function useCommunityState() {
     handleDeletePost,
     handleCommentRemoved,
     user,
+    loadError,
+    isLoading,
+    reloadPosts: loadPosts,
   }
 }

@@ -9,7 +9,9 @@ import {
 } from '@/data/rental'
 import {
   apiClient,
+  getAuthToken,
   initApiClient,
+  onSessionExpired,
   setAuthToken,
   setRefreshToken,
 } from '@/shared/api/api-client'
@@ -97,6 +99,15 @@ export function AppProvider({
       }
     }
     loadPersistedSession()
+  }, [])
+
+  useEffect(() => {
+    const unsubscribe = onSessionExpired(() => {
+      setUser(profile)
+      setAuthenticated(false)
+      SecureStore.deleteItemAsync('userProfile').catch(() => {})
+    })
+    return unsubscribe
   }, [])
 
   const syncBookings = useCallback(async () => {
@@ -189,8 +200,12 @@ export function AppProvider({
         if (draft.tenantPhone) body.tenantPhone = draft.tenantPhone
 
         const res = await apiClient.post<ApiBookingItem>('/bookings', body)
+        const bookingId = res._id || res.id
+        if (!bookingId) {
+          throw new Error('Server did not return a booking id')
+        }
         const newBooking: Booking = {
-          id: res._id || res.id || `BK-${Date.now()}`,
+          id: bookingId,
           propertyId: res.apartmentId || draft.propertyId,
           propertyTitle: res.apartmentTitle || draft.propertyTitle,
           visitAt: res.visitAt
@@ -204,18 +219,7 @@ export function AppProvider({
         return newBooking
       } catch (err) {
         console.error('Failed to create booking:', err)
-        // Fallback offline mock booking if API request fails
-        const mockBooking: Booking = {
-          id: `BK-${Date.now()}`,
-          propertyId: draft.propertyId,
-          propertyTitle: draft.propertyTitle,
-          visitAt: draft.visitAt,
-          method: draft.method,
-          status: 'pending',
-          consultant: 'Đang phân công',
-        }
-        setBookings(current => [mockBooking, ...current])
-        return mockBooking
+        throw err
       }
     }
 
@@ -231,6 +235,10 @@ export function AppProvider({
       showToast,
       hideToast,
       signIn: (profileData?: UserProfile): void => {
+        if (!getAuthToken()) {
+          console.warn('signIn called without an access token; ignoring.')
+          return
+        }
         if (profileData) {
           setUser(profileData)
           SecureStore.setItemAsync(
@@ -243,11 +251,9 @@ export function AppProvider({
       signOut: (): void => {
         setUser(profile)
         setAuthenticated(false)
-        setAuthToken(null)
-        setRefreshToken(null)
+        setAuthToken(null).catch(() => {})
+        setRefreshToken(null).catch(() => {})
         SecureStore.deleteItemAsync('userProfile').catch(() => {})
-        SecureStore.deleteItemAsync('accessToken').catch(() => {})
-        SecureStore.deleteItemAsync('refreshToken').catch(() => {})
       },
       toggleFavorite,
       createBooking,

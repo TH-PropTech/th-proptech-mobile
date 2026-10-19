@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isApartmentLayoutEmpty,
   normalizeApartmentLayout,
+  normalizeRoom,
 } from './apartment-layout'
 
 interface Case {
@@ -30,5 +31,20 @@ describe('normalizeApartmentLayout (shared fixtures with the 3D viewer)', () => 
 
   it('treats a layout with only defaults as empty', () => {
     expect(isApartmentLayoutEmpty(normalizeApartmentLayout(null))).toBe(true)
+  })
+})
+
+describe('normalizeRoom name sanitisation', () => {
+  it('strips angle brackets so <img onerror> cannot form a tag', () => {
+    const room = normalizeRoom({
+      id: 'r1',
+      name: '<img src=x onerror=alert(1)>Bếp',
+      x0: 0,
+      x1: 3,
+      z0: 0,
+      z1: 3,
+    })
+    expect(room?.name).toBe('img src=x onerror=alert(1)Bếp')
+    expect(room?.name).not.toMatch(/[<>]/)
   })
 })
