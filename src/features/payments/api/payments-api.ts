@@ -2,7 +2,6 @@ import { apiClient } from '@/shared/api/api-client'
 
 export type PaymentProviderName =
   | 'mock-bank'
-  | 'vnpay'
   | 'momo'
   | 'zalopay'
   | 'mocbank'
@@ -43,13 +42,21 @@ export interface MomoMethodOption {
   maxAmount: number
 }
 
+export type ZalopayPaymentMethod = 'all' | 'card'
+
+/** ZaloPay channel: gateway page or card entry (no amount limits). */
+export interface ZalopayMethodOption {
+  method: ZalopayPaymentMethod
+  label: string
+}
+
 /** Gateways the backend allow-list exposes (no credentials). */
 export interface MobilePaymentProviderOption {
   provider: PaymentProviderName
   label: string
   simulation: boolean
-  /** MoMo only. */
-  methods?: MomoMethodOption[]
+  /** MoMo (with limits) or ZaloPay (channel only). */
+  methods?: MomoMethodOption[] | ZalopayMethodOption[]
 }
 
 /** Tenant's gateway choice; the server enforces the allow-list. */
@@ -57,14 +64,24 @@ export interface MobilePaymentChoice {
   provider?: PaymentProviderName
   /** Only sent when `provider` is MoMo. */
   momoMethod?: MomoPaymentMethod
+  /** Only sent when `provider` is ZaloPay. */
+  zalopayMethod?: ZalopayPaymentMethod
 }
 
 function mobileChoiceBody(choice: MobilePaymentChoice): {
   provider?: PaymentProviderName
   momoMethod?: MomoPaymentMethod
+  zalopayMethod?: ZalopayPaymentMethod
   clientChannel: 'mobile'
 } {
   if (!choice.provider) return { clientChannel: 'mobile' }
+  if (choice.provider === 'zalopay' && choice.zalopayMethod) {
+    return {
+      provider: choice.provider,
+      zalopayMethod: choice.zalopayMethod,
+      clientChannel: 'mobile',
+    }
+  }
   return choice.provider === 'momo' && choice.momoMethod
     ? {
         provider: choice.provider,

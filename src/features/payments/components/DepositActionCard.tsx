@@ -8,7 +8,10 @@ import {
   type MobileDepositAgreement,
   type MobilePaymentInit,
   type MobilePaymentProviderOption,
+  type MomoMethodOption,
   type MomoPaymentMethod,
+  type ZalopayMethodOption,
+  type ZalopayPaymentMethod,
   type PaymentProviderName,
   initMobileDeposit,
 } from '../api/payments-api'
@@ -45,9 +48,19 @@ export function DepositActionCard({
   const [providersAttempt, setProvidersAttempt] = useState(0)
   const [provider, setProvider] = useState<PaymentProviderName | null>(null)
   const [momoMethod, setMomoMethod] = useState<MomoPaymentMethod>('wallet')
+  const [zalopayMethod, setZalopayMethod] =
+    useState<ZalopayPaymentMethod>('all')
   const momoMethods =
     provider === 'momo'
-      ? (providers.find(option => option.provider === 'momo')?.methods ?? [])
+      ? ((providers.find(option => option.provider === 'momo')?.methods as
+          | MomoMethodOption[]
+          | undefined) ?? [])
+      : []
+  const zalopayMethods =
+    provider === 'zalopay'
+      ? ((providers.find(option => option.provider === 'zalopay')?.methods as
+          | ZalopayMethodOption[]
+          | undefined) ?? [])
       : []
   const chosenMomoMethod = momoMethods.find(
     option => option.method === momoMethod
@@ -128,7 +141,11 @@ export function DepositActionCard({
     try {
       const next = await initMobileDeposit(
         agreement._id,
-        provider === 'momo' ? { provider, momoMethod } : { provider }
+        provider === 'momo'
+          ? { provider, momoMethod }
+          : provider === 'zalopay' && zalopayMethod !== 'all'
+            ? { provider, zalopayMethod }
+            : { provider }
       )
       setRequest(next)
       if (shouldOpenGateway(next)) openLink(next.deepLink)
@@ -270,6 +287,36 @@ export function DepositActionCard({
                   {available
                     ? `Hạn mức ${momoLimitRange(option)}`
                     : `Vượt hạn mức (${momoLimitRange(option)})`}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+      ) : null}
+      {(agreement.status === 'accepted' ||
+        agreement.status === 'payment-pending') &&
+      zalopayMethods.length > 0 ? (
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Cách thanh toán ZaloPay"
+          className="gap-2"
+        >
+          {zalopayMethods.map(option => {
+            const selected = option.method === zalopayMethod
+            return (
+              <Pressable
+                key={option.method}
+                accessibilityRole="radio"
+                accessibilityState={{ selected, disabled: busy }}
+                accessibilityLabel={option.label}
+                disabled={busy}
+                onPress={() => setZalopayMethod(option.method)}
+                className={`rounded-xl border px-3 py-2 ${selected ? 'border-primary bg-primary-soft' : 'border-border bg-surface'}`}
+              >
+                <Text
+                  className={`text-xs font-bold ${selected ? 'text-primary' : 'text-fg'}`}
+                >
+                  {option.label}
                 </Text>
               </Pressable>
             )
