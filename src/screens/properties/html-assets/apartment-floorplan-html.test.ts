@@ -43,7 +43,10 @@ describe('mobile apartment floorplan bundle', () => {
 
 describe('room label escaping', () => {
   it('escapes the room name before writing innerHTML', () => {
-    expect(APARTMENT_FLOORPLAN_HTML).toContain('<b>${Xt(n.name)}</b>')
-    expect(APARTMENT_FLOORPLAN_HTML).not.toContain('<b>${n.name}</b>')
+    // tên hàm escape bị minify đổi theo mỗi lần build nên so khớp theo dạng, không theo tên
+    expect(APARTMENT_FLOORPLAN_HTML).toMatch(
+      /<b>\$\{[\w$]+\([\w$]+\.name\)\}<\/b>/
+    )
+    expect(APARTMENT_FLOORPLAN_HTML).not.toMatch(/<b>\$\{[\w$]+\.name\}<\/b>/)
   })
 })

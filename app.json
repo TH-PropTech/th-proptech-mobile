@@ -3,7 +3,7 @@
     "name": "TH PropTech",
     "slug": "th-proptech-mobile",
     "version": "0.1.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "scheme": "thproptech",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
@@ -13,7 +13,11 @@
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
-    "plugins": ["expo-router", "expo-font"],
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      ["expo-screen-orientation", { "initialOrientation": "PORTRAIT_UP" }]
+    ],
     "experiments": {
       "typedRoutes": true
     },

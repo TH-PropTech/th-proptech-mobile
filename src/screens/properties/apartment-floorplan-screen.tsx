@@ -5,8 +5,11 @@ import {
   Pressable,
   Text,
   View,
+  useWindowDimensions,
 } from 'react-native'
 import { router } from 'expo-router'
+import * as ScreenOrientation from 'expo-screen-orientation'
+import { StatusBar } from 'expo-status-bar'
 import { Ionicons } from '@expo/vector-icons'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -32,6 +35,8 @@ export function ApartmentFloorplanScreen({
   id,
 }: ApartmentFloorplanScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
+  const { width, height } = useWindowDimensions()
+  const landscape = width > height
   const webViewRef = useRef<WebView>(null)
   const appStateRef = useRef(AppState.currentState)
   const [property, setProperty] = useState<PropertyDetail>()
@@ -76,6 +81,28 @@ export function ApartmentFloorplanScreen({
       active = false
     }
   }, [id])
+
+  // Màn 3D cho phép xoay ngang theo cảm biến; rời màn thì trả app về dọc.
+  useEffect(() => {
+    void ScreenOrientation.unlockAsync().catch(() => undefined)
+    return () => {
+      void ScreenOrientation.lockAsync(
+        ScreenOrientation.OrientationLock.PORTRAIT_UP
+      ).catch(() => undefined)
+    }
+  }, [])
+
+  // Nút xoay: ép sang hướng còn lại rồi trả quyền xoay cho cảm biến (không giữ khóa mãi).
+  const toggleOrientation = useCallback((): void => {
+    void ScreenOrientation.lockAsync(
+      landscape
+        ? ScreenOrientation.OrientationLock.PORTRAIT_UP
+        : ScreenOrientation.OrientationLock.LANDSCAPE
+    )
+      .then(() => new Promise(resolve => setTimeout(resolve, 800)))
+      .then(() => ScreenOrientation.unlockAsync())
+      .catch(() => undefined)
+  }, [landscape])
 
   const postToViewer = useCallback((message: unknown): void => {
     webViewRef.current?.postMessage(JSON.stringify(message))
@@ -166,9 +193,14 @@ export function ApartmentFloorplanScreen({
 
   return (
     <Screen scroll={false} padded={false}>
+      <StatusBar hidden={landscape} />
       <View
-        style={{ paddingTop: Math.max(insets.top + 8, 20) }}
-        className="absolute left-5 right-5 z-20 flex-row items-center gap-3"
+        style={{
+          paddingTop: landscape ? 8 : Math.max(insets.top + 8, 20),
+          left: Math.max(insets.left, 20),
+          right: Math.max(insets.right, 20),
+        }}
+        className="absolute z-20 flex-row items-center gap-3"
       >
         <Pressable
           accessibilityRole="button"
@@ -183,8 +215,28 @@ export function ApartmentFloorplanScreen({
             Sơ đồ 3D minh hoạ
           </Text>
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={
+            landscape ? 'Xoay về chiều dọc' : 'Xoay sang chiều ngang'
+          }
+          onPress={toggleOrientation}
+          className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+        >
+          <Ionicons
+            name="phone-landscape-outline"
+            size={20}
+            color={themeColors.onPrimary}
+          />
+        </Pressable>
       </View>
-      <View className="flex-1 bg-black">
+      <View
+        style={{
+          paddingLeft: landscape ? insets.left : 0,
+          paddingRight: landscape ? insets.right : 0,
+        }}
+        className="flex-1 bg-black"
+      >
         <WebView
           ref={webViewRef}
           source={{ html: APARTMENT_FLOORPLAN_HTML }}
