@@ -15,15 +15,23 @@ import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
-import { useApp } from '@/hooks/use-app'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { apiClient } from '@/shared/api/api-client'
+import { apiClient, ApiClientError } from '@/shared/api/api-client'
+import { ChatText } from './chat-text'
+import { getChatDeviceId } from './chat-device-id'
+import {
+  chatErrorFromCode,
+  chatErrorFromStatus,
+  type ChatErrorInfo,
+} from './chat-errors'
 
 interface ChatMessage {
   id: string
   sender: 'user' | 'assistant'
   text: string
+  /** Set on an error bubble: the message to send again, when retrying can help. */
+  retryText?: string
   propertyCard?: {
     id: string
     title: string
@@ -50,7 +58,20 @@ interface ChatMessage {
     title: string
     heading?: string
     url?: string
+    issuer?: string
+    /** ISO time the cited text was last taken from the source. */
+    fetchedAt?: string
   }[]
+}
+
+/** dd/mm/yyyy of a citation's source time, or undefined when missing/invalid. */
+function formatCitationDate(iso?: string): string | undefined {
+  if (!iso) return undefined
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return undefined
+  const dd = String(date.getDate()).padStart(2, '0')
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  return `${dd}/${mm}/${date.getFullYear()}`
 }
 
 const quickPrompts = [
@@ -75,34 +96,38 @@ interface HistoryChat {
 }
 
 export function AssistantScreen(): React.ReactElement {
-  const { user, authenticated } = useApp()
   const insets = useSafeAreaInsets()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
   const [showClearConfirm, setShowClearConfirm] = useState(false)
-  const [deviceId] = useState(
-    () => 'mobile-device-' + Math.random().toString(36).substring(2, 15)
-  )
+  // The guest session id lives on the phone; a signed-in user is identified by the JWT the api client sends.
+  const [deviceId, setDeviceId] = useState<string | null>(null)
 
   const flatListRef = useRef<FlatList>(null)
 
-  const sessionQuery = (): string => {
-    const params = new URLSearchParams()
-    if (authenticated && user.id) params.append('userId', user.id)
-    params.append('deviceId', deviceId)
-    return params.toString()
-  }
-
-  // Load chat history over HTTP once on mount
   useEffect(() => {
+    let active = true
+    void getChatDeviceId().then(id => {
+      if (active) setDeviceId(id)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  // Load chat history over HTTP once the device id is known
+  useEffect(() => {
+    if (!deviceId) return
     const greeting: ChatMessage = {
       id: 'greeting-' + Date.now(),
       sender: 'assistant',
       text: GREETING,
     }
     apiClient
-      .get<HistoryChat>(`/ai-chats/history?${sessionQuery()}`)
+      .get<HistoryChat>(
+        `/ai-chats/history?${new URLSearchParams({ deviceId }).toString()}`
+      )
       .then(chat => {
         const restored: ChatMessage[] = (chat.messages ?? [])
           .filter(m => m.role === 'user' || m.role === 'assistant')
@@ -117,11 +142,27 @@ export function AssistantScreen(): React.ReactElement {
         )
       })
       .catch(() => setMessages(prev => (prev.length > 0 ? prev : [greeting])))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [deviceId])
+
+  const showChatError = (error: ChatErrorInfo, sentText: string): void => {
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `err-${Date.now()}`,
+        sender: 'assistant',
+        text: error.message,
+        ...(error.retryable ? { retryText: sentText } : {}),
+      },
+    ])
+  }
+
+  const handleRetry = (messageId: string, retryText: string): void => {
+    setMessages(prev => prev.filter(m => m.id !== messageId))
+    void handleSend(retryText)
+  }
 
   const handleSend = async (textToSend: string): Promise<void> => {
-    if (!textToSend.trim() || isTyping) return
+    if (!textToSend.trim() || isTyping || !deviceId) return
 
     setMessages(prev => [
       ...prev,
@@ -134,11 +175,13 @@ export function AssistantScreen(): React.ReactElement {
       const data = await apiClient.post<{
         text: string
         metadata?: ChatMetadata
-      }>('/ai-chats/messages', {
-        text: textToSend,
-        deviceId,
-        ...(authenticated && user.id ? { userId: user.id } : {}),
-      })
+        errorCode?: string
+      }>('/ai-chats/messages', { text: textToSend, deviceId })
+      const failure = chatErrorFromCode(data.errorCode)
+      if (failure) {
+        showChatError(failure, textToSend)
+        return
+      }
       setMessages(prev => [
         ...prev,
         {
@@ -148,15 +191,13 @@ export function AssistantScreen(): React.ReactElement {
           ...data.metadata,
         },
       ])
-    } catch {
-      setMessages(prev => [
-        ...prev,
-        {
-          id: `err-${Date.now()}`,
-          sender: 'assistant',
-          text: 'Không thể kết nối đến Trợ lý AI. Vui lòng kiểm tra lại kết nối mạng.',
-        },
-      ])
+    } catch (err) {
+      showChatError(
+        chatErrorFromStatus(
+          err instanceof ApiClientError ? err.status : undefined
+        ),
+        textToSend
+      )
     } finally {
       setIsTyping(false)
     }
@@ -167,10 +208,8 @@ export function AssistantScreen(): React.ReactElement {
   }
 
   const executeClearHistory = async () => {
-    const userId = authenticated ? user.id : undefined
     try {
       const queryParams = new URLSearchParams()
-      if (userId) queryParams.append('userId', userId)
       if (deviceId) queryParams.append('deviceId', deviceId)
 
       await apiClient.delete(`/ai-chats/history?${queryParams.toString()}`)
@@ -179,6 +218,14 @@ export function AssistantScreen(): React.ReactElement {
       ])
     } catch (err) {
       console.error('Failed to clear chat history on mobile:', err)
+      showChatError(
+        {
+          kind: 'upstream',
+          message: 'Chưa xóa được lịch sử trò chuyện. Bạn thử lại sau nhé.',
+          retryable: false,
+        },
+        ''
+      )
     }
   }
 
@@ -249,13 +296,29 @@ export function AssistantScreen(): React.ReactElement {
                         : 'bg-surface border border-border rounded-tl-none'
                     }`}
                   >
-                    <Text
-                      className={`font-body text-sm leading-5 ${
-                        isUser ? 'text-white' : 'text-fg'
-                      }`}
-                    >
-                      {item.text}
-                    </Text>
+                    {isUser ? (
+                      <Text className="font-body text-sm leading-5 text-white">
+                        {item.text}
+                      </Text>
+                    ) : (
+                      <ChatText
+                        text={item.text}
+                        className="font-body text-sm leading-5 text-fg"
+                      />
+                    )}
+                    {item.retryText ? (
+                      <Pressable
+                        onPress={() =>
+                          handleRetry(item.id, item.retryText ?? '')
+                        }
+                        disabled={isTyping}
+                        className="mt-2 self-start rounded-full border border-primary px-3 py-1 active:opacity-80"
+                      >
+                        <Text className="font-body text-xs font-medium text-primary">
+                          Thử lại
+                        </Text>
+                      </Pressable>
+                    ) : null}
                   </View>
 
                   {/* Render Legal Citation Chips in Chat */}
@@ -263,7 +326,14 @@ export function AssistantScreen(): React.ReactElement {
                     <View className="flex-row flex-wrap gap-1.5">
                       {item.legalCitations.map(
                         (citation: LegalCitation, idx: number) => {
-                          const label = `Nguồn: ${citation.title}${citation.heading ? ` · ${citation.heading}` : ''}`
+                          const updated = formatCitationDate(citation.fetchedAt)
+                          const detail = [
+                            citation.issuer,
+                            updated ? `cập nhật ${updated}` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')
+                          const label = `Nguồn: ${citation.title}${citation.heading ? ` · ${citation.heading}` : ''}${detail ? ` (${detail})` : ''}`
                           const isHttpUrl =
                             !!citation.url && /^https?:\/\//i.test(citation.url)
                           return isHttpUrl ? (
