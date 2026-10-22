@@ -6,16 +6,19 @@
     "orientation": "default",
     "scheme": "thproptech",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "icon": "./public/logo.png",
-    "splash": {
-      "image": "./public/logo.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#FFFFFF"
-    },
     "plugins": [
       "expo-router",
       "expo-font",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./public/logo.png",
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFFFF"
+        }
+      ],
       ["expo-screen-orientation", { "initialOrientation": "PORTRAIT_UP" }]
     ],
     "experiments": {
@@ -30,8 +33,7 @@
       "adaptiveIcon": {
         "foregroundImage": "./public/logo.png",
         "backgroundColor": "#FFFFFF"
-      },
-      "edgeToEdgeEnabled": true
+      }
     }
   }
 }

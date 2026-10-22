@@ -10,7 +10,7 @@ const {
   withMainApplication,
   withProjectBuildGradle,
   withXcodeProject,
-} = require('@expo/config-plugins')
+} = require('expo/config-plugins')
 const {
   ANDROID_MODULE_SOURCE,
   ANDROID_PACKAGE_SOURCE,
