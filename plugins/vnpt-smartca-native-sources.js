@@ -28,7 +28,7 @@ class VNPTSmartCAModule(
 
   @ReactMethod
   fun open(input: ReadableMap, promise: Promise) {
-    val activity = currentActivity
+    val activity = context.currentActivity
     val clientId = input.getString("clientId")
     val transactionId = input.getString("transactionId")
     val environment = input.getString("environment")
@@ -59,7 +59,7 @@ class VNPTSmartCAModule(
   }
 
   override fun onActivityResult(
-    activity: Activity?,
+    activity: Activity,
     requestCode: Int,
     resultCode: Int,
     data: Intent?,
@@ -78,7 +78,7 @@ class VNPTSmartCAModule(
       .emit("VNPTSmartCAResult", payload)
   }
 
-  override fun onNewIntent(intent: Intent?) = Unit
+  override fun onNewIntent(intent: Intent) = Unit
 }
 `
 
