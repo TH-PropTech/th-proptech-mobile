@@ -71,6 +71,15 @@ override fun getPackages(): List<ReactPackage> =
     )
     expect(ANDROID_MODULE_SOURCE).toContain('requestVNPTSmartCACallback')
     expect(ANDROID_MODULE_SOURCE).toContain('onActivityResult')
+    // Non-null Activity/Intent overrides and context-based activity lookup
+    // are what the current React Native ActivityEventListener requires.
+    expect(ANDROID_MODULE_SOURCE).toContain(
+      'val activity = context.currentActivity'
+    )
+    expect(ANDROID_MODULE_SOURCE).toContain('activity: Activity,')
+    expect(ANDROID_MODULE_SOURCE).toContain(
+      'override fun onNewIntent(intent: Intent)'
+    )
     expect(ANDROID_MODULE_SOURCE).toContain('VNPTSmartCAResult')
     expect(IOS_APP_DELEGATE_BRIDGE_SOURCE).toContain('receiveBackLink')
     expect(IOS_MODULE_SOURCE).toContain(
