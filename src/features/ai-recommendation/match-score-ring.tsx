@@ -58,7 +58,7 @@ export function MatchScoreRing({
       </Svg>
       <View className="absolute items-center justify-center">
         <Text
-          style={{ color: scoreColor, fontFamily: 'SpaceGrotesk-Bold' }}
+          style={{ color: scoreColor, fontFamily: 'BeVietnamPro_700Bold' }}
           className="text-sm font-bold text-center"
         >
           {Math.round(score)}%
@@ -67,3 +67,4 @@ export function MatchScoreRing({
     </View>
   )
 }
+

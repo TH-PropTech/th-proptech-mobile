@@ -95,7 +95,7 @@ export function RecommendationModal({
               </View>
               <View>
                 <Text
-                  style={{ fontFamily: 'SpaceGrotesk-Bold' }}
+                  style={{ fontFamily: 'BeVietnamPro_700Bold' }}
                   className="text-base font-bold text-[#9F3F2A]"
                 >
                   Trợ lý Gợi ý Căn hộ AI
@@ -557,3 +557,4 @@ export function RecommendationModal({
     </Modal>
   )
 }
+
