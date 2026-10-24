@@ -44,7 +44,7 @@ export function AIRecommendationSection({
             <Ionicons name="lock-closed" size={20} color="#C65A3A" />
           </View>
           <Text
-            style={{ fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{ fontFamily: 'BeVietnamPro_700Bold' }}
             className="text-base font-bold text-fg text-center leading-6"
           >
             Đăng nhập để nhận gợi ý từ Trợ lý ảo TH Proptech
@@ -99,7 +99,7 @@ export function AIRecommendationSection({
             <Ionicons name="sparkles" size={20} color="#C65A3A" />
           </View>
           <Text
-            style={{ fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{ fontFamily: 'BeVietnamPro_700Bold' }}
             className="text-base font-bold text-[#9F3F2A] text-center leading-6"
           >
             Tìm căn hộ phù hợp với nhu cầu và túi tiền của bạn
@@ -141,7 +141,7 @@ export function AIRecommendationSection({
             <Ionicons name="business-outline" size={20} color="#8A7968" />
           </View>
           <Text
-            style={{ fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{ fontFamily: 'BeVietnamPro_700Bold' }}
             className="text-base font-bold text-fg text-center leading-6"
           >
             Chưa tìm thấy căn hộ phù hợp hoàn toàn
@@ -177,7 +177,7 @@ export function AIRecommendationSection({
             </Text>
           </View>
           <Text
-            style={{ fontFamily: 'SpaceGrotesk-Bold' }}
+            style={{ fontFamily: 'BeVietnamPro_700Bold' }}
             className="text-base font-bold text-fg"
           >
             Căn hộ AI gợi ý phù hợp nhất

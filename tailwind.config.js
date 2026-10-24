@@ -42,7 +42,7 @@ module.exports = {
         },
       },
       fontFamily: {
-        display: ['SpaceGrotesk_700Bold'],
+        display: ['BeVietnamPro_700Bold'],
         body: ['BeVietnamPro_400Regular'],
         medium: ['BeVietnamPro_500Medium'],
         semibold: ['BeVietnamPro_600SemiBold'],
