@@ -67,4 +67,3 @@ export function MatchScoreRing({
     </View>
   )
 }
-
