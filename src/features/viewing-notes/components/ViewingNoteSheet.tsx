@@ -21,6 +21,7 @@ import {
   buildViewingNotePayload,
   type ViewingNoteDraft,
 } from './viewing-note-form'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 const RATING_FIELDS: { key: ViewingNoteRating; label: string }[] = [
   { key: 'noise', label: 'Yên tĩnh' },
@@ -109,7 +110,7 @@ export function ViewingNoteSheet({
       transparent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end bg-black/50">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/50">
         <View className="max-h-[85%] rounded-t-3xl bg-surface p-5">
           <View className="flex-row items-center justify-between border-b border-border pb-4">
             <View>
@@ -270,7 +271,7 @@ export function ViewingNoteSheet({
             </View>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

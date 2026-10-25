@@ -36,7 +36,7 @@ export function ProfileScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* App Header */}
-      <View className="px-5 pt-14 pb-2 flex-row justify-between items-center bg-surface border-b border-border">
+      <View className="px-5 pt-3 pb-2 flex-row justify-between items-center bg-surface border-b border-border">
         <Text className="font-display text-lg font-bold text-fg">Cá nhân</Text>
 
         {showRoleToggle ? (

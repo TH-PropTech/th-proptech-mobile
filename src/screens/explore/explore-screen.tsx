@@ -1,11 +1,20 @@
 import React, { useState, useMemo } from 'react'
-import { FlatList, Pressable, Text, View, Alert } from 'react-native'
+import {
+  FlatList,
+  Pressable,
+  RefreshControl,
+  Text,
+  View,
+  Alert,
+} from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { PropertyCard } from '@/features/properties/property-card'
 import { ProjectCard } from '@/features/properties/project-card'
 import { EmptyState } from '@/shared/ui/empty-state'
+import { themeColors } from '@/shared/config/theme'
+import { ListingCardSkeletonList } from '@/features/properties/listing-card-skeleton'
 import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
@@ -37,6 +46,17 @@ export function ExploreScreen(): React.ReactElement {
       }
     })
   }
+
+  const listRefreshControl = (
+    <RefreshControl
+      refreshing={state.refreshing}
+      onRefresh={state.refresh}
+      tintColor={themeColors.primary}
+      colors={[themeColors.primary]}
+      title="Đang tải lại…"
+      titleColor={themeColors.muted}
+    />
+  )
 
   return (
     <Screen scroll={false} padded={false}>
@@ -232,6 +252,7 @@ export function ExploreScreen(): React.ReactElement {
             }}
             className="flex-1 bg-transparent"
             showsVerticalScrollIndicator={false}
+            refreshControl={listRefreshControl}
             renderItem={({ item }) => (
               <PropertyCard
                 property={item}
@@ -242,14 +263,18 @@ export function ExploreScreen(): React.ReactElement {
               />
             )}
             ListEmptyComponent={
-              <View className="py-10">
-                <EmptyState
-                  title="Không tìm thấy căn hộ"
-                  message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm căn hộ phù hợp khác."
-                  actionLabel="Xóa bộ lọc"
-                  onAction={state.resetFilters}
-                />
-              </View>
+              state.loadingProperties ? (
+                <ListingCardSkeletonList />
+              ) : (
+                <View className="py-10">
+                  <EmptyState
+                    title="Không tìm thấy căn hộ"
+                    message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm căn hộ phù hợp khác."
+                    actionLabel="Xóa bộ lọc"
+                    onAction={state.resetFilters}
+                  />
+                </View>
+              )
             }
           />
 
@@ -298,6 +323,7 @@ export function ExploreScreen(): React.ReactElement {
           }}
           className="flex-1 bg-transparent"
           showsVerticalScrollIndicator={false}
+          refreshControl={listRefreshControl}
           renderItem={({ item }) => (
             <ProjectCard
               project={item}
@@ -305,14 +331,18 @@ export function ExploreScreen(): React.ReactElement {
             />
           )}
           ListEmptyComponent={
-            <View className="py-10">
-              <EmptyState
-                title="Không tìm thấy dự án"
-                message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm dự án phù hợp khác."
-                actionLabel="Xóa bộ lọc"
-                onAction={state.resetFilters}
-              />
-            </View>
+            state.loadingProjects ? (
+              <ListingCardSkeletonList variant="project" />
+            ) : (
+              <View className="py-10">
+                <EmptyState
+                  title="Không tìm thấy dự án"
+                  message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm dự án phù hợp khác."
+                  actionLabel="Xóa bộ lọc"
+                  onAction={state.resetFilters}
+                />
+              </View>
+            )
           }
         />
       )}

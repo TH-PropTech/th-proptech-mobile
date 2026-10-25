@@ -78,7 +78,7 @@ export function getMobileDepositEscrowPresentation(
 
 export function getMobileContractGatePresentation(
   status: MobileContractStatus,
-  policy: MobileContractView['executionPolicy']
+  policy: MobileContractView['contract']['executionPolicy']
 ): MobileContractGatePresentation {
   if (status === 'active' || policy.activationReady) {
     return {

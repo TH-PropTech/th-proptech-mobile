@@ -1,4 +1,5 @@
-import { NativeEventEmitter, NativeModules } from 'react-native'
+import { Linking, NativeEventEmitter, NativeModules } from 'react-native'
+import { createSmartCaDeepLinkModule } from './smartca-deep-link'
 import {
   createSmartCaNativeAdapter,
   type SmartCaNativeAdapter,
@@ -25,8 +26,9 @@ export function createDefaultSmartCaNativeAdapter(
 ): SmartCaNativeAdapter {
   const nativeModule = resolveNativeModule()
   if (!nativeModule) {
+    // Expo Go has no VNPTSmartCA module: open the app by deep link instead.
     return createSmartCaNativeAdapter({
-      nativeModule,
+      nativeModule: createSmartCaDeepLinkModule(url => Linking.openURL(url)),
       ...(getActiveTransactionId ? { getActiveTransactionId } : {}),
     })
   }

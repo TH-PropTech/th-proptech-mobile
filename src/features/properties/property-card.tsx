@@ -37,7 +37,7 @@ export function PropertyCard({
       accessibilityRole="button"
       accessibilityLabel={`${property.title}, ${formatMonthlyRent(property.priceMonthly)}`}
       onPress={onPress}
-      className="h-[340px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
+      className="min-h-[340px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
     >
       <View className="relative">
         <Image

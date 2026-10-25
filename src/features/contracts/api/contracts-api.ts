@@ -156,11 +156,21 @@ export interface MobileContractDocument {
   amendmentHistory?: MobileContractAmendmentSummary[]
 }
 
+export interface MobileContractExecutionPolicy {
+  policyId: string
+  version: number
+  strategy: 'DEPOSIT_FIRST' | 'SIGN_FIRST'
+  depositConfirmed: boolean
+  activationReady: boolean
+  nextAction: string | null
+}
+
 export interface MobileContractView {
   contract: {
     id: string
     code: string
     status: MobileContractStatus
+    executionPolicy: MobileContractExecutionPolicy
   }
   document: MobileContractDocument
   parties: {
@@ -174,14 +184,6 @@ export interface MobileContractView {
       reasonCode: string | null
       message: string | null
     }
-  }
-  executionPolicy: {
-    policyId: string
-    version: number
-    strategy: 'DEPOSIT_FIRST' | 'SIGN_FIRST'
-    depositConfirmed: boolean
-    activationReady: boolean
-    nextAction: string | null
   }
   access?: {
     canReadWorkspace: boolean

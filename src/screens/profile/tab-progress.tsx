@@ -156,62 +156,64 @@ export function TabProgress({
             />
             <Text className="text-[10px] text-muted leading-4 flex-1">
               Vui lòng hoàn thành xác minh danh tính KYC ở thẻ phía trên để tiếp
-              tục bước nộp cọc hoặc ký hợp đồng.
+              tục bước ký hợp đồng và nộp cọc.
             </Text>
           </View>
         ) : (
-          !depositPaid && (
-            <View className="bg-warning-soft border border-warning/20 rounded-xl p-3 flex-row justify-between items-center">
+          !contractSigned && (
+            <View className="bg-accent-soft border border-accent/20 rounded-xl p-3 flex-row justify-between items-center">
               <View className="flex-1 pr-3">
-                <Text className="font-semibold text-xs text-warning">
-                  Đặt cọc giữ chỗ căn hộ
+                <Text className="font-semibold text-xs text-fg">
+                  Ký kết hợp đồng thông minh
                 </Text>
                 <Text className="text-[10px] text-muted mt-0.5">
                   {role === 'tenant'
-                    ? 'Vui lòng thanh toán cọc ký quỹ để tiếp tục bước ký kết hợp đồng.'
-                    : 'Khách thuê đang nộp tiền cọc ký quỹ lên Smart Contract.'}
+                    ? 'Vui lòng kiểm tra điều khoản và ký hợp đồng số trước khi nộp cọc.'
+                    : 'Vui lòng ký số duyệt hợp đồng cho thuê. Khách nộp cọc sau khi hai bên đã ký.'}
                 </Text>
               </View>
-              {role === 'tenant' ? (
-                <Pressable
-                  onPress={handlePayDeposit}
-                  className="bg-warning px-3 py-2 rounded-lg"
-                >
-                  <Text className="font-bold text-[10px] text-white">
-                    Nộp cọc 18M
-                  </Text>
-                </Pressable>
-              ) : (
-                <Text className="font-bold text-[10px] text-muted">
-                  Chờ khách...
+              <Pressable
+                onPress={handleOpenContractModal}
+                className="bg-primary px-3 py-2 rounded-lg"
+              >
+                <Text className="font-bold text-[10px] text-white">
+                  Đọc & Ký
                 </Text>
-              )}
+              </Pressable>
             </View>
           )
         )}
 
-        {depositPaid && !contractSigned && (
-          <View className="bg-accent-soft border border-accent/20 rounded-xl p-3 flex-row justify-between items-center">
+        {contractSigned && !depositPaid && (
+          <View className="bg-warning-soft border border-warning/20 rounded-xl p-3 flex-row justify-between items-center">
             <View className="flex-1 pr-3">
-              <Text className="font-semibold text-xs text-fg">
-                Ký kết hợp đồng thông minh
+              <Text className="font-semibold text-xs text-warning">
+                Đặt cọc giữ chỗ căn hộ
               </Text>
               <Text className="text-[10px] text-muted mt-0.5">
                 {role === 'tenant'
-                  ? 'Vui lòng kiểm tra điều khoản và ký hợp đồng số bằng chữ ký mật mã.'
-                  : 'Khách đã nộp cọc. Vui lòng ký số duyệt hợp đồng cho thuê.'}
+                  ? 'Hợp đồng đã ký xong. Vui lòng thanh toán cọc ký quỹ để kích hoạt hợp đồng.'
+                  : 'Hợp đồng đã ký. Đang chờ khách thuê nộp tiền cọc ký quỹ.'}
               </Text>
             </View>
-            <Pressable
-              onPress={handleOpenContractModal}
-              className="bg-primary px-3 py-2 rounded-lg"
-            >
-              <Text className="font-bold text-[10px] text-white">Đọc & Ký</Text>
-            </Pressable>
+            {role === 'tenant' ? (
+              <Pressable
+                onPress={handlePayDeposit}
+                className="bg-warning px-3 py-2 rounded-lg"
+              >
+                <Text className="font-bold text-[10px] text-white">
+                  Nộp cọc 18M
+                </Text>
+              </Pressable>
+            ) : (
+              <Text className="font-bold text-[10px] text-muted">
+                Chờ khách...
+              </Text>
+            )}
           </View>
         )}
 
-        {contractSigned && !firstMonthPaid && (
+        {contractSigned && depositPaid && !firstMonthPaid && (
           <View className="bg-success-soft border border-success/20 rounded-xl p-3 flex-row justify-between items-center">
             <View className="flex-1 pr-3">
               <Text className="font-semibold text-xs text-success">
@@ -219,7 +221,7 @@ export function TabProgress({
               </Text>
               <Text className="text-[10px] text-muted mt-0.5">
                 {role === 'tenant'
-                  ? 'Hợp đồng đã ký xong. Vui lòng đóng tiền thuê tháng đầu để bàn giao phòng.'
+                  ? 'Đã ký và nộp cọc. Vui lòng đóng tiền thuê tháng đầu để bàn giao phòng.'
                   : 'Đang đợi khách thuê chuyển tiền nhà tháng đầu để bàn giao khóa phòng.'}
               </Text>
             </View>
@@ -345,44 +347,13 @@ export function TabProgress({
           <View className="relative pl-6">
             <View
               className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
-                depositPaid ? 'bg-success' : 'bg-primary'
-              }`}
-            >
-              {depositPaid ? (
-                <Ionicons name="checkmark" size={12} color="#FFFDF9" />
-              ) : (
-                <Text className="font-bold text-[10px] text-white">2</Text>
-              )}
-            </View>
-            <Text className="font-semibold text-xs text-fg">
-              Thanh toán cọc ký quỹ
-            </Text>
-            <Text className="text-[10px] text-muted mt-0.5">
-              {depositPaid
-                ? 'Đã chuyển tiền cọc ký quỹ vào ngân hàng Techcombank'
-                : 'Đang chờ chuyển khoản cọc bảo chứng'}
-            </Text>
-          </View>
-
-          {/* Step 3 */}
-          <View className="relative pl-6">
-            <View
-              className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
-                contractSigned
-                  ? 'bg-success'
-                  : depositPaid
-                    ? 'bg-primary'
-                    : 'bg-surface-muted border border-border'
+                contractSigned ? 'bg-success' : 'bg-primary'
               }`}
             >
               {contractSigned ? (
                 <Ionicons name="checkmark" size={12} color="#FFFDF9" />
               ) : (
-                <Text
-                  className={`font-bold text-[10px] ${depositPaid ? 'text-white' : 'text-muted'}`}
-                >
-                  3
-                </Text>
+                <Text className="font-bold text-[10px] text-white">2</Text>
               )}
             </View>
             <Text className="font-semibold text-xs text-fg">
@@ -390,8 +361,39 @@ export function TabProgress({
             </Text>
             <Text className="text-[10px] text-muted mt-0.5">
               {contractSigned
-                ? 'Hợp đồng đã ký bằng chứng chỉ Fabric CA'
-                : 'Chờ xác thực ký số điện tử X.509'}
+                ? 'Hợp đồng đã được ký số'
+                : 'Chờ xác thực ký số điện tử trên VNPT SmartCA'}
+            </Text>
+          </View>
+
+          {/* Step 3 */}
+          <View className="relative pl-6">
+            <View
+              className={`absolute -left-[30px] top-0 h-6 w-6 rounded-full items-center justify-center ${
+                depositPaid
+                  ? 'bg-success'
+                  : contractSigned
+                    ? 'bg-primary'
+                    : 'bg-surface-muted border border-border'
+              }`}
+            >
+              {depositPaid ? (
+                <Ionicons name="checkmark" size={12} color="#FFFDF9" />
+              ) : (
+                <Text
+                  className={`font-bold text-[10px] ${contractSigned ? 'text-white' : 'text-muted'}`}
+                >
+                  3
+                </Text>
+              )}
+            </View>
+            <Text className="font-semibold text-xs text-fg">
+              Thanh toán cọc ký quỹ
+            </Text>
+            <Text className="text-[10px] text-muted mt-0.5">
+              {depositPaid
+                ? 'Đã chuyển tiền cọc ký quỹ'
+                : 'Nộp cọc sau khi hai bên đã ký hợp đồng'}
             </Text>
           </View>
 

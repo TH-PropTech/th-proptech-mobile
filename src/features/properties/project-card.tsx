@@ -17,7 +17,7 @@ export function ProjectCard({
       accessibilityRole="button"
       accessibilityLabel={`${project.title}, ${project.priceRange}`}
       onPress={onPress}
-      className="h-[290px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
+      className="min-h-[290px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
     >
       <Image
         source={{ uri: project.image }}

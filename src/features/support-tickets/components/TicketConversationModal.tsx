@@ -18,6 +18,7 @@ import {
   type MobileTicketMessage,
 } from '../api/support-ticket-api'
 import { themeColors } from '@/shared/config/theme'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface TicketConversationModalProps {
   ticketId: string | null
@@ -91,7 +92,7 @@ export function TicketConversationModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View className="flex-1 bg-bg p-5 pt-14">
+      <KeyboardSafeView className="flex-1 bg-bg p-5 pt-14">
         <View className="flex-row items-center justify-between border-b border-border pb-4">
           <Text className="text-base font-bold text-fg">Trao đổi hỗ trợ</Text>
           <Pressable accessibilityRole="button" onPress={onClose}>
@@ -141,7 +142,7 @@ export function TicketConversationModal({
             <Ionicons name="send" size={18} color="white" />
           </Pressable>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

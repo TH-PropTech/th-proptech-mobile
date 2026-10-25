@@ -12,6 +12,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { createSafetyReportMobile } from '../api/safety-report-api'
 import { useApp } from '@/hooks/use-app'
 import { themeColors } from '@/shared/config/theme'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 export type SafetyReportCategory =
   | 'fake_listing'
@@ -85,7 +86,7 @@ export const ReportFormModal: React.FC<ReportFormModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent>
-      <View className="flex-1 bg-black/50 justify-end">
+      <KeyboardSafeView className="flex-1 bg-black/50 justify-end">
         <View className="bg-surface rounded-t-3xl p-5 max-h-[85%]">
           <View className="flex-row items-center justify-between pb-4 border-b border-border">
             <Text className="font-bold text-base text-fg">
@@ -163,7 +164,7 @@ export const ReportFormModal: React.FC<ReportFormModalProps> = ({
             </Pressable>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

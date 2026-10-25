@@ -2,20 +2,17 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
-import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { TextField } from '@/shared/ui/text-field'
 import {
   getMobileWallet,
-  getMobileWalletBanks,
   getMobileWalletTransactions,
   linkMobileWallet,
   type MobileWallet,
-  type MobileWalletBank,
   type MobileWalletStatementItem,
 } from '../api/wallet-api'
 import { describeWalletError, formatVnd } from '../wallet-errors'
 
-const ACCOUNT_NUMBER_PATTERN = /^\d{6,19}$/
+const MOCBANK_ACCOUNT_PATTERN = /^\d{12}$/
 
 const TYPE_LABEL: Record<MobileWalletStatementItem['type'], string> = {
   payout: 'Nhận tiền thuê',
@@ -23,39 +20,26 @@ const TYPE_LABEL: Record<MobileWalletStatementItem['type'], string> = {
 }
 
 function LinkForm({
-  banks,
   onLinked,
 }: {
-  banks: MobileWalletBank[]
   onLinked: (wallet: MobileWallet) => void
 }): React.ReactElement {
-  const [bankCode, setBankCode] = useState('')
   const [accountNumber, setAccountNumber] = useState('')
-  const [accountHolder, setAccountHolder] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   const digits = accountNumber.replace(/\s+/g, '')
   const numberError =
-    digits.length > 0 && !ACCOUNT_NUMBER_PATTERN.test(digits)
-      ? 'Số tài khoản gồm 6–19 chữ số.'
+    digits.length > 0 && !MOCBANK_ACCOUNT_PATTERN.test(digits)
+      ? 'Số tài khoản Ví Mộc gồm đúng 12 chữ số.'
       : undefined
-  const canSubmit =
-    bankCode !== '' &&
-    ACCOUNT_NUMBER_PATTERN.test(digits) &&
-    accountHolder.trim().length >= 2
+  const canSubmit = MOCBANK_ACCOUNT_PATTERN.test(digits)
 
   const submit = async (): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      onLinked(
-        await linkMobileWallet({
-          bankCode,
-          accountNumber: digits,
-          accountHolder: accountHolder.trim(),
-        })
-      )
+      onLinked(await linkMobileWallet({ accountNumber: digits }))
     } catch (linkError: unknown) {
       setError(describeWalletError(linkError))
     } finally {
@@ -65,32 +49,17 @@ function LinkForm({
 
   return (
     <View className="gap-3">
-      <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
-        Ngân hàng
+      <Text className="text-xs text-muted">
+        Nhập số tài khoản Ví Mộc của bạn. Hệ thống tự tra tên chủ ví và đối
+        chiếu với hồ sơ.
       </Text>
-      <View className="flex-row flex-wrap gap-2">
-        {banks.map(bank => (
-          <ChoiceChip
-            key={bank.code}
-            label={bank.name}
-            selected={bankCode === bank.code}
-            onPress={() => setBankCode(bank.code)}
-          />
-        ))}
-      </View>
       <TextField
-        label="Số tài khoản"
+        label="Số tài khoản Ví Mộc"
         keyboardType="number-pad"
+        placeholder="812345678901"
         value={accountNumber}
         onChangeText={setAccountNumber}
         error={numberError}
-      />
-      <TextField
-        label="Tên chủ tài khoản"
-        hint="Trùng với họ tên trên hồ sơ"
-        autoCapitalize="characters"
-        value={accountHolder}
-        onChangeText={setAccountHolder}
       />
       {error ? (
         <Text accessibilityRole="alert" className="text-xs text-danger">
@@ -102,7 +71,7 @@ function LinkForm({
         loading={busy}
         onPress={() => void submit()}
       >
-        Liên kết ngân hàng
+        Liên kết ví
       </Button>
     </View>
   )
@@ -110,7 +79,6 @@ function LinkForm({
 
 export function LandlordWalletCard(): React.ReactElement {
   const [wallet, setWallet] = useState<MobileWallet | null>(null)
-  const [banks, setBanks] = useState<MobileWalletBank[]>([])
   const [items, setItems] = useState<MobileWalletStatementItem[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
@@ -120,13 +88,11 @@ export function LandlordWalletCard(): React.ReactElement {
     setLoading(true)
     setFailed(false)
     try {
-      const [nextWallet, nextBanks, statement] = await Promise.all([
+      const [nextWallet, statement] = await Promise.all([
         getMobileWallet(),
-        getMobileWalletBanks(),
         getMobileWalletTransactions(),
       ])
       setWallet(nextWallet)
-      setBanks(nextBanks)
       setItems(statement.items)
     } catch {
       setFailed(true)
@@ -167,7 +133,7 @@ export function LandlordWalletCard(): React.ReactElement {
       ) : null}
 
       {wallet && (!linked || editing) ? (
-        <LinkForm banks={banks} onLinked={handleLinked} />
+        <LinkForm onLinked={handleLinked} />
       ) : null}
 
       {wallet && linked && !editing ? (

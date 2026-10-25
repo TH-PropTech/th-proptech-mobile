@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Screen } from '@/shared/ui/screen'
 import { PropertyCard } from '@/features/properties/property-card'
 import { EmptyState } from '@/shared/ui/empty-state'
@@ -11,6 +12,7 @@ import type { PropertyDetail } from '@/domain/types'
 import { CompareModal } from './components/compare-modal'
 
 export function FavoritesScreen(): React.ReactElement {
+  const insets = useSafeAreaInsets()
   const { favorites, showToast } = useApp()
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
   const [loading, setLoading] = useState(true)
@@ -51,7 +53,7 @@ export function FavoritesScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Header bar */}
-      <View className="flex-row items-center px-5 pt-14 pb-4 border-b border-border bg-surface justify-between">
+      <View className="flex-row items-center px-5 pt-3 pb-4 border-b border-border bg-surface justify-between">
         <View className="flex-row items-center">
           <Pressable
             onPress={() => router.back()}
@@ -104,7 +106,10 @@ export function FavoritesScreen(): React.ReactElement {
 
           {/* Sticky Compare Bottom Bar */}
           {compareIds.length >= 2 && (
-            <View className="absolute bottom-5 left-5 right-5 bg-surface border border-border-strong rounded-2xl p-4 shadow-xl flex-row justify-between items-center z-50">
+            <View
+              style={{ bottom: Math.max(insets.bottom, 20) }}
+              className="absolute left-5 right-5 bg-surface border border-border-strong rounded-2xl p-4 shadow-xl flex-row justify-between items-center z-50"
+            >
               <View className="flex-1">
                 <Text className="text-fg font-display font-extrabold text-xs">
                   Đang chọn so sánh ({compareIds.length}/4)

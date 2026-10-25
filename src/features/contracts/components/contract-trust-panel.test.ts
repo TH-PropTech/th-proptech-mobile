@@ -8,7 +8,19 @@ import {
 } from './contract-trust-state'
 
 const baseView: MobileContractView = {
-  contract: { id: 'contract-1', code: 'HD-1', status: 'awaiting-signature' },
+  contract: {
+    id: 'contract-1',
+    code: 'HD-1',
+    status: 'awaiting-signature',
+    executionPolicy: {
+      policyId: 'deposit-first',
+      version: 1,
+      strategy: 'DEPOSIT_FIRST',
+      depositConfirmed: true,
+      activationReady: false,
+      nextAction: 'Cần đủ hai chữ ký SmartCA.',
+    },
+  },
   document: {
     mode: 'locked',
     revision: 4,
@@ -42,14 +54,6 @@ const baseView: MobileContractView = {
   actions: {
     canDownloadArtifact: true,
     signingEligibility: { eligible: true, reasonCode: null, message: null },
-  },
-  executionPolicy: {
-    policyId: 'deposit-first',
-    version: 1,
-    strategy: 'DEPOSIT_FIRST',
-    depositConfirmed: true,
-    activationReady: false,
-    nextAction: 'Cần đủ hai chữ ký SmartCA.',
   },
   access: {
     canReadWorkspace: true,
@@ -103,7 +107,7 @@ describe('mobile contract trust panel state helpers', () => {
   it('explains both execution orders and separates pending deposit from active', () => {
     expect(
       getMobileContractGatePresentation('awaiting-signature', {
-        ...baseView.executionPolicy,
+        ...baseView.contract.executionPolicy,
         strategy: 'DEPOSIT_FIRST',
         depositConfirmed: false,
         nextAction: null,
@@ -111,7 +115,7 @@ describe('mobile contract trust panel state helpers', () => {
     ).toContain('Xác nhận khoản cọc trước')
     expect(
       getMobileContractGatePresentation('fully-signed-pending-deposit', {
-        ...baseView.executionPolicy,
+        ...baseView.contract.executionPolicy,
         strategy: 'SIGN_FIRST',
         depositConfirmed: false,
         nextAction: null,
@@ -119,7 +123,7 @@ describe('mobile contract trust panel state helpers', () => {
     ).toContain('đang chờ xác nhận cọc')
     expect(
       getMobileContractGatePresentation('active', {
-        ...baseView.executionPolicy,
+        ...baseView.contract.executionPolicy,
         activationReady: true,
       }).label
     ).toContain('đang có hiệu lực')

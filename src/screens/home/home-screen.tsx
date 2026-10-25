@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { ProjectCard } from '@/features/properties/project-card'
+import { ListingCardSkeleton } from '@/features/properties/listing-card-skeleton'
 import { StatsStrip } from '@/features/home/stats-strip'
 import { PlatformFeatures } from '@/features/home/platform-features'
 import { RentalSteps } from '@/features/home/rental-steps'
@@ -30,6 +31,7 @@ import {
 export function HomeScreen(): React.ReactElement {
   const { user, authenticated } = useApp()
   const [featuredProjects, setFeaturedProjects] = useState<ProjectDetail[]>([])
+  const [loadingProjects, setLoadingProjects] = useState(true)
   const [isRecOpen, setIsRecOpen] = useState(false)
 
   const recommendation = useRecommendation()
@@ -56,9 +58,12 @@ export function HomeScreen(): React.ReactElement {
   }
 
   useEffect(() => {
-    void mobileRepository.listProjects().then(data => {
-      setFeaturedProjects(data)
-    })
+    void mobileRepository
+      .listProjects()
+      .then(data => {
+        setFeaturedProjects(data)
+      })
+      .finally(() => setLoadingProjects(false))
   }, [])
 
   useEffect(() => {
@@ -199,7 +204,7 @@ export function HomeScreen(): React.ReactElement {
           <View className="flex-row flex-wrap justify-between gap-y-3">
             <Pressable
               onPress={() => router.push('/(tabs)/explore')}
-              className="w-[48%] bg-[#C65A3A] rounded-3xl p-4 h-[110px] justify-between shadow-sm active:opacity-90"
+              className="w-[48%] bg-[#C65A3A] rounded-3xl p-4 min-h-[110px] justify-between shadow-sm active:opacity-90"
             >
               <View className="h-9 w-9 bg-white/20 items-center justify-center rounded-xl self-start">
                 <Ionicons name="search" size={18} color="#FFFDF9" />
@@ -222,7 +227,7 @@ export function HomeScreen(): React.ReactElement {
 
             <Pressable
               onPress={() => router.push('/(tabs)/assistant')}
-              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 min-h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-[#FCEBD4] items-center justify-center rounded-xl self-start">
                 <Ionicons name="sparkles" size={18} color="#C65A3A" />
@@ -242,7 +247,7 @@ export function HomeScreen(): React.ReactElement {
 
             <Pressable
               onPress={() => router.push('/(tabs)/journey')}
-              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 min-h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-primary-soft items-center justify-center rounded-xl self-start">
                 <Ionicons name="time" size={18} color="#C65A3A" />
@@ -262,7 +267,7 @@ export function HomeScreen(): React.ReactElement {
 
             <Pressable
               onPress={() => router.push('/(tabs)/journey')}
-              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 h-[110px] justify-between active:bg-surface-muted shadow-sm"
+              className="w-[48%] bg-[#FFFDF9] border border-border rounded-3xl p-4 min-h-[110px] justify-between active:bg-surface-muted shadow-sm"
             >
               <View className="h-9 w-9 bg-primary-soft items-center justify-center rounded-xl self-start">
                 <Ionicons name="link" size={18} color="#C65A3A" />
@@ -357,6 +362,17 @@ export function HomeScreen(): React.ReactElement {
                 />
               </View>
             )}
+            ListEmptyComponent={
+              loadingProjects ? (
+                <View className="flex-row gap-4">
+                  {[0, 1].map(index => (
+                    <View key={index} className="w-72">
+                      <ListingCardSkeleton variant="project" />
+                    </View>
+                  ))}
+                </View>
+              ) : null
+            }
           />
         </View>
 

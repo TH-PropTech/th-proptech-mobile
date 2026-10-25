@@ -7,7 +7,7 @@ import {
   ScrollView,
   TextInput,
   ActivityIndicator,
-  Dimensions,
+  useWindowDimensions,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, type Href } from 'expo-router'
@@ -17,6 +17,7 @@ import {
 } from './use-recommendation'
 import { MatchScoreRing } from './match-score-ring'
 import { ContributionBars } from './contribution-bars'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface RecommendationModalProps {
   visible: boolean
@@ -36,13 +37,12 @@ const DISTRICTS = [
   'Thủ Đức',
 ]
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window')
-
 export function RecommendationModal({
   visible,
   onClose,
   recommendation,
 }: RecommendationModalProps): React.ReactElement {
+  const { height: screenHeight } = useWindowDimensions()
   const localRec = useRecommendation()
   const rec = recommendation || localRec
   const {
@@ -82,9 +82,9 @@ export function RecommendationModal({
       transparent={true}
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end bg-black/60">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/60">
         <View
-          style={{ height: SCREEN_HEIGHT * 0.85 }}
+          style={{ height: screenHeight * 0.85 }}
           className="bg-[#FFFDF9] rounded-t-3xl overflow-hidden px-5 pt-6 pb-8 border-t border-[#E3D8D0]"
         >
           {/* Header */}
@@ -553,7 +553,7 @@ export function RecommendationModal({
             )}
           </View>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

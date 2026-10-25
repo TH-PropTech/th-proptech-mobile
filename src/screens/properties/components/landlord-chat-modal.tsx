@@ -9,6 +9,7 @@ import {
   Image,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface LandlordChatModalProps {
   visible: boolean
@@ -46,7 +47,7 @@ export function LandlordChatModal({
 
   return (
     <Modal visible={visible} animationType="slide" transparent={true}>
-      <View className="flex-1 bg-black/60 justify-end">
+      <KeyboardSafeView className="flex-1 bg-black/60 justify-end">
         <View className="bg-surface rounded-t-3xl h-[60%] flex-col">
           {/* Header */}
           <View className="bg-primary px-5 py-4 flex-row justify-between items-center rounded-t-3xl">
@@ -123,7 +124,7 @@ export function LandlordChatModal({
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

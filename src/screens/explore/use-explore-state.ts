@@ -16,6 +16,10 @@ import type {
 export interface UseExploreStateResult {
   allProperties: PropertyDetail[]
   allProjects: ProjectDetail[]
+  loadingProperties: boolean
+  loadingProjects: boolean
+  refreshing: boolean
+  refresh: () => void
   filtered: PropertyDetail[]
   filteredProjects: ProjectDetail[]
   activeTab: 'single' | 'project'
@@ -67,6 +71,10 @@ export interface UseExploreStateResult {
 export function useExploreState(): UseExploreStateResult {
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
   const [allProjects, setAllProjects] = useState<ProjectDetail[]>([])
+  const [loadingProperties, setLoadingProperties] = useState(true)
+  const [loadingProjects, setLoadingProjects] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const [filtered, setFiltered] = useState<PropertyDetail[]>([])
   const [filteredProjects, setFilteredProjects] = useState<ProjectDetail[]>([])
@@ -146,12 +154,32 @@ export function useExploreState(): UseExploreStateResult {
       amenities: selectedAmenities,
     }
 
-    void mobileRepository.listProperties(filters).then(data => {
-      setAllProperties(data)
+    // Bộ lọc đổi giữa chừng thì bỏ kết quả cũ, không để nó ghi đè kết quả mới.
+    let stale = false
+    setLoadingProperties(true)
+    setLoadingProjects(true)
+    const propertiesLoad = mobileRepository
+      .listProperties(filters)
+      .then(data => {
+        if (!stale) setAllProperties(data)
+      })
+      .finally(() => {
+        if (!stale) setLoadingProperties(false)
+      })
+    const projectsLoad = mobileRepository
+      .listProjects(filters)
+      .then(data => {
+        if (!stale) setAllProjects(data)
+      })
+      .finally(() => {
+        if (!stale) setLoadingProjects(false)
+      })
+    void Promise.allSettled([propertiesLoad, projectsLoad]).then(() => {
+      if (!stale) setRefreshing(false)
     })
-    void mobileRepository.listProjects(filters).then(data => {
-      setAllProjects(data)
-    })
+    return (): void => {
+      stale = true
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     debouncedQuery,
@@ -160,7 +188,14 @@ export function useExploreState(): UseExploreStateResult {
     selectedBeds,
     onlyAvailable,
     amenitiesKey,
+    reloadKey,
   ])
+
+  /** Vuốt xuống: tải lại theo bộ lọc hiện tại, giữ danh sách cũ trong lúc chờ. */
+  const refresh = useCallback((): void => {
+    setRefreshing(true)
+    setReloadKey(key => key + 1)
+  }, [])
 
   // ── Drill-down State for Projects ──
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
@@ -279,6 +314,10 @@ export function useExploreState(): UseExploreStateResult {
   return {
     allProperties,
     allProjects,
+    loadingProperties,
+    loadingProjects,
+    refreshing,
+    refresh,
     filtered,
     filteredProjects,
     activeTab,

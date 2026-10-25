@@ -250,8 +250,8 @@ export function useProfileState(): UseProfileStateResult {
   const progressPercent = useMemo((): number => {
     if (leaseTerminated || handoverSigned) return 100
     if (firstMonthPaid) return 80
-    if (contractSigned) return 60
-    if (depositPaid) return 40
+    if (contractSigned && depositPaid) return 60
+    if (contractSigned) return 40
     return 20
   }, [
     leaseTerminated,

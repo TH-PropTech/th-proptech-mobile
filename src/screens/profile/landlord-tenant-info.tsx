@@ -2,6 +2,7 @@ import * as React from 'react'
 import { View, Text } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Badge } from '@/shared/ui/badge'
+import { InfoRow } from '@/shared/ui/info-row'
 
 interface LandlordTenantInfoProps {
   propertyId: string
@@ -87,35 +88,27 @@ export function LandlordTenantInfo({
         <Badge variant="success">Đang thuê</Badge>
       </View>
 
-      <View className="gap-2 text-xs">
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Khách thuê</Text>
-          <Text className="font-bold text-fg">Nguyễn Văn A</Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Số điện thoại</Text>
-          <Text className="font-bold text-fg font-mono">0901 234 567</Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Thời hạn hợp đồng</Text>
-          <Text className="font-bold text-fg">
-            10/06/2026 - 10/06/2027 (12 tháng)
-          </Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Độ uy tín (Credit)</Text>
-          <Text className="font-bold text-success font-mono">
-            780 / 850 (Vàng)
-          </Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium font-bold text-fg">
-            Lịch sử thanh toán
-          </Text>
-          <Text className="font-bold text-success font-mono font-bold">
-            Đúng hạn 100%
-          </Text>
-        </View>
+      <View className="gap-2">
+        <InfoRow label="Khách thuê" value="Nguyễn Văn A" />
+        <InfoRow
+          label="Số điện thoại"
+          value="0901 234 567"
+          valueClassName="font-mono"
+        />
+        <InfoRow
+          label="Thời hạn hợp đồng"
+          value="10/06/2026 - 10/06/2027 (12 tháng)"
+        />
+        <InfoRow
+          label="Độ uy tín (Credit)"
+          value="780 / 850 (Vàng)"
+          valueClassName="text-success font-mono"
+        />
+        <InfoRow
+          label="Lịch sử thanh toán"
+          value="Đúng hạn 100%"
+          valueClassName="text-success font-mono"
+        />
       </View>
     </View>
   )

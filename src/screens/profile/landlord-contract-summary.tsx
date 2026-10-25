@@ -2,6 +2,7 @@ import * as React from 'react'
 import { View, Text } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Badge } from '@/shared/ui/badge'
+import { InfoRow } from '@/shared/ui/info-row'
 
 export function LandlordContractSummary(): React.ReactElement {
   return (
@@ -21,27 +22,28 @@ export function LandlordContractSummary(): React.ReactElement {
         </Badge>
       </View>
 
-      <View className="gap-2 text-xs">
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Mã hợp đồng</Text>
-          <Text className="font-mono text-fg font-bold">CTR-2026-0048</Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Địa chỉ mạng</Text>
-          <Text className="font-mono text-primary font-bold">0x71C...3a9f</Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Tiền thuê hàng tháng</Text>
-          <Text className="font-mono font-bold text-fg">18.000.000đ</Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Tiền đặt cọc cựu khóa</Text>
-          <Text className="font-mono font-bold text-fg">18.000.000đ</Text>
-        </View>
-        <View className="flex-row justify-between items-center">
-          <Text className="text-muted font-medium">Chu kỳ đóng tiền</Text>
-          <Text className="font-bold text-fg">Ngày 05 hàng tháng</Text>
-        </View>
+      <View className="gap-2">
+        <InfoRow
+          label="Mã hợp đồng"
+          value="CTR-2026-0048"
+          valueClassName="font-mono"
+        />
+        <InfoRow
+          label="Địa chỉ mạng"
+          value="0x71C...3a9f"
+          valueClassName="font-mono text-primary"
+        />
+        <InfoRow
+          label="Tiền thuê hàng tháng"
+          value="18.000.000đ"
+          valueClassName="font-mono"
+        />
+        <InfoRow
+          label="Tiền đặt cọc cựu khóa"
+          value="18.000.000đ"
+          valueClassName="font-mono"
+        />
+        <InfoRow label="Chu kỳ đóng tiền" value="Ngày 05 hàng tháng" />
       </View>
     </View>
   )

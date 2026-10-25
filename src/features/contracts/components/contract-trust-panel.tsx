@@ -147,7 +147,7 @@ export function MobileContractTrustPanel({
   const canSign = canMobileSignerStartSigning(view, signerRole)
   const contractGate = getMobileContractGatePresentation(
     view.contract.status,
-    view.executionPolicy
+    view.contract.executionPolicy
   )
 
   return (
@@ -208,11 +208,11 @@ export function MobileContractTrustPanel({
         <Text className="text-xs text-muted">{contractGate.guidance}</Text>
         <Text className="text-[10px] text-muted">
           Policy:{' '}
-          {view.executionPolicy.strategy === 'DEPOSIT_FIRST'
+          {view.contract.executionPolicy.strategy === 'DEPOSIT_FIRST'
             ? 'Cọc trước, ký sau'
             : 'Ký trước, cọc sau'}{' '}
-          · phiên bản {view.executionPolicy.version} · Cọc:{' '}
-          {view.executionPolicy.depositConfirmed
+          · phiên bản {view.contract.executionPolicy.version} · Cọc:{' '}
+          {view.contract.executionPolicy.depositConfirmed
             ? 'đã xác nhận'
             : 'chưa xác nhận'}
         </Text>

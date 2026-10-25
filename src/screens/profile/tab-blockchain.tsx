@@ -76,10 +76,6 @@ export function TabBlockchain({
                   field: 'Xác minh',
                   value: 'OCR CCCD + eKYC khuôn mặt',
                 },
-                {
-                  field: 'Chứng chỉ',
-                  value: 'org1.tenant.nguyen_van_a (X.509)',
-                },
               ],
             },
             LANDLORD_KYC_VERIFIED: {
@@ -92,10 +88,6 @@ export function TabBlockchain({
                 {
                   field: 'Xác minh',
                   value: 'OCR CCCD + eKYC khuôn mặt',
-                },
-                {
-                  field: 'Chứng chỉ',
-                  value: 'org1.landlord.le_hoang_minh (X.509)',
                 },
               ],
             },

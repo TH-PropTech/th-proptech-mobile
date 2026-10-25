@@ -15,6 +15,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { mobileRepository } from '@/data/repository'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail, AmenityKey } from '@/domain/types'
@@ -95,10 +96,12 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
   useEffect(() => {
     if (id) {
-      void mobileRepository.getProperty(id).then(data => {
-        setProperty(data)
-        setLoading(false)
-      })
+      void mobileRepository
+        .getProperty(id)
+        .then(data => {
+          setProperty(data)
+        })
+        .finally(() => setLoading(false))
     }
   }, [id])
 
@@ -139,11 +142,27 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
   if (loading) {
     return (
-      <Screen>
-        <View className="flex-1 items-center justify-center bg-bg">
-          <Text className="font-body text-sm text-muted">
-            Đang tải căn hộ...
-          </Text>
+      <Screen scroll={false} padded={false}>
+        <View
+          className="flex-1 bg-bg"
+          accessible
+          accessibilityLabel="Đang tải căn hộ"
+          accessibilityState={{ busy: true }}
+        >
+          <Skeleton className="h-72 w-full rounded-none" />
+          <View className="gap-3 px-5 pt-5">
+            <Skeleton className="h-3 w-1/3" />
+            <Skeleton className="h-6 w-4/5" />
+            <Skeleton className="h-5 w-2/5" />
+            <View className="flex-row gap-3 pt-2">
+              <Skeleton className="h-16 flex-1 rounded-xl" />
+              <Skeleton className="h-16 flex-1 rounded-xl" />
+              <Skeleton className="h-16 flex-1 rounded-xl" />
+            </View>
+            <Skeleton className="mt-2 h-3 w-full" />
+            <Skeleton className="h-3 w-11/12" />
+            <Skeleton className="h-3 w-3/4" />
+          </View>
         </View>
       </Screen>
     )

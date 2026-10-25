@@ -194,7 +194,7 @@ export function ContractDetailScreen({
           {contract ? (
             <ContractProgressCard
               contract={contract}
-              strategy={view.executionPolicy.strategy}
+              strategy={view.contract.executionPolicy.strategy}
             />
           ) : null}
           <ContractPartiesCard
@@ -229,7 +229,7 @@ export function ContractDetailScreen({
                 role={signerRole}
                 enabled={
                   contract.status === 'active' ||
-                  view.executionPolicy.activationReady
+                  view.contract.executionPolicy.activationReady
                 }
                 handover={contract.settlement.handover}
                 busy={actionBusy}

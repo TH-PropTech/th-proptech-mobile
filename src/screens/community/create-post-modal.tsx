@@ -12,6 +12,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 import type { useCommunityState } from './use-community-state'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 const TOPIC_LABEL = {
   qa: 'Hỏi đáp',
@@ -53,7 +54,7 @@ export function CreatePostModal({
 
   return (
     <Modal visible={state.showCreateModal} animationType="slide" transparent>
-      <View className="flex-1 justify-end bg-black/40">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/40">
         <View className="bg-white rounded-t-3xl max-h-[85%] p-6 gap-5 shadow-lg">
           <View className="flex-row items-center justify-between border-b border-border/60 pb-3">
             <Text className="font-display font-bold text-base text-fg">
@@ -208,7 +209,7 @@ export function CreatePostModal({
             Gửi bài viết (Chờ duyệt)
           </Button>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

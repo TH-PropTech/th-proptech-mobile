@@ -105,19 +105,6 @@ export function ProfileHeader({
           </Pressable>
         </View>
       ) : null}
-      {isKycVerified && (
-        <View className="flex-row items-center justify-between border-t border-border/30 pt-2 mt-1">
-          <Text className="font-body text-[9px] text-success font-medium">
-            Danh tính Fabric CA:
-          </Text>
-          <Text className="font-mono text-[9px] text-success font-bold">
-            {role === 'tenant'
-              ? 'org1.tenant.nguyen_van_a'
-              : 'org1.landlord.le_hoang_minh'}{' '}
-            (X.509)
-          </Text>
-        </View>
-      )}
     </View>
   )
 }

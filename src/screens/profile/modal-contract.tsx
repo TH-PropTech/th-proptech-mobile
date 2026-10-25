@@ -276,9 +276,6 @@ export function ModalContract({
                         <Text className="text-[10px] font-bold text-[#9F3F2A] text-center italic">
                           Lê Hoàng Minh
                         </Text>
-                        <Text className="text-[7px] text-muted text-center font-mono">
-                          org1.landlord.le_hoang_minh
-                        </Text>
                         <View className="flex-row items-center justify-center gap-0.5">
                           <Ionicons
                             name="checkmark-circle"
@@ -296,9 +293,6 @@ export function ModalContract({
                         </Text>
                         <Text className="text-[10px] font-bold text-[#9F3F2A] text-center italic">
                           Nguyễn Văn A
-                        </Text>
-                        <Text className="text-[7px] text-muted text-center font-mono">
-                          org1.tenant.nguyen_van_a
                         </Text>
                         <View className="flex-row items-center justify-center gap-0.5">
                           <Ionicons

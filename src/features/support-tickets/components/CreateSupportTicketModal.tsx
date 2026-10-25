@@ -11,6 +11,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
 import { createSupportTicketMobile } from '../api/support-ticket-api'
 import { themeColors } from '@/shared/config/theme'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface CreateSupportTicketModalProps {
   visible: boolean
@@ -63,7 +64,7 @@ export function CreateSupportTicketModal({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end bg-black/50">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/50">
         <View className="rounded-t-3xl bg-surface p-5">
           <View className="mb-4 flex-row items-center justify-between border-b border-border pb-4">
             <Text className="text-base font-bold text-fg">
@@ -107,7 +108,7 @@ export function CreateSupportTicketModal({
             )}
           </Pressable>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

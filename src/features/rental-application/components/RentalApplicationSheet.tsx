@@ -26,6 +26,7 @@ import {
   type MobileRentalApplicationContext,
 } from '../api/rental-application-api'
 import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface RentalApplicationSheetProps {
   visible: boolean
@@ -235,7 +236,7 @@ export function RentalApplicationSheet({
       transparent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end bg-black/50">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/50">
         <View className="max-h-[90%] rounded-t-3xl bg-surface p-5">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="font-display text-lg font-bold text-fg">
@@ -509,7 +510,7 @@ export function RentalApplicationSheet({
             </ScrollView>
           ) : null}
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

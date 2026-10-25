@@ -27,18 +27,13 @@ export interface MobileWalletStatementItem {
   createdAt: string
 }
 
+/** Ví Mộc chính: backend tự tra tên chủ ví theo số tài khoản 12 chữ số. */
 export interface MobileLinkWalletInput {
-  bankCode: string
   accountNumber: string
-  accountHolder: string
 }
 
 export async function getMobileWallet(): Promise<MobileWallet> {
   return apiClient.get<MobileWallet>('/wallet')
-}
-
-export async function getMobileWalletBanks(): Promise<MobileWalletBank[]> {
-  return apiClient.get<MobileWalletBank[]>('/wallet/banks')
 }
 
 export async function linkMobileWallet(

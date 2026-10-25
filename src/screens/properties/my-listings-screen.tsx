@@ -8,6 +8,7 @@ import {
   RefreshControl,
   ScrollView,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { Button } from '@/shared/ui/button'
@@ -29,6 +30,7 @@ const STATUS_FILTERS = [
 type FilterType = (typeof STATUS_FILTERS)[number]['id']
 
 export function MyListingsScreen(): React.ReactElement {
+  const insets = useSafeAreaInsets()
   const { showToast } = useApp()
   const [listings, setListings] = useState<PropertyDetail[]>([])
   const [loading, setLoading] = useState(true)
@@ -176,7 +178,10 @@ export function MyListingsScreen(): React.ReactElement {
       </View>
 
       {/* Floating Action Button to Add New Listing */}
-      <View className="absolute bottom-5 right-5 left-5">
+      <View
+        style={{ bottom: Math.max(insets.bottom, 20) }}
+        className="absolute right-5 left-5"
+      >
         <Button
           onPress={() => router.push('/properties/new' as unknown as Href)}
           className="shadow-lg"
