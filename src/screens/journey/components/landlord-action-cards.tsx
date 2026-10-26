@@ -2,7 +2,6 @@ import React from 'react'
 import { Pressable, Text, TextInput, View, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
-import { shortenHash } from '@/shared/lib/format'
 import type { JourneyStep } from '@/domain/types'
 
 export interface LandlordActionCardsProps {
@@ -15,12 +14,10 @@ export interface LandlordActionCardsProps {
   }
   signature: string
   setSignature: (val: string) => void
-  refundDone: boolean
   handleApproveBooking: () => void
   handleConfirmLandlordDeposit: () => void
   setShowSignModal: (val: boolean) => void
   handleConfirmLandlordHandover: () => void
-  handleApproveEscrowRelease: () => void
   toggleHandoverItem: (
     key: 'livingRoom' | 'bedroom' | 'kitchen' | 'bathroom'
   ) => void
@@ -32,12 +29,10 @@ export function LandlordActionCards({
   handoverChecklist,
   signature,
   setSignature,
-  refundDone,
   handleApproveBooking,
   handleConfirmLandlordDeposit,
   setShowSignModal,
   handleConfirmLandlordHandover,
-  handleApproveEscrowRelease,
   toggleHandoverItem,
   onPayFirstRentConfirmed,
 }: LandlordActionCardsProps): React.ReactElement | null {
@@ -46,7 +41,6 @@ export function LandlordActionCards({
   const contractStep = steps.find(s => s.id === 'contract')
   const paymentStep = steps.find(s => s.id === 'payment')
   const handoverStep = steps.find(s => s.id === 'handover')
-  const terminationStep = steps.find(s => s.id === 'termination')
 
   return (
     <>
@@ -84,7 +78,7 @@ export function LandlordActionCards({
           </Text>
           <Text className="font-body text-xs text-muted leading-5">
             Hệ thống đang chờ khách thuê chuyển tiền đặt cọc giữ chỗ 18.000.000đ
-            vào Smart Contract khóa Escrow.
+            qua cổng thanh toán của hợp đồng.
           </Text>
           <Button
             className="mt-2 bg-warning"
@@ -215,38 +209,6 @@ export function LandlordActionCards({
           >
             Xác nhận bàn giao & Giao chìa khóa
           </Button>
-        </View>
-      )}
-
-      {terminationStep?.status === 'current' && (
-        <View className="bg-white border border-border rounded-2xl p-5 gap-4">
-          <Text className="font-display font-bold text-fg text-sm">
-            Tất toán & Duyệt giải tỏa Escrow
-          </Text>
-          <Text className="font-body text-xs text-muted leading-5">
-            Hợp đồng cho thuê đã hết hạn. Duyệt hoàn trả 35.500.000đ tiền cọc từ
-            tài khoản ký quỹ (sau khấu hao 500.000đ sửa chữa) về tài khoản ngân
-            hàng khách thuê.
-          </Text>
-
-          {refundDone ? (
-            <View className="bg-success-soft border border-success/20 rounded-xl p-3 items-center gap-1.5">
-              <Ionicons name="checkmark-circle" size={20} color="#6B8E4E" />
-              <Text className="font-semibold text-xs text-success">
-                Đã giải tỏa cọc thành công
-              </Text>
-              <Text className="font-mono text-[9px] text-muted">
-                {shortenHash('0x5q6r7s8t9u0v1w2x')}
-              </Text>
-            </View>
-          ) : (
-            <Button
-              className="w-full mt-2 bg-accent-DEFAULT"
-              onPress={handleApproveEscrowRelease}
-            >
-              Phê duyệt giải tỏa cọc ký quỹ (Demo)
-            </Button>
-          )}
         </View>
       )}
     </>

@@ -3,7 +3,6 @@ import type { MobileContractView } from '../api/contracts-api'
 import {
   canMobileSignerStartSigning,
   getMobileContractGatePresentation,
-  getMobileDepositEscrowPresentation,
   getMobileSmartCaStatusPresentation,
 } from './contract-trust-state'
 
@@ -127,76 +126,5 @@ describe('mobile contract trust panel state helpers', () => {
         activationReady: true,
       }).label
     ).toContain('đang có hiệu lực')
-  })
-})
-
-describe('getMobileDepositEscrowPresentation', () => {
-  it('is null for missing or legacy (no escrow) deposits', () => {
-    expect(getMobileDepositEscrowPresentation(null)).toBeNull()
-    expect(getMobileDepositEscrowPresentation(undefined)).toBeNull()
-    expect(
-      getMobileDepositEscrowPresentation({ status: 'paid', escrow: null })
-    ).toBeNull()
-  })
-
-  it('shows the held, releasing, released and refunded stages', () => {
-    const held = { status: 'HELD' as const }
-    expect(
-      getMobileDepositEscrowPresentation({ status: 'paid', escrow: held })
-    ).toMatchObject({ stage: 'held', label: 'Đang ký quỹ' })
-    expect(
-      getMobileDepositEscrowPresentation({
-        status: 'applied-to-lease-security',
-        escrow: {
-          ...held,
-          settlement: { kind: 'release', state: 'requested' },
-        },
-      })?.label
-    ).toBe('Đang chuyển cho chủ nhà')
-    expect(
-      getMobileDepositEscrowPresentation({ status: 'released', escrow: held })
-        ?.label
-    ).toBe('Đã chuyển cho chủ nhà')
-    expect(
-      getMobileDepositEscrowPresentation({ status: 'refunded', escrow: held })
-        ?.label
-    ).toBe('Đã hoàn cho khách thuê')
-  })
-
-  it('never leaks internal codes or banned terms into visible copy', () => {
-    const banned = /ESC_|TX_|[A-Z]{3,}(_[A-Z0-9]+)+|escrow|blockchain|hash/i
-    const deposits = [
-      { status: 'paid', escrow: { status: 'HELD' as const } },
-      {
-        status: 'paid',
-        escrow: {
-          status: 'HELD' as const,
-          settlement: { kind: 'release' as const, state: 'failed' as const },
-        },
-      },
-      {
-        status: 'paid',
-        escrow: {
-          status: 'HELD' as const,
-          settlement: { kind: 'refund' as const, state: 'requested' as const },
-        },
-      },
-      { status: 'released', escrow: { status: 'HELD' as const } },
-      { status: 'refunded', escrow: { status: 'HELD' as const } },
-    ]
-    for (const deposit of deposits) {
-      const view = getMobileDepositEscrowPresentation(deposit)
-      expect(view).not.toBeNull()
-      expect(`${view?.label} ${view?.guidance}`).not.toMatch(banned)
-    }
-  })
-
-  it('is null for a legacy (direct-paid) deposit with no escrow', () => {
-    expect(
-      getMobileDepositEscrowPresentation({ status: 'released', escrow: null })
-    ).toBeNull()
-    expect(
-      getMobileDepositEscrowPresentation({ status: 'refunded' })
-    ).toBeNull()
   })
 })

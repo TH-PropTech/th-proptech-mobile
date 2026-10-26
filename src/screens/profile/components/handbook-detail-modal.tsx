@@ -221,7 +221,7 @@ export function HandbookDetailModal({
   }
 
   // Annotated Text parser helper
-  const KEYWORDS = ['chữ ký số', 'smart contract', 'ký quỹ', 'eKYC', 'ekyc']
+  const KEYWORDS = ['chữ ký số', 'smart contract', 'eKYC', 'ekyc']
   const renderAnnotatedText = (text: string, styleClass: string) => {
     const regex = new RegExp(`(${KEYWORDS.join('|')})`, 'gi')
     const parts = text.split(regex)
@@ -414,7 +414,7 @@ export function HandbookDetailModal({
                 <Ionicons name="qr-code-outline" size={32} color="#1E293B" />
               </View>
               <Text className="text-[10px] font-bold text-primary">
-                Techcombank Ký Quỹ
+                Techcombank
               </Text>
             </View>
           </View>

@@ -15,8 +15,8 @@ const steps = [
   },
   {
     step: '03',
-    title: 'Ký quỹ & Hợp đồng điện tử',
-    desc: 'Đặt cọc ký quỹ qua Techcombank và ký số hợp đồng điện tử X.509.',
+    title: 'Đặt cọc & Hợp đồng điện tử',
+    desc: 'Đặt cọc theo thỏa thuận và ký số hợp đồng điện tử.',
     icon: 'document-text' as const,
   },
   {

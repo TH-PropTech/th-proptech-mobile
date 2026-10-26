@@ -16,12 +16,13 @@ import {
   ContractDocumentCard,
 } from '@/features/contracts/components/contract-document-cards'
 import {
-  ContractDepositEscrowCard,
   ContractPartiesCard,
   ContractProgressCard,
   ContractSummaryCard,
   NextActionCard,
 } from '@/features/contracts/components/contract-overview-cards'
+import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
+import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
@@ -90,6 +91,7 @@ export function ContractDetailScreen({
   }, [contractId])
 
   const signerRole = user.roles?.includes('landlord') ? 'landlord' : 'tenant'
+  const moveOut = useMoveOut(signerRole === 'tenant' ? contractId : null)
 
   const reload = async (): Promise<void> => {
     const [nextView, nextContract] = await Promise.all([
@@ -209,7 +211,9 @@ export function ContractDetailScreen({
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
           ) : null}
-          <ContractDepositEscrowCard deposit={contract?.depositDetails} />
+          {signerRole === 'tenant' && moveOut.stage !== 'not-started' ? (
+            <MoveOutCards state={moveOut} />
+          ) : null}
           {depositAgreement ? (
             <DepositActionCard
               agreement={depositAgreement}

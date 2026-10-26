@@ -9,19 +9,19 @@ export function CostAllocation({
 }: AnalyticsSectionProps): React.ReactElement {
   const price = (property.priceMonthly || 18) * 1000000
   const bookingDeposit = price
-  const escrowDeposit = price * 2
+  const securityDeposit = price * 2
   const firstMonthRent = price
-  const totalInitial = bookingDeposit + escrowDeposit + firstMonthRent
+  const totalInitial = bookingDeposit + securityDeposit + firstMonthRent
 
   const handleExplain = (): void => {
     onExplain({
-      title: 'Cơ chế ký quỹ chi phí ban đầu (Escrow Logic)',
+      title: 'Cơ cấu chi phí ban đầu',
       description:
-        'Khoản tiền ký quỹ và đặt cọc được đảm bảo an toàn bằng Smart Contract tự động.',
+        'Chi phí ban đầu gồm cọc giữ chỗ, tiền cọc hợp đồng và tiền thuê tháng đầu.',
       steps: [
-        'Cọc giữ chỗ (25%): Chuyển vào Smart Contract để khóa căn hộ.',
-        'Ký quỹ (50%): Khóa ký quỹ tại Techcombank, tự động hoàn trả khi thanh lý.',
-        'Tiền thuê tháng đầu (25%): Giải ngân khi ký biên bản nhận bàn giao.',
+        'Cọc giữ chỗ (25%): Giữ căn hộ cho bạn trong thời gian chốt hợp đồng.',
+        'Tiền cọc hợp đồng (50%): Chủ nhà hoàn lại sau khi trừ các khoản khấu trừ có chứng từ khi trả nhà.',
+        'Tiền thuê tháng đầu (25%): Thanh toán khi ký biên bản nhận bàn giao.',
       ],
     })
   }
@@ -33,9 +33,9 @@ export function CostAllocation({
       value: bookingDeposit,
     },
     {
-      label: 'Cọc ký quỹ Smart Contract (Escrow)',
+      label: 'Tiền cọc hợp đồng',
       color: 'bg-primary',
-      value: escrowDeposit,
+      value: securityDeposit,
     },
     {
       label: 'Tiền thuê căn hộ tháng đầu',

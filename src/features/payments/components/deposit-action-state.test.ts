@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { MobileDepositEscrow } from '../api/payments-api'
 import {
-  getDepositEscrowStage,
   getDepositStatusLabel,
   isDepositConflict,
   isDepositProviderUnsupported,
 } from './deposit-action-state'
-
-const held: MobileDepositEscrow = { status: 'HELD' }
-const withSettlement = (
-  kind: 'release' | 'refund',
-  state: 'requested' | 'settled' | 'failed'
-): MobileDepositEscrow => ({ status: 'HELD', settlement: { kind, state } })
 
 describe('isDepositConflict', () => {
   it('recognizes a 409 as a reload condition', () => {
@@ -81,63 +73,5 @@ describe('getDepositStatusLabel', () => {
       expect(label).not.toMatch(/[A-Z]{3,}(_[A-Z0-9]+)+/)
       expect(label).not.toContain(status)
     }
-  })
-})
-
-describe('getDepositEscrowStage', () => {
-  it('is null for a legacy deposit without escrow', () => {
-    expect(getDepositEscrowStage('paid', null)).toBeNull()
-    expect(getDepositEscrowStage('paid', undefined)).toBeNull()
-  })
-
-  it('is null while escrow is still awaiting payment', () => {
-    expect(
-      getDepositEscrowStage('payment-pending', { status: 'AWAITING_PAYMENT' })
-    ).toBeNull()
-  })
-
-  it('is held when funded and not settling', () => {
-    expect(getDepositEscrowStage('paid', held)).toBe('held')
-    expect(getDepositEscrowStage('applied-to-lease-security', held)).toBe(
-      'held'
-    )
-  })
-
-  it('reports in-progress release and refund, including failed attempts', () => {
-    const stage = getDepositEscrowStage
-    expect(stage('paid', withSettlement('release', 'requested'))).toBe(
-      'releasing'
-    )
-    expect(stage('paid', withSettlement('release', 'failed'))).toBe('releasing')
-    expect(stage('paid', withSettlement('refund', 'requested'))).toBe(
-      'refunding'
-    )
-    expect(stage('paid', withSettlement('refund', 'failed'))).toBe('refunding')
-  })
-
-  it('reports settled release and refund', () => {
-    expect(
-      getDepositEscrowStage('paid', withSettlement('release', 'settled'))
-    ).toBe('released')
-    expect(
-      getDepositEscrowStage('paid', withSettlement('refund', 'settled'))
-    ).toBe('refunded')
-  })
-
-  it('trusts terminal agreement status over escrow data', () => {
-    expect(getDepositEscrowStage('released', held)).toBe('released')
-    expect(getDepositEscrowStage('released', null)).toBeNull()
-    expect(getDepositEscrowStage('refunded', undefined)).toBeNull()
-    expect(getDepositEscrowStage('refunded', held)).toBe('refunded')
-  })
-
-  it('treats a bank-side auto refund as refunded before the agreement catches up', () => {
-    expect(getDepositEscrowStage('paid', { status: 'AUTO_REFUNDED' })).toBe(
-      'refunded'
-    )
-  })
-
-  it('does not guess when escrow is settled without settlement info', () => {
-    expect(getDepositEscrowStage('paid', { status: 'SETTLED' })).toBeNull()
   })
 })
