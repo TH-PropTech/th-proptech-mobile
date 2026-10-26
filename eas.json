@@ -1,0 +1,12 @@
+{
+  "cli": { "appVersionSource": "remote" },
+  "build": {
+    "development": {
+      "developmentClient": true,
+      "distribution": "internal",
+      "android": { "buildType": "apk" },
+      "environment": "development",
+      "env": { "EXPO_PUBLIC_SMARTCA_ENV": "DEMO" }
+    }
+  }
+}

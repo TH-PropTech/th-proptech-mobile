@@ -29,7 +29,7 @@ import {
 } from '@/features/ai-recommendation'
 
 export function HomeScreen(): React.ReactElement {
-  const { user, authenticated } = useApp()
+  const { user, authenticated, unreadCount } = useApp()
   const [featuredProjects, setFeaturedProjects] = useState<ProjectDetail[]>([])
   const [loadingProjects, setLoadingProjects] = useState(true)
   const [isRecOpen, setIsRecOpen] = useState(false)
@@ -85,7 +85,12 @@ export function HomeScreen(): React.ReactElement {
     <Screen scroll={false} padded={false}>
       {/* Fixed App Header with margin padding */}
       <View className="px-5">
-        <AppHeader title="TH PropTech" showLogo showNotifications />
+        <AppHeader
+          title="TH PropTech"
+          showLogo
+          showNotifications
+          notificationCount={unreadCount}
+        />
       </View>
 
       <ScrollView

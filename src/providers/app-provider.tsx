@@ -1,12 +1,8 @@
 import { createContext, useMemo, useState, useEffect, useCallback } from 'react'
 import type { ReactNode } from 'react'
-import { Alert } from 'react-native'
-import type { Booking, NotificationItem, UserProfile } from '@/domain/types'
-import {
-  bookings as initialBookings,
-  initialNotifications,
-  profile,
-} from '@/data/rental'
+import { Alert, AppState } from 'react-native'
+import type { Booking, UserProfile } from '@/domain/types'
+import { bookings as initialBookings, profile } from '@/data/rental'
 import {
   apiClient,
   getAuthToken,
@@ -16,6 +12,8 @@ import {
   setRefreshToken,
 } from '@/shared/api/api-client'
 import * as SecureStore from 'expo-secure-store'
+import { fetchUnreadCount } from '@/features/notifications/api/notifications-api'
+import { usePushRegistration } from '@/features/notifications/push/use-push-registration'
 
 interface BookingDraft {
   propertyId: string
@@ -49,13 +47,12 @@ export interface AppContextValue {
   initializing: boolean
   favorites: string[]
   bookings: Booking[]
-  notifications: NotificationItem[]
   unreadCount: number
+  refreshUnreadCount: () => Promise<void>
   signIn: (profileData?: UserProfile) => void
   signOut: () => void
   toggleFavorite: (propertyId: string, propertyTitle?: string) => void
   createBooking: (draft: BookingDraft) => Promise<Booking>
-  markAllNotificationsRead: () => void
   toast: ToastState
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void
   hideToast: () => void
@@ -75,8 +72,7 @@ export function AppProvider({
   const [user, setUser] = useState<UserProfile>(profile)
   const [favorites, setFavorites] = useState<string[]>(['PROP-CAR-101'])
   const [bookings, setBookings] = useState<Booking[]>(initialBookings)
-  const [notifications, setNotifications] =
-    useState<NotificationItem[]>(initialNotifications)
+  const [unreadCount, setUnreadCount] = useState(0)
   const [toast, setToast] = useState<ToastState>({
     message: '',
     visible: false,
@@ -131,6 +127,31 @@ export function AppProvider({
       console.warn('Failed to sync bookings from API, using local:', err)
     }
   }, [])
+
+  const refreshUnreadCount = useCallback(async (): Promise<void> => {
+    try {
+      setUnreadCount(await fetchUnreadCount())
+    } catch (err) {
+      console.warn('Failed to load unread notification count:', err)
+    }
+  }, [])
+
+  const { unregister: unregisterPush } = usePushRegistration({
+    authenticated,
+    onReceived: () => void refreshUnreadCount(),
+  })
+
+  useEffect(() => {
+    if (!authenticated) {
+      setUnreadCount(0)
+      return
+    }
+    void refreshUnreadCount()
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void refreshUnreadCount()
+    })
+    return () => subscription.remove()
+  }, [authenticated, refreshUnreadCount])
 
   useEffect(() => {
     if (authenticated) {
@@ -229,8 +250,8 @@ export function AppProvider({
       initializing: isInitializing,
       favorites,
       bookings,
-      notifications,
-      unreadCount: notifications.filter(item => !item.read).length,
+      unreadCount,
+      refreshUnreadCount,
       toast,
       showToast,
       hideToast,
@@ -251,24 +272,24 @@ export function AppProvider({
       signOut: (): void => {
         setUser(profile)
         setAuthenticated(false)
-        setAuthToken(null).catch(() => {})
-        setRefreshToken(null).catch(() => {})
         SecureStore.deleteItemAsync('userProfile').catch(() => {})
+        // Hủy push token khi phiên còn hiệu lực; không bao giờ ném lỗi.
+        void unregisterPush().finally(() => {
+          setAuthToken(null).catch(() => {})
+          setRefreshToken(null).catch(() => {})
+        })
       },
       toggleFavorite,
       createBooking,
-      markAllNotificationsRead: (): void => {
-        setNotifications(current =>
-          current.map(item => ({ ...item, read: true }))
-        )
-      },
     }
   }, [
     authenticated,
     bookings,
     favorites,
     isInitializing,
-    notifications,
+    unreadCount,
+    refreshUnreadCount,
+    unregisterPush,
     user,
     toast,
   ])

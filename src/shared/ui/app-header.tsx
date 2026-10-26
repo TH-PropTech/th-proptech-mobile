@@ -107,9 +107,9 @@ export function AppHeader({
           >
             <Ionicons name="notifications-outline" size={21} color="#2B211E" />
             {notificationCount > 0 ? (
-              <View className="absolute right-1.5 top-1.5 min-w-4 items-center rounded-full bg-primary px-1 py-0.5">
-                <Text className="font-bold text-[9px] text-white">
-                  {notificationCount}
+              <View className="absolute right-1 top-1 min-w-5 items-center rounded-full bg-primary px-1 py-0.5">
+                <Text className="font-bold text-[11px] text-white">
+                  {notificationCount > 99 ? '99+' : notificationCount}
                 </Text>
               </View>
             ) : null}
