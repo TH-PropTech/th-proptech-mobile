@@ -87,9 +87,13 @@ khi build iOS).
 
 ```powershell
 cd D:\Workspace\th-proptech\salmon\mobile
-npx eas-cli build --profile development --platform android
+.\scripts\eas-dev.ps1
 ```
 
+- Script nạp `EXPO_PUBLIC_SMARTCA_ENV` và `EXPO_PUBLIC_SMARTCA_CLIENT_ID` từ `.env`
+  (EAS CLI không đọc `.env` nên nếu gọi thẳng `npx eas-cli build` sẽ lỗi
+  `SMARTCA_CLIENT_ID_MISSING`), rồi chạy `eas build --profile development
+--platform android`. Cần cài `eas-cli` global (`npm i -g eas-cli`).
 - Dùng EAS từ thư mục làm việc (không cần commit). Nếu EAS hỏi có commit thay
   đổi chưa commit không thì chọn **No**.
 - Cài APK lên **điện thoại thật**. Máy ảo không lấy được push token. Expo Go không
