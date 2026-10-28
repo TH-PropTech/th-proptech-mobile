@@ -3,7 +3,6 @@ import type {
   Booking,
   Contract,
   JourneyStep,
-  NotificationItem,
   Payment,
   UserProfile,
 } from '@/domain/types'
@@ -118,33 +117,6 @@ export const blockchainRecords: BlockchainRecord[] = [
     timestamp: '15:11, 12/06/2026',
     hash: 'Đang chờ giao dịch',
     status: 'pending',
-  },
-]
-
-export const initialNotifications: NotificationItem[] = [
-  {
-    id: 'noti-1',
-    title: 'Lịch xem nhà đã được xác nhận',
-    message: 'Tư vấn viên Trần Hoài Nam sẽ gặp bạn lúc 09:30 ngày 13/06.',
-    createdAt: '5 phút trước',
-    read: false,
-    type: 'booking',
-  },
-  {
-    id: 'noti-2',
-    title: 'Yêu cầu đặt cọc mới',
-    message: 'Khoản cọc giữ chỗ 18.000.000đ cần hoàn tất trước 18/06/2026.',
-    createdAt: '1 giờ trước',
-    read: false,
-    type: 'payment',
-  },
-  {
-    id: 'noti-3',
-    title: 'KYC đã xác minh',
-    message: 'Danh tính của bạn đã được xác thực và ghi nhận bằng mã băm.',
-    createdAt: '2 ngày trước',
-    read: true,
-    type: 'system',
   },
 ]
 

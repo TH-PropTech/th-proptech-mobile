@@ -34,6 +34,36 @@ describe('Expo SmartCA app config', () => {
     expect(() => createExpoConfig({ config: {} }, environment)).toThrow(error)
   })
 
+  describe('google-services.json', () => {
+    const base = {
+      EXPO_PUBLIC_SMARTCA_CLIENT_ID: 'client-id',
+      EXPO_PUBLIC_SMARTCA_ENV: 'DEMO',
+    }
+
+    it('uses the EAS file secret path when GOOGLE_SERVICES_JSON is set', () => {
+      const result = createExpoConfig(
+        { config: {} },
+        { ...base, GOOGLE_SERVICES_JSON: '/eas/build/google-services.json' }
+      )
+
+      expect(result.android.googleServicesFile).toBe(
+        '/eas/build/google-services.json'
+      )
+      expect(result.android.package).toBe('vn.thproptech.mobile')
+    })
+
+    it('keeps the local file path when the variable is absent or blank', () => {
+      for (const value of [undefined, '', '   ']) {
+        const result = createExpoConfig(
+          { config: {} },
+          { ...base, GOOGLE_SERVICES_JSON: value }
+        )
+
+        expect(result.android.googleServicesFile).toBe('./google-services.json')
+      }
+    })
+  })
+
   it('exports a standard Expo config factory', () => {
     expect(typeof appConfig).toBe('function')
   })
