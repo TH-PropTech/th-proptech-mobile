@@ -245,8 +245,8 @@ export function ModalContract({
                   {role === 'tenant'
                     ? '18.000.000đ'
                     : activeProperty.price.toLocaleString() + 'đ'}
-                  , khoản tiền này được khóa ký quỹ bảo chứng tại ngân hàng
-                  Techcombank dưới sự giám sát của hệ thống Fabric.
+                  , khoản tiền này do chủ nhà giữ và được hoàn lại theo bảng
+                  khấu trừ cọc khi trả nhà.
                 </Text>
 
                 <Text className="font-bold text-[10px] mt-2">

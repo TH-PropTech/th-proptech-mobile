@@ -1,10 +1,16 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
 import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
 import { mobileRepository } from '@/data/repository'
 import { useApp } from '@/hooks/use-app'
+import { getMobileContracts } from '@/features/contracts/api/contracts-api'
+import {
+  useMoveOut,
+  type MoveOutState,
+} from '@/features/contracts/components/use-move-out'
+import { getMoveOutStageView } from '@/features/contracts/components/move-out-state'
 import type { TxData } from '@/features/journey/journey-modals'
 import type {
   JourneyStep,
@@ -56,8 +62,8 @@ export interface UseJourneyStateResult {
   >
   signature: string
   setSignature: React.Dispatch<React.SetStateAction<string>>
-  refundDone: boolean
-  setRefundDone: React.Dispatch<React.SetStateAction<boolean>>
+  moveOut: MoveOutState
+  moveOutContractId: string | null
   progress: number
   nextStep: JourneyStep | undefined
   isLoading: boolean
@@ -66,12 +72,10 @@ export interface UseJourneyStateResult {
   handleSignContract: () => void
   handlePayFirstRent: () => void
   handleConfirmHandover: () => void
-  handleWithdrawEscrow: () => void
   handleApproveBooking: () => void
   handleConfirmLandlordDeposit: () => void
   handleSignLandlordContract: () => void
   handleConfirmLandlordHandover: () => void
-  handleApproveEscrowRelease: () => void
   toggleHandoverItem: (
     key: 'livingRoom' | 'bedroom' | 'kitchen' | 'bathroom'
   ) => void
@@ -86,7 +90,6 @@ export function useJourneyState(): UseJourneyStateResult {
   }, [user])
   const [activeTab, setActiveTab] = useState<ActiveTab>('progress')
 
-  const [steps, setSteps] = useState<JourneyStep[]>([])
   const [bookings, setBookings] = useState<Booking[]>([])
   const [contracts, setContracts] = useState<Contract[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
@@ -106,11 +109,13 @@ export function useJourneyState(): UseJourneyStateResult {
     bathroom: 'Tốt',
   })
   const [signature, setSignature] = useState('')
-  const [refundDone, setRefundDone] = useState(false)
+  const [rawSteps, setSteps] = useState<JourneyStep[]>([])
+  const [moveOutContractId, setMoveOutContractId] = useState<string | null>(
+    null
+  )
 
   useEffect(() => {
     let active = true
-    setRefundDone(false)
     setSignature('')
     setHandoverChecklist({
       livingRoom: 'Tốt',
@@ -131,15 +136,6 @@ export function useJourneyState(): UseJourneyStateResult {
           mode === 'tenant'
             ? 'Kiểm tra hiện trạng thiết bị và ký số nhận phòng.'
             : 'Xác nhận hiện trạng thiết bị bàn giao cho khách.',
-      },
-      {
-        id: 'termination',
-        label: mode === 'tenant' ? 'Thanh lý hoàn cọc' : 'Thanh lý giải tỏa',
-        status: 'upcoming',
-        description:
-          mode === 'tenant'
-            ? 'Yêu cầu thanh lý và hoàn trả tiền đặt cọc từ Escrow.'
-            : 'Duyệt thanh lý và hoàn trả tiền cọc ký quỹ.',
       },
     ]
 
@@ -171,6 +167,46 @@ export function useJourneyState(): UseJourneyStateResult {
       active = false
     }
   }, [roleTab])
+
+  // Bước trả nhà & hoàn cọc dùng dữ liệu hợp đồng thật, không thuộc luồng demo.
+  useEffect(() => {
+    let active = true
+    setMoveOutContractId(null)
+    if (roleTab !== 'tenant') return
+    getMobileContracts()
+      .then(list => {
+        if (!active) return
+        const found = list.find(
+          c => c.status === 'active' || c.status === 'terminated'
+        )
+        setMoveOutContractId(found?._id ?? null)
+      })
+      .catch(err => {
+        if (active && process.env.NODE_ENV !== 'production') {
+          // eslint-disable-next-line no-console
+          console.warn('Failed to load real contracts for move-out:', err)
+        }
+      })
+    return (): void => {
+      active = false
+    }
+  }, [roleTab])
+
+  const moveOut = useMoveOut(moveOutContractId)
+
+  const steps = useMemo<JourneyStep[]>(() => {
+    if (!moveOutContractId || moveOut.stage === 'not-started') return rawSteps
+    const view = getMoveOutStageView(moveOut.stage)
+    return [
+      ...rawSteps,
+      {
+        id: 'move-out',
+        label: 'Trả nhà & hoàn cọc',
+        status: view.journeyStatus,
+        description: view.description,
+      },
+    ]
+  }, [rawSteps, moveOutContractId, moveOut.stage])
 
   const progress = getJourneyProgress(steps)
   const nextStep = getNextJourneyStep(steps)
@@ -211,10 +247,6 @@ export function useJourneyState(): UseJourneyStateResult {
     goToActiveContract()
   }, [signature, goToActiveContract])
 
-  const handleWithdrawEscrow = useCallback((): void => {
-    goToActiveContract()
-  }, [goToActiveContract])
-
   // Landlord Actions
   const handleApproveBooking = useCallback((): void => {
     goToActiveContract()
@@ -236,10 +268,6 @@ export function useJourneyState(): UseJourneyStateResult {
     }
     goToActiveContract()
   }, [signature, goToActiveContract])
-
-  const handleApproveEscrowRelease = useCallback((): void => {
-    goToActiveContract()
-  }, [goToActiveContract])
 
   const toggleHandoverItem = useCallback(
     (key: 'livingRoom' | 'bedroom' | 'kitchen' | 'bathroom'): void => {
@@ -281,8 +309,8 @@ export function useJourneyState(): UseJourneyStateResult {
     setHandoverChecklist,
     signature,
     setSignature,
-    refundDone,
-    setRefundDone,
+    moveOut,
+    moveOutContractId,
     progress,
     nextStep,
     isLoading,
@@ -291,12 +319,10 @@ export function useJourneyState(): UseJourneyStateResult {
     handleSignContract,
     handlePayFirstRent,
     handleConfirmHandover,
-    handleWithdrawEscrow,
     handleApproveBooking,
     handleConfirmLandlordDeposit,
     handleSignLandlordContract,
     handleConfirmLandlordHandover,
-    handleApproveEscrowRelease,
     toggleHandoverItem,
     setStepsAndTrigger,
   }

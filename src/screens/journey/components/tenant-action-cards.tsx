@@ -2,7 +2,8 @@ import React from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
-import { shortenHash } from '@/shared/lib/format'
+import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
+import type { MoveOutState } from '@/features/contracts/components/use-move-out'
 import type { JourneyStep } from '@/domain/types'
 
 export interface TenantActionCardsProps {
@@ -15,7 +16,8 @@ export interface TenantActionCardsProps {
   }
   signature: string
   setSignature: (val: string) => void
-  refundDone: boolean
+  moveOut: MoveOutState
+  moveOutContractId: string | null
   handlePayDeposit: () => void
   setShowSignModal: (val: boolean) => void
   handlePayFirstRent: () => void
@@ -23,7 +25,6 @@ export interface TenantActionCardsProps {
     key: 'livingRoom' | 'bedroom' | 'kitchen' | 'bathroom'
   ) => void
   handleConfirmHandover: () => void
-  handleWithdrawEscrow: () => void
 }
 
 export function TenantActionCards({
@@ -31,19 +32,18 @@ export function TenantActionCards({
   handoverChecklist,
   signature,
   setSignature,
-  refundDone,
+  moveOut,
+  moveOutContractId,
   handlePayDeposit,
   setShowSignModal,
   handlePayFirstRent,
   toggleHandoverItem,
   handleConfirmHandover,
-  handleWithdrawEscrow,
 }: TenantActionCardsProps): React.ReactElement | null {
   const depositStep = steps.find(s => s.id === 'deposit')
   const contractStep = steps.find(s => s.id === 'contract')
   const paymentStep = steps.find(s => s.id === 'payment')
   const handoverStep = steps.find(s => s.id === 'handover')
-  const terminationStep = steps.find(s => s.id === 'termination')
 
   return (
     <>
@@ -159,60 +159,9 @@ export function TenantActionCards({
         </View>
       )}
 
-      {terminationStep?.status === 'current' && (
-        <View className="bg-white border border-border rounded-2xl p-5 gap-4">
-          <Text className="font-display font-bold text-fg text-sm">
-            Tất toán & Hoàn cọc từ Escrow
-          </Text>
-          <Text className="font-body text-xs text-muted leading-5">
-            Hợp đồng thuê nhà đã đến hạn thanh lý. Khoản đặt cọc ký quỹ (Escrow)
-            sẽ được hoàn trả tự động sau khi trừ các chi phí hao mòn nếu có.
-          </Text>
-
-          <View className="bg-surface-muted/20 border border-border rounded-xl p-4 gap-2.5">
-            <View className="flex-row justify-between">
-              <Text className="font-body text-xs text-muted">
-                Tiền đặt cọc đã khóa:
-              </Text>
-              <Text className="font-semibold text-xs text-fg">
-                36.000.000 đ
-              </Text>
-            </View>
-            <View className="flex-row justify-between">
-              <Text className="font-body text-xs text-muted">
-                Khấu hao hao mòn (Wear & Tear):
-              </Text>
-              <Text className="font-semibold text-xs text-danger">
-                -500.000 đ
-              </Text>
-            </View>
-            <View className="flex-row justify-between border-t border-border/60 pt-2.5 mt-1">
-              <Text className="font-bold text-xs text-fg">
-                Số tiền thực nhận:
-              </Text>
-              <Text className="font-bold text-xs text-primary">
-                35.500.000 đ
-              </Text>
-            </View>
-          </View>
-
-          {refundDone ? (
-            <View className="bg-success-soft border border-success/20 rounded-xl p-3 items-center gap-1.5">
-              <Ionicons name="checkmark-circle" size={20} color="#6B8E4E" />
-              <Text className="font-semibold text-xs text-success">
-                Đã hoàn tiền thành công về tài khoản ngân hàng của bạn
-              </Text>
-              <Text className="font-mono text-[9px] text-muted">
-                {shortenHash('0x3f1a2c9b8d74e10b283d97ef8b89d81')}
-              </Text>
-            </View>
-          ) : (
-            <Button className="w-full mt-2" onPress={handleWithdrawEscrow}>
-              Yêu cầu rút cọc từ Smart Contract
-            </Button>
-          )}
-        </View>
-      )}
+      {moveOutContractId && moveOut.stage !== 'not-started' ? (
+        <MoveOutCards state={moveOut} />
+      ) : null}
     </>
   )
 }

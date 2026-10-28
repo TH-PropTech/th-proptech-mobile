@@ -9,7 +9,6 @@ import Svg, {
 } from 'react-native-svg'
 import { Badge } from '@/shared/ui/badge'
 import { RentalBill } from './types'
-import { LandlordEscrow } from './landlord-escrow'
 import { LandlordProfit } from './landlord-profit'
 import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
@@ -399,7 +398,7 @@ export function TabBills({
           <Text className="font-display font-bold text-xs text-fg">
             {role === 'tenant'
               ? 'Hóa đơn cần thanh toán'
-              : 'Khoản ký quỹ & dòng tiền'}
+              : 'Khoản thu & dòng tiền'}
           </Text>
           <Text className="text-[9px] text-muted mt-0.5">
             Thanh toán được xử lý tự động qua ngân hàng liên kết Techcombank
@@ -437,7 +436,7 @@ export function TabBills({
               <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
                 <View className="flex-1">
                   <Text className="font-semibold text-xs text-fg">
-                    Tiền cọc bảo chứng (Ký quỹ Techcombank)
+                    Tiền cọc giữ chỗ
                   </Text>
                   <Text className="text-[10px] text-muted mt-0.5">
                     Ghi nhận bất biến trên sổ sách của hệ thống Fabric
@@ -447,7 +446,7 @@ export function TabBills({
                   <Text className="font-bold text-xs text-fg">
                     18.000.000 VND
                   </Text>
-                  <Badge variant="success">Khóa ký quỹ</Badge>
+                  <Badge variant="success">Đã ghi nhận</Badge>
                 </View>
               </View>
 
@@ -476,7 +475,6 @@ export function TabBills({
 
       {role === 'landlord' && (
         <>
-          <LandlordEscrow />
           <LandlordProfit />
         </>
       )}

@@ -12,6 +12,7 @@ import {
   TransactionDetailsModal,
   ContractSignModal,
 } from '@/features/journey/journey-modals'
+import { getRecordEventLabel } from './record-event-label'
 import { useJourneyState, type ActiveTab } from './use-journey-state'
 import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
@@ -120,7 +121,7 @@ export function JourneyScreen(): React.ReactElement {
                     ? 'Tiến trình'
                     : tab === 'transactions'
                       ? 'Giao dịch'
-                      : 'Blockchain'}
+                      : 'Lưu vết'}
                 </Text>
               </Pressable>
             )
@@ -172,13 +173,13 @@ export function JourneyScreen(): React.ReactElement {
                 handoverChecklist={state.handoverChecklist}
                 signature={state.signature}
                 setSignature={state.setSignature}
-                refundDone={state.refundDone}
                 handlePayDeposit={state.handlePayDeposit}
                 setShowSignModal={state.setShowSignModal}
                 handlePayFirstRent={state.handlePayFirstRent}
                 toggleHandoverItem={state.toggleHandoverItem}
                 handleConfirmHandover={state.handleConfirmHandover}
-                handleWithdrawEscrow={state.handleWithdrawEscrow}
+                moveOut={state.moveOut}
+                moveOutContractId={state.moveOutContractId}
               />
             ) : (
               <LandlordActionCards
@@ -186,7 +187,6 @@ export function JourneyScreen(): React.ReactElement {
                 handoverChecklist={state.handoverChecklist}
                 signature={state.signature}
                 setSignature={state.setSignature}
-                refundDone={state.refundDone}
                 handleApproveBooking={state.handleApproveBooking}
                 handleConfirmLandlordDeposit={
                   state.handleConfirmLandlordDeposit
@@ -195,7 +195,6 @@ export function JourneyScreen(): React.ReactElement {
                 handleConfirmLandlordHandover={
                   state.handleConfirmLandlordHandover
                 }
-                handleApproveEscrowRelease={state.handleApproveEscrowRelease}
                 toggleHandoverItem={state.toggleHandoverItem}
                 onPayFirstRentConfirmed={state.setStepsAndTrigger}
               />
@@ -284,13 +283,12 @@ export function JourneyScreen(): React.ReactElement {
                   color={state.roleTab === 'tenant' ? '#C65A3A' : '#D4964B'}
                 />
                 <Text className="font-display font-bold text-fg text-sm">
-                  Mã băm giao dịch
+                  Mã xác thực giao dịch
                 </Text>
               </View>
               <Text className="font-body text-xs text-muted leading-5">
-                Các mốc quan trọng được mã hóa và ghi chép bất biến trên
-                Blockchain của hệ thống, giúp dễ dàng đối chứng và ngăn ngừa
-                gian lận.
+                Các mốc quan trọng được lưu vết chống sửa đổi, giúp dễ dàng đối
+                chứng và ngăn ngừa gian lận.
               </Text>
             </View>
 
@@ -303,7 +301,7 @@ export function JourneyScreen(): React.ReactElement {
                   <View className="flex-row items-center gap-2">
                     <View className="h-2 w-2 rounded-full bg-success" />
                     <Text className="font-bold text-xs text-fg uppercase">
-                      {log.event}
+                      {getRecordEventLabel(log.event)}
                     </Text>
                   </View>
                   <Text className="font-body text-[10px] text-muted">
@@ -311,7 +309,9 @@ export function JourneyScreen(): React.ReactElement {
                   </Text>
                 </View>
                 <View className="flex-row justify-between items-center border-t border-border/60 pt-2.5 mt-1">
-                  <Text className="font-body text-xs text-muted">Hash:</Text>
+                  <Text className="font-body text-xs text-muted">
+                    Mã xác thực:
+                  </Text>
                   <Text className="font-mono text-xs text-primary">
                     {shortenHash(log.hash)}
                   </Text>

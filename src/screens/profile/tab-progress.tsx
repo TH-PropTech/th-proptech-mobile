@@ -192,8 +192,8 @@ export function TabProgress({
               </Text>
               <Text className="text-[10px] text-muted mt-0.5">
                 {role === 'tenant'
-                  ? 'Hợp đồng đã ký xong. Vui lòng thanh toán cọc ký quỹ để kích hoạt hợp đồng.'
-                  : 'Hợp đồng đã ký. Đang chờ khách thuê nộp tiền cọc ký quỹ.'}
+                  ? 'Hợp đồng đã ký xong. Vui lòng thanh toán tiền cọc để kích hoạt hợp đồng.'
+                  : 'Hợp đồng đã ký. Đang chờ khách thuê nộp tiền cọc.'}
               </Text>
             </View>
             {role === 'tenant' ? (
@@ -315,8 +315,7 @@ export function TabProgress({
                 Hợp đồng đã thanh lý
               </Text>
               <Text className="text-[10px] text-muted mt-0.5 leading-4">
-                Tiền đặt cọc ký quỹ giữ tại ngân hàng Techcombank đã được giải
-                tỏa hoàn trả tự động an toàn về tài khoản của bạn.
+                Việc trả nhà và hoàn cọc đã hoàn tất theo bảng khấu trừ cọc.
               </Text>
             </View>
           </View>
@@ -388,11 +387,11 @@ export function TabProgress({
               )}
             </View>
             <Text className="font-semibold text-xs text-fg">
-              Thanh toán cọc ký quỹ
+              Thanh toán tiền cọc
             </Text>
             <Text className="text-[10px] text-muted mt-0.5">
               {depositPaid
-                ? 'Đã chuyển tiền cọc ký quỹ'
+                ? 'Đã chuyển tiền cọc'
                 : 'Nộp cọc sau khi hai bên đã ký hợp đồng'}
             </Text>
           </View>

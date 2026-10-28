@@ -74,7 +74,7 @@ export function BlockchainTrust({
           { label: 'Chủ nhà đã định danh KYC khớp với cơ sở dữ liệu quốc gia' },
           { label: 'Sổ hồng căn hộ đã được băm Blockchain chống giả mạo' },
           {
-            label: 'Hợp đồng liên kết Smart Contract ký quỹ tự động giải ngân',
+            label: 'Hợp đồng được lưu vết chống sửa đổi',
           },
         ].map((item, idx) => (
           <View key={idx} className="flex-row items-start gap-2.5">

@@ -102,11 +102,11 @@ export function TabBlockchain({
                 },
                 {
                   field: 'Ngân hàng giữ',
-                  value: 'Techcombank - TK ký quỹ trung gian',
+                  value: 'Tài khoản ngân hàng của chủ nhà',
                 },
                 {
                   field: 'Trạng thái',
-                  value: 'Đã khóa bảo chứng an toàn',
+                  value: 'Đã ghi nhận',
                 },
               ],
             },
@@ -118,7 +118,7 @@ export function TabBlockchain({
                 { field: 'Mã hợp đồng', value: 'CTR-2026-0048' },
                 {
                   field: 'Ký số bằng',
-                  value: 'Fabric CA X.509 (ECDSA P-256)',
+                  value: 'Chữ ký số của hệ thống',
                 },
               ],
             },
@@ -130,7 +130,7 @@ export function TabBlockchain({
                 { field: 'Mã hợp đồng', value: 'CTR-2026-0048' },
                 {
                   field: 'Ký số bằng',
-                  value: 'Fabric CA X.509 (ECDSA P-256)',
+                  value: 'Chữ ký số của hệ thống',
                 },
               ],
             },

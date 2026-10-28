@@ -1,5 +1,3 @@
-import type { MobileDepositEscrow } from '../api/payments-api'
-
 export function isDepositConflict(error: unknown): boolean {
   return (
     typeof error === 'object' &&
@@ -9,7 +7,7 @@ export function isDepositConflict(error: unknown): boolean {
   )
 }
 
-/** Backend rejects non-Ví Mộc gateways for deposits when escrow is enabled. */
+/** Backend rejects non-Ví Mộc gateways for deposits. */
 export function isDepositProviderUnsupported(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false
   const { status, body } = error as {
@@ -39,34 +37,4 @@ const FALLBACK_STATUS_LABEL = 'Đang cập nhật'
 /** Plain-language deposit status; unknown codes never reach the screen raw. */
 export function getDepositStatusLabel(status: string): string {
   return DEPOSIT_STATUS_LABEL[status] ?? FALLBACK_STATUS_LABEL
-}
-
-export type DepositEscrowStage =
-  | 'held'
-  | 'releasing'
-  | 'released'
-  | 'refunding'
-  | 'refunded'
-
-/**
- * Where the escrowed deposit is right now, or null for legacy (direct-paid)
- * agreements and for escrow that has not been funded yet.
- */
-export function getDepositEscrowStage(
-  status: string,
-  escrow: MobileDepositEscrow | null | undefined
-): DepositEscrowStage | null {
-  // Legacy direct-paid deposits have no escrow record; status alone (even
-  // released/refunded) must not be read as an escrow stage for them.
-  if (!escrow) return null
-  if (status === 'released') return 'released'
-  if (status === 'refunded') return 'refunded'
-  if (escrow.status === 'AUTO_REFUNDED') return 'refunded'
-  const settlement = escrow.settlement
-  if (settlement) {
-    const done = settlement.state === 'settled'
-    if (settlement.kind === 'release') return done ? 'released' : 'releasing'
-    return done ? 'refunded' : 'refunding'
-  }
-  return escrow.status === 'HELD' ? 'held' : null
 }

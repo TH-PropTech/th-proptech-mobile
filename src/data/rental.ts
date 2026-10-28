@@ -173,7 +173,7 @@ export const landlordJourneySteps: JourneyStep[] = [
     id: 'deposit',
     label: 'Nhận cọc',
     status: 'upcoming',
-    description: 'Khách thuê chuyển cọc giữ chỗ qua Escrow.',
+    description: 'Khách thuê chuyển cọc giữ chỗ cho chủ nhà.',
   },
   {
     id: 'contract',
@@ -213,7 +213,7 @@ export const landlordContracts: Contract[] = [
 export const landlordPayments: Payment[] = [
   {
     id: 'PAY-LAND-DEP',
-    title: 'Nhận cọc giữ chỗ (Escrow)',
+    title: 'Nhận cọc giữ chỗ',
     amount: 18_000_000,
     dueDate: '15/06/2026',
     status: 'due',
