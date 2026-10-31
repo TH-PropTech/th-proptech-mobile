@@ -404,48 +404,52 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           </Pressable>
 
           {/* Description */}
-          <View className="gap-2.5">
-            <Text className="font-display font-bold text-base text-fg">
-              Thông tin chi tiết
-            </Text>
-            <Text className="font-body text-sm text-fg leading-6 text-muted">
-              {property.description}
-            </Text>
-          </View>
+          {property.description?.trim() ? (
+            <View className="gap-2.5">
+              <Text className="font-display font-bold text-base text-fg">
+                Thông tin chi tiết
+              </Text>
+              <Text className="font-body text-sm text-fg leading-6 text-muted">
+                {property.description}
+              </Text>
+            </View>
+          ) : null}
 
           {/* Specifications */}
           <PropertySpecifications property={property} />
 
           {/* Amenities Grid */}
-          <View className="gap-3">
-            <Text className="font-display font-bold text-base text-fg">
-              Tiện ích nội khu
-            </Text>
-            <View className="flex-row flex-wrap gap-2.5">
-              {property.amenities.map(key => {
-                const normalizedKey =
-                  DB_TO_AMENITY_KEY[key] || (key as AmenityKey)
-                const item = amenityLabels[normalizedKey]
-                const label = item?.label || key
-                const iconName = item?.icon || 'checkmark-circle-outline'
-                return (
-                  <View
-                    key={key}
-                    className="flex-row items-center gap-1.5 bg-surface border border-border rounded-full px-3.5 py-2"
-                  >
-                    <Ionicons
-                      name={iconName}
-                      size={15}
-                      color={themeColors.primary}
-                    />
-                    <Text className="font-semibold text-xs text-muted">
-                      {label}
-                    </Text>
-                  </View>
-                )
-              })}
+          {property.amenities.length > 0 ? (
+            <View className="gap-3">
+              <Text className="font-display font-bold text-base text-fg">
+                Tiện ích nội khu
+              </Text>
+              <View className="flex-row flex-wrap gap-2.5">
+                {property.amenities.map(key => {
+                  const normalizedKey =
+                    DB_TO_AMENITY_KEY[key] || (key as AmenityKey)
+                  const item = amenityLabels[normalizedKey]
+                  const label = item?.label || key
+                  const iconName = item?.icon || 'checkmark-circle-outline'
+                  return (
+                    <View
+                      key={key}
+                      className="flex-row items-center gap-1.5 bg-surface border border-border rounded-full px-3.5 py-2"
+                    >
+                      <Ionicons
+                        name={iconName}
+                        size={15}
+                        color={themeColors.primary}
+                      />
+                      <Text className="font-semibold text-xs text-muted">
+                        {label}
+                      </Text>
+                    </View>
+                  )
+                })}
+              </View>
             </View>
-          </View>
+          ) : null}
 
           <PropertyP1Features
             property={property}

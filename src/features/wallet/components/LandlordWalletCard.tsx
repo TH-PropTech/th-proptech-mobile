@@ -115,9 +115,7 @@ export function LandlordWalletCard(): React.ReactElement {
 
   return (
     <Card className="mx-4 mt-4 gap-3">
-      <Text className="font-display text-base font-bold text-fg">
-        Ví nhận tiền
-      </Text>
+      <Text className="font-display text-base font-bold text-fg">Ví Mộc</Text>
       {loading ? (
         <Text className="text-xs text-muted">Đang tải ví…</Text>
       ) : null}
@@ -148,7 +146,7 @@ export function LandlordWalletCard(): React.ReactElement {
             </Text>
           </View>
           <Button variant="secondary" onPress={() => setEditing(true)}>
-            Đổi tài khoản
+            Quản lý ví
           </Button>
           {items.map(item => (
             <View

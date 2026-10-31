@@ -8,26 +8,17 @@ import type {
   MobileContract,
   MobileContractFlow,
   MobileContractParty,
-  MobileContractStatus,
 } from '../api/contracts-api'
+import {
+  displayOrNotUpdated,
+  getContractStatusLabel,
+} from '../lib/contract-labels'
 import {
   buildProgressSteps,
   resolveNextAction,
   summarizeParty,
   type ProgressState,
 } from './contract-detail-state'
-
-const STATUS_LABEL: Record<MobileContractStatus, string> = {
-  draft: 'Bản nháp',
-  'deposit-pending': 'Chờ đặt cọc',
-  'deposit-paid': 'Đã đặt cọc',
-  'awaiting-signature': 'Chờ ký',
-  'fully-signed-pending-deposit': 'Đã ký, chờ cọc',
-  active: 'Đang hiệu lực',
-  terminated: 'Đã chấm dứt',
-  cancelled: 'Đã hủy',
-  completed: 'Hoàn tất',
-}
 
 const STEP_ICON: Record<ProgressState, keyof typeof Ionicons.glyphMap> = {
   done: 'checkmark-circle',
@@ -56,15 +47,15 @@ export function ContractSummaryCard({
     <Card className="gap-3">
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
-          <Text className="text-[10px] font-bold uppercase tracking-wider text-muted">
-            Hợp đồng {contract.contractCode}
+          <Text className="text-[11px] font-bold uppercase tracking-wider text-muted">
+            Hợp đồng thuê căn hộ
           </Text>
           <Text className="font-display text-base font-bold text-fg">
-            {contract.propertyTitle}
+            {displayOrNotUpdated(contract.propertyTitle)}
           </Text>
         </View>
         <Badge variant={contract.status === 'active' ? 'success' : 'primary'}>
-          {STATUS_LABEL[contract.status]}
+          {getContractStatusLabel(contract.status)}
         </Badge>
       </View>
       <View className="flex-row flex-wrap gap-3">

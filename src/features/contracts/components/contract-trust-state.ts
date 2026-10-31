@@ -34,7 +34,7 @@ export function getMobileContractGatePresentation(
       label: 'Đã ký đủ, đang chờ xác nhận cọc',
       guidance:
         policy.nextAction ??
-        'Xác nhận khoản cọc bắt buộc để kích hoạt hợp đồng; chưa có bằng chứng Fabric confirmed.',
+        'Xác nhận khoản cọc bắt buộc để kích hoạt hợp đồng; chưa có bằng chứng lưu vết.',
       icon: 'time-outline',
     }
   }
@@ -60,22 +60,21 @@ export function getMobileSmartCaStatusPresentation(
     case 'signed':
       return {
         label: 'Đã ký SmartCA',
-        guidance: 'Đã nhận bằng chứng chứng thư cho digest đang khóa.',
+        guidance: 'Đã nhận bằng chứng chữ ký cho nội dung hợp đồng đang khóa.',
         retryable: false,
         icon: 'checkmark-circle-outline',
       }
     case 'rejected':
       return {
         label: 'SmartCA bị từ chối',
-        guidance:
-          'Mở lại giao dịch ký mới. Hệ thống không chuyển sang OTP để gắn nhãn SmartCA.',
+        guidance: 'Mở lại giao dịch ký mới.',
         retryable: true,
         icon: 'close-circle-outline',
       }
     case 'expired':
       return {
         label: 'Phiên SmartCA đã hết hạn',
-        guidance: 'Tạo lại phiên trên cùng canonical PDF đang khóa.',
+        guidance: 'Tạo lại phiên ký trên cùng bản PDF hợp đồng đang khóa.',
         retryable: true,
         icon: 'time-outline',
       }

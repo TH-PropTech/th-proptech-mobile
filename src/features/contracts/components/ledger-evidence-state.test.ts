@@ -7,8 +7,8 @@ import {
 
 describe('ledger evidence presentation', () => {
   it('labels network and hides simulation block numbers', () => {
-    expect(ledgerNetworkLabel('simulation')).toBe('simulation')
-    expect(ledgerNetworkLabel('fabric')).toBe('Fabric')
+    expect(ledgerNetworkLabel('simulation')).toBe('Chế độ thử nghiệm')
+    expect(ledgerNetworkLabel('fabric')).toBe('Lưu vết chống sửa đổi')
     expect(shouldShowBlockNumber('simulation', 12)).toBe(false)
     expect(shouldShowBlockNumber('fabric', 12)).toBe(true)
   })

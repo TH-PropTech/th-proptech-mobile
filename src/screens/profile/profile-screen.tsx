@@ -13,10 +13,6 @@ import { TabMaintenance } from './tab-maintenance'
 import { TabBlockchain } from './tab-blockchain'
 import { TabSecurity } from './tab-security'
 import { TabHandbook } from './tab-handbook'
-import { ModalPropertySelector } from './modal-property-selector'
-import { ModalContract } from './modal-contract'
-import { ModalHandover } from './modal-handover'
-import { ModalHandoverArchive } from './modal-handover-archive'
 import { useProfileState } from './use-profile-state'
 import { PROFILE_FEATURE_LINKS } from './profile-feature-links'
 import { themeColors } from '@/shared/config/theme'
@@ -71,41 +67,12 @@ export function ProfileScreen(): React.ReactElement {
         className="flex-1 bg-transparent"
       >
         <ProfileHeader
-          role={state.role}
           isKycVerified={state.isKycVerified}
-          walletConnected={state.walletConnected}
-          walletAddress={state.walletAddress}
-          usdtBalance={state.usdtBalance}
-          handleConnectWallet={state.handleConnectWallet}
           userName={user.fullName}
           userEmail={user.email}
         />
 
         {state.role === 'landlord' ? <LandlordWalletCard /> : null}
-
-        {/* Property Selector for Landlord */}
-        {state.role === 'landlord' && (
-          <View className="bg-white border-b border-border p-4 flex-row justify-between items-center gap-3">
-            <View className="flex-1">
-              <Text className="font-bold text-[10px] text-muted uppercase">
-                Căn hộ đang quản lý
-              </Text>
-              <Text
-                className="font-display font-bold text-xs text-fg mt-0.5"
-                numberOfLines={1}
-              >
-                {state.activeProperty.name}
-              </Text>
-            </View>
-            <Pressable
-              onPress={() => state.setShowPropertyModal(true)}
-              className="bg-surface border border-border px-3 py-1.5 rounded-xl flex-row items-center gap-1.5 active:bg-surface-muted"
-            >
-              <Text className="font-semibold text-xs text-fg">Chọn căn hộ</Text>
-              <Ionicons name="chevron-down" size={14} color={themeColors.fg} />
-            </Pressable>
-          </View>
-        )}
 
         <View className="border-b border-border bg-surface px-4 py-4">
           <Text className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
@@ -166,6 +133,7 @@ export function ProfileScreen(): React.ReactElement {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingRight: 24 }}
           className="border-b border-border bg-surface px-4 py-2 flex-row"
         >
           {(
@@ -174,7 +142,7 @@ export function ProfileScreen(): React.ReactElement {
               { id: 'handbook', label: 'Cẩm nang' },
               { id: 'bills', label: 'Hóa đơn' },
               { id: 'maintenance', label: 'Bảo trì' },
-              { id: 'blockchain', label: 'Nhật ký giao dịch' },
+              { id: 'blockchain', label: 'Nhật ký' },
               { id: 'security', label: 'Bảo mật' },
             ] as const
           ).map(tab => (
@@ -203,23 +171,8 @@ export function ProfileScreen(): React.ReactElement {
               role={state.role}
               isKycVerified={state.isKycVerified}
               cccdUploaded={state.cccdUploaded}
-              depositPaid={state.depositPaid}
-              contractSigned={state.contractSigned}
-              firstMonthPaid={state.firstMonthPaid}
-              handoverSigned={state.handoverSigned}
-              leaseTerminated={state.leaseTerminated}
-              activeProperty={state.activeProperty}
-              activePropertyId={state.activePropertyId}
-              progressPercent={state.progressPercent}
               handleKycUpload={state.handleKycUpload}
               handleVerifyKyc={state.handleVerifyKyc}
-              handlePayDeposit={state.handlePayDeposit}
-              handleOpenContractModal={state.handleOpenContractModal}
-              handlePayRent={state.handlePayRent}
-              handleViewSignedContract={state.handleViewSignedContract}
-              handleTerminateLease={state.handleTerminateLease}
-              setShowHandoverModal={state.setShowHandoverModal}
-              setShowHandoverArchiveModal={state.setShowHandoverArchiveModal}
             />
           )}
 
@@ -229,7 +182,7 @@ export function ProfileScreen(): React.ReactElement {
             <TabBills
               role={state.role}
               bills={state.bills}
-              firstMonthPaid={state.firstMonthPaid}
+              firstMonthPaid={false}
             />
           )}
 
@@ -270,39 +223,6 @@ export function ProfileScreen(): React.ReactElement {
           </Button>
         </View>
       </ScrollView>
-
-      {/* Modals */}
-      <ModalPropertySelector
-        visible={state.showPropertyModal}
-        onClose={() => state.setShowPropertyModal(false)}
-        properties={state.properties}
-        activePropertyId={state.activePropertyId}
-        onSelectProperty={state.handlePropertyChange}
-      />
-
-      <ModalContract
-        visible={state.showContractModal}
-        onClose={() => state.setShowContractModal(false)}
-        role={state.role}
-        contractViewOnly={state.contractViewOnly}
-        activeProperty={state.activeProperty}
-        handleSignContract={state.handleSignContract}
-      />
-
-      <ModalHandover
-        visible={state.showHandoverModal}
-        onClose={() => state.setShowHandoverModal(false)}
-        handoverChecks={state.handoverChecks}
-        setHandoverChecks={state.setHandoverChecks}
-        handleConfirmHandover={state.handleConfirmHandover}
-      />
-
-      <ModalHandoverArchive
-        visible={state.showHandoverArchiveModal}
-        onClose={() => state.setShowHandoverArchiveModal(false)}
-        role={state.role}
-        activeProperty={state.activeProperty}
-      />
     </Screen>
   )
 }

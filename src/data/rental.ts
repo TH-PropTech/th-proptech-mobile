@@ -34,7 +34,8 @@ export const journeySteps: JourneyStep[] = [
     id: 'deposit',
     label: 'Đặt cọc',
     status: 'current',
-    description: 'Thanh toán cọc giữ chỗ trước 18/06/2026.',
+    description: 'Thanh toán cọc giữ chỗ.',
+    dueAt: '2026-06-18T23:59:59+07:00',
   },
   {
     id: 'contract',

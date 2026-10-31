@@ -86,17 +86,19 @@ export function PropertyCard({
       </View>
       <View className="flex-1 justify-between p-4">
         <View className="gap-1">
-          <View className="flex-row items-center gap-1.5">
-            {property.verified ? (
-              <Ionicons name="checkmark-circle" size={15} color="#6B8E4E" />
-            ) : null}
-            <Text
-              numberOfLines={1}
-              className="font-medium text-xs text-muted flex-1"
-            >
-              {property.projectName || property.location}
-            </Text>
-          </View>
+          {property.projectName || property.verified ? (
+            <View className="flex-row items-center gap-1.5">
+              {property.verified ? (
+                <Ionicons name="checkmark-circle" size={15} color="#6B8E4E" />
+              ) : null}
+              <Text
+                numberOfLines={1}
+                className="font-medium text-xs text-muted flex-1"
+              >
+                {property.projectName || 'Đã xác minh'}
+              </Text>
+            </View>
+          ) : null}
           <Text
             numberOfLines={2}
             className="font-display text-base leading-6 text-fg"

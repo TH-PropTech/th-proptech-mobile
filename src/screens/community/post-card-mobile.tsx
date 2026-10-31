@@ -8,7 +8,7 @@ import type { UserProfile } from '@/domain/types'
 const ROLE_LABEL = {
   tenant: 'Khách thuê',
   landlord: 'Chủ nhà',
-  staff: 'staff',
+  staff: 'Nhân viên',
   admin: 'Admin',
 } as const
 

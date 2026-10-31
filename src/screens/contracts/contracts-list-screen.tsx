@@ -7,6 +7,10 @@ import {
   getMobileContracts,
   type MobileContract,
 } from '@/features/contracts/api/contracts-api'
+import {
+  displayOrNotUpdated,
+  getContractStatusLabel,
+} from '@/features/contracts/lib/contract-labels'
 
 export function ContractsListScreen(): React.ReactElement {
   const [items, setItems] = useState<MobileContract[]>([])
@@ -60,10 +64,11 @@ export function ContractsListScreen(): React.ReactElement {
           }
           className="gap-2 rounded-2xl border border-border bg-surface p-4"
         >
-          <Text className="font-bold text-sm text-fg">{item.contractCode}</Text>
-          <Text className="text-xs text-muted">{item.propertyTitle}</Text>
+          <Text className="font-bold text-sm text-fg">
+            {displayOrNotUpdated(item.propertyTitle)}
+          </Text>
           <Text className="text-xs font-semibold text-primary">
-            {item.status}
+            {getContractStatusLabel(item.status)}
           </Text>
         </Pressable>
       ))}

@@ -75,7 +75,7 @@ describe('mobile contract trust panel state helpers', () => {
     ).toMatch(/chờ xác nhận/i)
     expect(getMobileSmartCaStatusPresentation('signed').label).toMatch(/Đã ký/i)
     expect(getMobileSmartCaStatusPresentation('rejected').guidance).toMatch(
-      /không chuyển sang OTP/i
+      /giao dịch ký mới/i
     )
     expect(getMobileSmartCaStatusPresentation('expired').retryable).toBe(true)
   })

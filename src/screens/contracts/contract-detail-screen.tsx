@@ -3,13 +3,13 @@ import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { useApp } from '@/hooks/use-app'
 import { Screen } from '@/shared/ui/screen'
-import { AppHeader } from '@/shared/ui/app-header'
 import {
   getMobileContract,
   getMobileContractView,
   type MobileContract,
   type MobileContractView,
 } from '@/features/contracts/api/contracts-api'
+import { displayOrNotUpdated } from '@/features/contracts/lib/contract-labels'
 import { MobileContractTrustPanel } from '@/features/contracts/components/contract-trust-panel'
 import {
   ContractAmendmentsCard,
@@ -176,11 +176,14 @@ export function ContractDetailScreen({
 
   return (
     <Screen>
-      <AppHeader title={view?.contract.code ?? 'Hợp đồng'} />
+      <Text
+        accessibilityRole="header"
+        className="py-3 font-display text-xl text-fg"
+      >
+        {contract ? displayOrNotUpdated(contract.propertyTitle) : 'Hợp đồng'}
+      </Text>
       <Pressable onPress={() => router.back()}>
-        <Text className="text-xs font-semibold text-primary">
-          Quay lại danh sách
-        </Text>
+        <Text className="text-xs font-semibold text-primary">Quay lại</Text>
       </Pressable>
       {!view && !error ? (
         <ActivityIndicator accessibilityLabel="Đang tải" />
