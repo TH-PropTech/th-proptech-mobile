@@ -1,6 +1,7 @@
 import { View, Text, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
+import { maskCitizenId } from '@/shared/lib/format'
 
 interface RecommendationItem {
   id: number
@@ -69,7 +70,7 @@ export function KYCSuccessView({
           <View className="flex-row justify-between">
             <Text className="font-body text-xs text-muted">Số CCCD:</Text>
             <Text className="font-semibold text-xs text-fg">
-              {form.cccdNumber}
+              {maskCitizenId(form.cccdNumber)}
             </Text>
           </View>
           <View className="flex-row justify-between">

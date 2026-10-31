@@ -29,6 +29,19 @@ function source(
 }
 
 describe('splitLegalSources', () => {
+  it('drops duplicate keys and keeps the first occurrence in order', () => {
+    const result = splitLegalSources([
+      source('procedure', 'dvc-1'),
+      source('procedure', 'dvc-1'),
+      source('legal_text', 'law-1'),
+      source('legal_text', 'law-1'),
+      source('procedure', 'dvc-2'),
+    ])
+
+    expect(result.procedures.map(item => item.key)).toEqual(['dvc-1', 'dvc-2'])
+    expect(result.legalTexts.map(item => item.key)).toEqual(['law-1'])
+  })
+
   it('separates online procedures from legal texts and keeps order', () => {
     const result = splitLegalSources([
       source('legal_text', 'law-1'),

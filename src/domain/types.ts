@@ -125,6 +125,8 @@ export interface JourneyStep {
   label: string
   status: JourneyStatus
   description?: string
+  /** Hạn hoàn thành của bước (ISO); dùng để hiện "Đã quá hạn". */
+  dueAt?: string
   proofHash?: string
 }
 

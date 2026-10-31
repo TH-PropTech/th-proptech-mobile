@@ -42,7 +42,7 @@ export function ContractDocumentCard({
       </View>
       {view.hash ? (
         <Text className="font-mono text-[11px] text-muted">
-          Hash: {view.hash}
+          Mã xác thực nội dung: {view.hash}
         </Text>
       ) : null}
 

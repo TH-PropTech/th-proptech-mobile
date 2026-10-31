@@ -64,7 +64,7 @@ export function useCommunityState() {
   const { user, authenticated } = useApp()
   const [posts, setPosts] = useState<CommunityPost[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(true)
   const [topicFilter, setTopicFilter] = useState<
     'all' | 'qa' | 'review' | 'roommate'
   >('all')

@@ -39,7 +39,7 @@ export function LedgerEvidenceList({
           </Text>
           {entry.txHash ? (
             <Text selectable className="font-mono text-[10px] text-muted">
-              Tx: {entry.txHash}
+              Mã giao dịch lưu vết: {entry.txHash}
             </Text>
           ) : null}
           {shouldShowBlockNumber(networkMode, entry.blockNumber) ? (

@@ -29,7 +29,9 @@ export function ledgerEventLabel(event: string): string {
 export function ledgerNetworkLabel(
   networkMode: 'simulation' | 'fabric'
 ): string {
-  return networkMode === 'fabric' ? 'Fabric' : 'simulation'
+  return networkMode === 'fabric'
+    ? 'Lưu vết chống sửa đổi'
+    : 'Chế độ thử nghiệm'
 }
 
 export function shouldShowBlockNumber(

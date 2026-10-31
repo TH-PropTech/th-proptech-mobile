@@ -85,11 +85,8 @@ export function FilterSection({
 
       {/* Quick horizontal filter tag bar */}
       {!showFilters ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-        >
+        // Xuống dòng thay vì cuộn ngang để không chip nào bị cắt chữ ở mép.
+        <View className="flex-row flex-wrap gap-2">
           {activeTab === 'single' && (
             <ChoiceChip
               label="Còn trống"
@@ -129,7 +126,7 @@ export function FilterSection({
               setSelectedBeds(beds => (beds === 2 ? undefined : 2))
             }
           />
-        </ScrollView>
+        </View>
       ) : null}
 
       {/* Detailed Expandable Filter Panel */}

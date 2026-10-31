@@ -13,9 +13,16 @@ import { useApp } from '@/hooks/use-app'
 import { useCommunityState } from './use-community-state'
 import { PostCardMobile } from './post-card-mobile'
 import { CreatePostModal } from './create-post-modal'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { getFeedState } from './feed-state'
 
 export function CommunityScreen(): React.ReactElement {
   const state = useCommunityState()
+  const feedState = getFeedState({
+    isLoading: state.isLoading,
+    loadError: state.loadError,
+    postCount: state.approvedPosts.length,
+  })
   const { authenticated } = useApp()
   const [activeTab, setActiveTab] = React.useState<'public' | 'my-posts'>(
     'public'
@@ -127,7 +134,24 @@ export function CommunityScreen(): React.ReactElement {
       >
         <View className="px-4 py-5 gap-4">
           {/* Feed Content */}
-          {state.loadError ? (
+          {feedState === 'loading' ? (
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel="Đang tải thảo luận"
+              className="gap-4"
+            >
+              {[0, 1, 2].map(key => (
+                <View
+                  key={key}
+                  className="bg-white border border-border rounded-2xl p-4 gap-3"
+                >
+                  <Skeleton className="h-9 w-2/5" />
+                  <Skeleton className="h-4 w-4/5" />
+                  <Skeleton className="h-4 w-3/5" />
+                </View>
+              ))}
+            </View>
+          ) : feedState === 'error' ? (
             <View className="bg-white border border-border border-dashed rounded-2xl p-8 items-center gap-3">
               <Text className="font-body text-xs text-muted">
                 {state.loadError}
@@ -141,7 +165,7 @@ export function CommunityScreen(): React.ReactElement {
                 </Text>
               </Pressable>
             </View>
-          ) : state.approvedPosts.length === 0 ? (
+          ) : feedState === 'empty' ? (
             <View className="bg-white border border-border border-dashed rounded-2xl p-8 items-center">
               <Ionicons name="chatbubbles-outline" size={32} color="#A49389" />
               <Text className="font-body text-xs text-muted mt-2">

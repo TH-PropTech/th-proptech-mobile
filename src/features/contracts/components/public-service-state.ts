@@ -30,9 +30,13 @@ export function splitLegalSources(sources: MobileLegalSource[]): {
   procedures: MobileLegalSource[]
   legalTexts: MobileLegalSource[]
 } {
+  // Khử trùng theo key (giữ bản đầu tiên) để không phát cảnh báo key trùng khi render.
+  const unique = sources.filter(
+    (source, index) => sources.findIndex(s => s.key === source.key) === index
+  )
   return {
-    procedures: sources.filter(source => source.kind === 'procedure'),
-    legalTexts: sources.filter(source => source.kind === 'legal_text'),
+    procedures: unique.filter(source => source.kind === 'procedure'),
+    legalTexts: unique.filter(source => source.kind === 'legal_text'),
   }
 }
 

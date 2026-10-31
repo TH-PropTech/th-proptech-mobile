@@ -12,6 +12,7 @@ import {
   TransactionDetailsModal,
   ContractSignModal,
 } from '@/features/journey/journey-modals'
+import { describeDeadline } from './deadline-label'
 import { getRecordEventLabel } from './record-event-label'
 import { useJourneyState, type ActiveTab } from './use-journey-state'
 import { useApp } from '@/hooks/use-app'
@@ -23,6 +24,7 @@ import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
+  const deadline = describeDeadline(state.nextStep?.dueAt)
   const { user } = useApp()
   const canToggleRole = canSwitchRole(user)
 
@@ -162,6 +164,7 @@ export function JourneyScreen(): React.ReactElement {
                     {state.nextStep.label}
                   </Text>{' '}
                   - {state.nextStep.description}
+                  {deadline ? ` ${deadline.label}.` : ''}
                 </Text>
               )}
             </View>

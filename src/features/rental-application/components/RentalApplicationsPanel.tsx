@@ -10,11 +10,13 @@ import {
 } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
 import {
+  getApartmentTitleMobile,
   getRentalApplicationsMobile,
   respondRentalApplicationMobile,
   type MobileRentalApplication,
 } from '../api/rental-application-api'
 import { resolveContractHandoffId } from './rental-application-handoff'
+import { describeRentalApplication } from './rental-application-view'
 
 export function RentalApplicationsPanel({
   mode,
@@ -22,6 +24,7 @@ export function RentalApplicationsPanel({
   mode: 'tenant' | 'landlord'
 }): React.ReactElement {
   const [items, setItems] = useState<MobileRentalApplication[]>([])
+  const [titles, setTitles] = useState<Record<string, string | null>>({})
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -31,7 +34,13 @@ export function RentalApplicationsPanel({
     setLoading(true)
     setError(null)
     try {
-      setItems(await getRentalApplicationsMobile(mode))
+      const loaded = await getRentalApplicationsMobile(mode)
+      setItems(loaded)
+      const ids = [...new Set(loaded.map(item => item.apartmentId))]
+      const entries = await Promise.all(
+        ids.map(async id => [id, await getApartmentTitleMobile(id)] as const)
+      )
+      setTitles(Object.fromEntries(entries))
     } catch (loadError) {
       setError(
         loadError instanceof Error
@@ -89,79 +98,81 @@ export function RentalApplicationsPanel({
       {!loading && !error && items.length === 0 ? (
         <Text className="text-xs text-muted">Chưa có đơn thuê.</Text>
       ) : null}
-      {items.map(item => (
-        <View key={item._id} className="gap-2 rounded-xl bg-surface-muted p-3">
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="flex-1 text-sm font-semibold text-fg">
-              Căn hộ {item.apartmentId}
-            </Text>
-            <Text className="text-xs font-bold text-primary">
-              {item.status}
-            </Text>
-          </View>
-          <Text className="text-xs text-muted">
-            {item.occupants} người ·{' '}
-            {item.packageSnapshot?.durationMonths ?? '—'} tháng · Chuyển vào{' '}
-            {new Date(item.moveInDate).toLocaleDateString('vi-VN')}
-          </Text>
-          {resolveContractHandoffId(item.contractId) ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() =>
-                router.push(
-                  `/contracts/${encodeURIComponent(resolveContractHandoffId(item.contractId) ?? '')}` as Href
-                )
-              }
-              className="rounded-lg border border-primary/30 bg-primary-soft p-2.5"
-            >
-              <Text className="text-center text-xs font-bold text-primary">
-                Mở hợp đồng
+      {items.map(item => {
+        const card = describeRentalApplication(item, titles)
+        return (
+          <View
+            key={item._id}
+            className="gap-2 rounded-xl bg-surface-muted p-3"
+          >
+            <View className="flex-row items-center justify-between gap-2">
+              <Text className="flex-1 text-sm font-semibold text-fg">
+                {card.name}
               </Text>
-            </Pressable>
-          ) : null}
-          {item.packageSnapshot?.durationMonths === 1 ? (
-            <View
-              accessibilityLabel="Hợp đồng legacy một tháng chỉ đọc"
-              className="flex-row items-center gap-1"
-            >
-              <Ionicons
-                name="lock-closed-outline"
-                size={14}
-                color={themeColors.muted}
-              />
-              <Text className="text-xs text-muted">
-                Hợp đồng legacy chỉ đọc; không thể dùng lại cho đơn mới.
+              <Text className="shrink-0 text-xs font-bold text-primary">
+                {card.statusLabel}
               </Text>
             </View>
-          ) : null}
-          {mode === 'landlord' && item.status === 'pending' ? (
-            <>
-              <TextInput
-                value={reasons[item._id] ?? ''}
-                placeholder="Mã lý do quyết định"
-                placeholderTextColor={themeColors.muted}
-                onChangeText={value =>
-                  setReasons(current => ({ ...current, [item._id]: value }))
+            <Text className="text-xs text-muted">{card.summary}</Text>
+            {resolveContractHandoffId(item.contractId) ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() =>
+                  router.push(
+                    `/contracts/${encodeURIComponent(resolveContractHandoffId(item.contractId) ?? '')}` as Href
+                  )
                 }
-                className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm text-fg"
-              />
-              <View className="flex-row gap-2">
-                <DecisionButton
-                  label="Từ chối"
-                  disabled={savingId === item._id}
-                  onPress={() => void respond(item, 'rejected')}
+                className="rounded-lg border border-primary/30 bg-primary-soft p-2.5"
+              >
+                <Text className="text-center text-xs font-bold text-primary">
+                  Mở hợp đồng
+                </Text>
+              </Pressable>
+            ) : null}
+            {item.packageSnapshot?.durationMonths === 1 ? (
+              <View
+                accessibilityLabel="Hợp đồng legacy một tháng chỉ đọc"
+                className="flex-row items-center gap-1"
+              >
+                <Ionicons
+                  name="lock-closed-outline"
+                  size={14}
+                  color={themeColors.muted}
                 />
-                <DecisionButton
-                  label="Chấp nhận"
-                  primary
-                  disabled={savingId === item._id}
-                  onPress={() => void respond(item, 'accepted')}
-                />
+                <Text className="text-xs text-muted">
+                  Hợp đồng legacy chỉ đọc; không thể dùng lại cho đơn mới.
+                </Text>
               </View>
-            </>
-          ) : null}
-        </View>
-      ))}
+            ) : null}
+            {mode === 'landlord' && item.status === 'pending' ? (
+              <>
+                <TextInput
+                  value={reasons[item._id] ?? ''}
+                  placeholder="Mã lý do quyết định"
+                  placeholderTextColor={themeColors.muted}
+                  onChangeText={value =>
+                    setReasons(current => ({ ...current, [item._id]: value }))
+                  }
+                  className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm text-fg"
+                />
+                <View className="flex-row gap-2">
+                  <DecisionButton
+                    label="Từ chối"
+                    disabled={savingId === item._id}
+                    onPress={() => void respond(item, 'rejected')}
+                  />
+                  <DecisionButton
+                    label="Chấp nhận"
+                    primary
+                    disabled={savingId === item._id}
+                    onPress={() => void respond(item, 'accepted')}
+                  />
+                </View>
+              </>
+            ) : null}
+          </View>
+        )
+      })}
     </View>
   )
 }

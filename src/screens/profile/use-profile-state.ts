@@ -1,8 +1,7 @@
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import {
-  Property,
   BlockchainLog,
   RentalBill,
   MaintenanceTicket,
@@ -10,9 +9,7 @@ import {
   UseProfileStateResult,
 } from './types'
 import { ActiveSession, NotificationChannels } from './tab-security'
-import { HandoverChecks } from './modal-handover'
 import {
-  INITIAL_PROPERTIES,
   INITIAL_MAINTENANCE_TICKETS,
   INITIAL_BLOCKCHAIN_LOGS,
   INITIAL_BILLS,
@@ -31,39 +28,11 @@ export function useProfileState(): UseProfileStateResult {
   const [activeTab, setActiveTab] = useState<ProfileTab>('progress')
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
 
-  // Wallet & Property states — chưa có API liên kết ngân hàng thật nên
-  // không hiển thị số dư/số tài khoản giả, chỉ theo dõi trạng thái "đã liên kết".
-  const [walletConnected, setWalletConnected] = useState(false)
-  const [walletAddress, setWalletAddress] = useState('')
-  const [usdtBalance, setUsdtBalance] = useState(0)
-  const [activePropertyId, setActivePropertyId] = useState('prop-1')
-  const [showPropertyModal, setShowPropertyModal] = useState(false)
-
-  // Modals visibility states
-  const [showContractModal, setShowContractModal] = useState(false)
-  const [contractViewOnly] = useState(false)
-  const [showHandoverArchiveModal, setShowHandoverArchiveModal] =
-    useState(false)
-  const [showHandoverModal, setShowHandoverModal] = useState(false)
-
   // KYC & Journey States — Khởi tạo isKycVerified dựa trên data thật từ login
   const [isKycVerified, setIsKycVerified] = useState(
     user.kycStatus === 'verified'
   )
   const [cccdUploaded, setCccdUploaded] = useState(false)
-  const [depositPaid] = useState(false)
-  const [contractSigned] = useState(false)
-  const [firstMonthPaid] = useState(false)
-  const [handoverSigned] = useState(false)
-  const [leaseTerminated] = useState(false)
-
-  const [handoverChecks, setHandoverChecks] = useState<HandoverChecks>({
-    livingRoom: 'good',
-    bedroom: 'good',
-    kitchen: 'good',
-    bathroom: 'good',
-  })
-
   // Data lists states
   const [maintenanceTickets, setMaintenanceTickets] = useState<
     MaintenanceTicket[]
@@ -78,15 +47,6 @@ export function useProfileState(): UseProfileStateResult {
   )
   const [notifChannels, setNotifChannels] = useState<NotificationChannels>(
     INITIAL_NOTIF_CHANNELS
-  )
-
-  const properties = INITIAL_PROPERTIES
-
-  const activeProperty = useMemo(
-    () =>
-      (properties.find(p => p.id === activePropertyId) ||
-        properties[0]) as Property,
-    [properties, activePropertyId]
   )
 
   const handleKycUpload = useCallback((): void => {
@@ -105,66 +65,6 @@ export function useProfileState(): UseProfileStateResult {
       'Danh tính (KYC) của bạn đã được xác minh thành công!'
     )
   }, [cccdUploaded])
-
-  // Chưa có API liên kết ngân hàng thật cho mobile. Không giả lập số dư/số
-  // tài khoản: chỉ bật/tắt một cờ "đã liên kết" trống để UI không bị vỡ.
-  const handleConnectWallet = useCallback((): void => {
-    if (walletConnected) {
-      setWalletConnected(false)
-      setWalletAddress('')
-      setUsdtBalance(0)
-      Alert.alert('Ngân hàng', 'Đã hủy liên kết tài khoản ngân hàng.')
-    } else {
-      Alert.alert(
-        'Chưa liên kết',
-        'Tính năng liên kết tài khoản ngân hàng chưa khả dụng trên ứng dụng di động. Vui lòng sử dụng quy trình thanh toán trong chi tiết hợp đồng.'
-      )
-    }
-  }, [walletConnected])
-
-  // Không có hành động đặt cọc/ký/thanh toán/bàn giao độc lập cho PROPERTY
-  // giả định ở đây — các luồng này chạy thật tại màn chi tiết hợp đồng
-  // (/contracts/[id]) với DepositActionCard/Settlement/Handover thật.
-  const goToContractDetail = useCallback((): void => {
-    router.push(`/contracts/${activeProperty.code}` as never)
-  }, [activeProperty.code])
-
-  const handlePayDeposit = useCallback((): void => {
-    Alert.alert(
-      'Chuyển đến hợp đồng',
-      'Thanh toán đặt cọc được thực hiện trong chi tiết hợp đồng.',
-      [
-        { text: 'Hủy', style: 'cancel' },
-        { text: 'Đi tới', onPress: goToContractDetail },
-      ]
-    )
-  }, [goToContractDetail])
-
-  const handleOpenContractModal = useCallback((): void => {
-    if (!isKycVerified) {
-      Alert.alert('Cảnh báo', 'Vui lòng hoàn tất xác minh KYC trước.')
-      return
-    }
-    goToContractDetail()
-  }, [isKycVerified, goToContractDetail])
-
-  const handleViewSignedContract = useCallback((): void => {
-    goToContractDetail()
-  }, [goToContractDetail])
-
-  const handleSignContract = useCallback((): void => {
-    setShowContractModal(false)
-    goToContractDetail()
-  }, [goToContractDetail])
-
-  const handlePayRent = useCallback((): void => {
-    goToContractDetail()
-  }, [goToContractDetail])
-
-  const handleConfirmHandover = useCallback((): void => {
-    setShowHandoverModal(false)
-    goToContractDetail()
-  }, [goToContractDetail])
 
   const handleNewMaintenanceTicket = useCallback((): void => {
     if (!newTicketTitle.trim() || !newTicketDesc.trim()) {
@@ -202,20 +102,6 @@ export function useProfileState(): UseProfileStateResult {
     [role]
   )
 
-  const handleTerminateLease = useCallback((): void => {
-    goToContractDetail()
-  }, [goToContractDetail])
-
-  const handlePropertyChange = useCallback(
-    (propertyId: string): void => {
-      setActivePropertyId(propertyId)
-      setShowPropertyModal(false)
-      const propName = properties.find(p => p.id === propertyId)?.name || ''
-      Alert.alert('Chuyển căn hộ', `Đã chuyển sang quản lý: ${propName}`)
-    },
-    [properties]
-  )
-
   const handleRoleChange = useCallback(
     (newRole: AppRole): void => {
       const resolved = resolveRole(newRole, user)
@@ -223,7 +109,6 @@ export function useProfileState(): UseProfileStateResult {
         Alert.alert('Không có quyền', 'Tài khoản của bạn không có vai trò này.')
       }
       setRole(resolved)
-      setActivePropertyId('prop-1')
       setActiveTab('progress')
     },
     [user]
@@ -247,20 +132,6 @@ export function useProfileState(): UseProfileStateResult {
     )
   }, [])
 
-  const progressPercent = useMemo((): number => {
-    if (leaseTerminated || handoverSigned) return 100
-    if (firstMonthPaid) return 80
-    if (contractSigned && depositPaid) return 60
-    if (contractSigned) return 40
-    return 20
-  }, [
-    leaseTerminated,
-    handoverSigned,
-    firstMonthPaid,
-    contractSigned,
-    depositPaid,
-  ])
-
   const handleToggleLogExpand = useCallback((id: string): void => {
     setExpandedLogId(prev => (prev === id ? null : id))
   }, [])
@@ -271,28 +142,8 @@ export function useProfileState(): UseProfileStateResult {
     setActiveTab,
     expandedLogId,
     setExpandedLogId,
-    walletConnected,
-    walletAddress,
-    usdtBalance,
-    activePropertyId,
-    showPropertyModal,
-    setShowPropertyModal,
-    showContractModal,
-    setShowContractModal,
-    contractViewOnly,
-    showHandoverArchiveModal,
-    setShowHandoverArchiveModal,
-    showHandoverModal,
-    setShowHandoverModal,
     isKycVerified,
     cccdUploaded,
-    depositPaid,
-    contractSigned,
-    firstMonthPaid,
-    handoverSigned,
-    leaseTerminated,
-    handoverChecks,
-    setHandoverChecks,
     maintenanceTickets,
     newTicketTitle,
     setNewTicketTitle,
@@ -306,22 +157,10 @@ export function useProfileState(): UseProfileStateResult {
     setActiveSessions,
     notifChannels,
     setNotifChannels,
-    properties,
-    activeProperty,
-    progressPercent,
     handleKycUpload,
     handleVerifyKyc,
-    handleConnectWallet,
-    handlePayDeposit,
-    handleOpenContractModal,
-    handleViewSignedContract,
-    handleSignContract,
-    handlePayRent,
-    handleConfirmHandover,
     handleNewMaintenanceTicket,
     handleApproveTicket,
-    handleTerminateLease,
-    handlePropertyChange,
     handleRoleChange,
     handleSignOut,
     handleToggleLogExpand,

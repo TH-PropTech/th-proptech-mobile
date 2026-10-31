@@ -228,3 +228,20 @@ export async function respondRentalApplicationMobile(
     { status, reasonCode }
   )
 }
+
+/** Tên căn hộ để hiển thị; lỗi mạng/không có tên trả null để UI hiện "Chưa cập nhật". */
+export async function getApartmentTitleMobile(
+  apartmentId: string
+): Promise<string | null> {
+  try {
+    const apartment = await apiClient.get<{ title?: string }>(
+      `/apartments/${encodeURIComponent(apartmentId)}`
+    )
+    return apartment.title?.trim() || null
+  } catch (cause: unknown) {
+    if (__DEV__) {
+      globalThis.console.warn('Không tải được tên căn hộ', apartmentId, cause)
+    }
+    return null
+  }
+}

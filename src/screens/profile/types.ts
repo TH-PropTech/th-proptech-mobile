@@ -1,5 +1,4 @@
 import { ActiveSession, NotificationChannels } from './tab-security'
-import { HandoverChecks } from './modal-handover'
 
 export interface Property {
   id: string
@@ -49,28 +48,8 @@ export interface UseProfileStateResult {
   setActiveTab: React.Dispatch<React.SetStateAction<ProfileTab>>
   expandedLogId: string | null
   setExpandedLogId: React.Dispatch<React.SetStateAction<string | null>>
-  walletConnected: boolean
-  walletAddress: string
-  usdtBalance: number
-  activePropertyId: string
-  showPropertyModal: boolean
-  setShowPropertyModal: React.Dispatch<React.SetStateAction<boolean>>
-  showContractModal: boolean
-  setShowContractModal: React.Dispatch<React.SetStateAction<boolean>>
-  contractViewOnly: boolean
-  showHandoverArchiveModal: boolean
-  setShowHandoverArchiveModal: React.Dispatch<React.SetStateAction<boolean>>
-  showHandoverModal: boolean
-  setShowHandoverModal: React.Dispatch<React.SetStateAction<boolean>>
   isKycVerified: boolean
   cccdUploaded: boolean
-  depositPaid: boolean
-  contractSigned: boolean
-  firstMonthPaid: boolean
-  handoverSigned: boolean
-  leaseTerminated: boolean
-  handoverChecks: HandoverChecks
-  setHandoverChecks: React.Dispatch<React.SetStateAction<HandoverChecks>>
   maintenanceTickets: MaintenanceTicket[]
   newTicketTitle: string
   setNewTicketTitle: React.Dispatch<React.SetStateAction<string>>
@@ -84,22 +63,10 @@ export interface UseProfileStateResult {
   setActiveSessions: React.Dispatch<React.SetStateAction<ActiveSession[]>>
   notifChannels: NotificationChannels
   setNotifChannels: React.Dispatch<React.SetStateAction<NotificationChannels>>
-  properties: Property[]
-  activeProperty: Property
-  progressPercent: number
   handleKycUpload: () => void
   handleVerifyKyc: () => void
-  handleConnectWallet: () => void
-  handlePayDeposit: () => void
-  handleOpenContractModal: () => void
-  handleViewSignedContract: () => void
-  handleSignContract: () => void
-  handlePayRent: () => void
-  handleConfirmHandover: () => void
   handleNewMaintenanceTicket: () => void
   handleApproveTicket: (id: string) => void
-  handleTerminateLease: () => void
-  handlePropertyChange: (propertyId: string) => void
   handleRoleChange: (newRole: 'tenant' | 'landlord') => void
   handleSignOut: (signOutFn: () => void) => void
   handleToggleLogExpand: (id: string) => void

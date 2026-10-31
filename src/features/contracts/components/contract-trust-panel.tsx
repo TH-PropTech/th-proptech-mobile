@@ -11,16 +11,13 @@ import {
   getMobileContractGatePresentation,
 } from './contract-trust-state'
 import { ContractPdfButtons } from './ContractPdfButtons'
+import { TechnicalDetails } from './contract-technical-details'
+import { buildContractTechnicalRows } from './contract-technical-rows'
 import { SigningMethodsSheet } from './signing-methods-sheet'
 
 export interface MobileContractTrustPanelProps {
   contractId: string
   signerRole: 'tenant' | 'landlord'
-}
-
-function displayDigest(hash: string): string {
-  if (hash.length <= 24) return hash
-  return `${hash.slice(0, 12)}…${hash.slice(-12)}`
 }
 
 function SignerEvidence({
@@ -38,24 +35,13 @@ function SignerEvidence({
         <Text className="font-bold text-xs text-fg">
           {party.role === 'tenant' ? 'Bên thuê' : 'Bên cho thuê'}
         </Text>
-        <Text className="ml-auto text-[10px] text-muted">
+        <Text className="ml-auto text-[11px] text-muted">
           {party.hasSigned ? 'Đã ký' : 'Chưa ký'}
         </Text>
       </View>
-      {party.hasSigned && party.providerTransactionId ? (
-        <>
-          <Text className="font-mono text-[10px] text-muted">
-            SmartCA transaction: {party.providerTransactionId}
-          </Text>
-          {party.certificateSerial ? (
-            <Text className="font-mono text-[10px] text-muted">
-              Certificate serial: {party.certificateSerial}
-            </Text>
-          ) : null}
-        </>
-      ) : (
-        <Text className="text-[10px] text-muted">
-          Chờ đúng participant xác nhận chữ ký số.
+      {party.hasSigned ? null : (
+        <Text className="text-[11px] text-muted">
+          Chờ đúng người ký xác nhận chữ ký số.
         </Text>
       )}
     </View>
@@ -156,28 +142,21 @@ export function MobileContractTrustPanel({
         <View className="flex-row items-center gap-2">
           <Ionicons name="document-text-outline" size={18} />
           <Text className="font-display font-bold text-sm text-fg flex-1">
-            Hợp đồng canonical · {view.contract.code}
+            Bản PDF hợp đồng
           </Text>
         </View>
         {artifact ? (
           <View className="rounded-xl border border-primary/30 bg-primary-soft p-3 gap-1">
             <Text className="font-bold text-xs text-fg">
-              Canonical PDF artifact
+              Bản PDF hợp đồng đã khóa
             </Text>
-            <Text className="text-[10px] text-muted">
-              Revision {artifact.revision} · {artifact.templateKey}@
-              {artifact.templateVersion}
-            </Text>
-            <Text selectable className="font-mono text-[10px] text-fg">
-              Artifact: {artifact.artifactId}
-            </Text>
-            <Text selectable className="font-mono text-[10px] text-fg">
-              SHA-256: {displayDigest(artifact.artifactHash)}
+            <Text className="text-[11px] text-muted">
+              Bản sửa đổi {artifact.revision}
             </Text>
           </View>
         ) : (
           <Text className="rounded-xl border border-warning/30 bg-surface-muted p-3 text-xs text-fg">
-            Canonical PDF chưa sẵn sàng; chưa thể khởi tạo SmartCA.
+            Bản PDF hợp đồng chưa sẵn sàng; chưa thể khởi tạo chữ ký số.
           </Text>
         )}
         <ContractPdfButtons
@@ -197,7 +176,7 @@ export function MobileContractTrustPanel({
 
       <View
         className="rounded-2xl border border-border bg-surface p-4 gap-2"
-        accessibilityLabel="Trạng thái policy và hiệu lực hợp đồng"
+        accessibilityLabel="Trạng thái điều kiện và hiệu lực hợp đồng"
       >
         <View className="flex-row items-center gap-2">
           <Ionicons name={contractGate.icon} size={18} />
@@ -206,12 +185,12 @@ export function MobileContractTrustPanel({
           </Text>
         </View>
         <Text className="text-xs text-muted">{contractGate.guidance}</Text>
-        <Text className="text-[10px] text-muted">
-          Policy:{' '}
+        <Text className="text-[11px] text-muted">
+          Thứ tự thực hiện:{' '}
           {view.contract.executionPolicy.strategy === 'DEPOSIT_FIRST'
             ? 'Cọc trước, ký sau'
             : 'Ký trước, cọc sau'}{' '}
-          · phiên bản {view.contract.executionPolicy.version} · Cọc:{' '}
+          · Cọc:{' '}
           {view.contract.executionPolicy.depositConfirmed
             ? 'đã xác nhận'
             : 'chưa xác nhận'}
@@ -224,8 +203,8 @@ export function MobileContractTrustPanel({
           <Text className="font-bold text-sm text-fg">VNPT SmartCA</Text>
         </View>
         <Text className="text-xs text-muted">
-          OTP/eKYC chỉ hỗ trợ xác thực; không được dùng để gắn nhãn chữ ký
-          SmartCA.
+          Mã xác nhận và xác minh danh tính chỉ hỗ trợ xác thực; không thay thế
+          chữ ký số.
         </Text>
         {artifact && canSign ? (
           <Pressable
@@ -261,14 +240,7 @@ export function MobileContractTrustPanel({
         }}
       />
 
-      <View className="rounded-2xl border border-border bg-surface-muted p-4 flex-row items-center gap-2">
-        <Ionicons name="link-outline" size={16} />
-        <Text className="flex-1 text-[10px] text-muted">
-          Ledger:{' '}
-          {view.ledger.networkMode === 'fabric' ? 'Fabric' : 'simulation'} ·{' '}
-          {view.ledger.status}
-        </Text>
-      </View>
+      <TechnicalDetails rows={buildContractTechnicalRows(view)} />
     </View>
   )
 }

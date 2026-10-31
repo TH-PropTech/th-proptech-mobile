@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
 import type { MoveOutState } from '@/features/contracts/components/use-move-out'
 import type { JourneyStep } from '@/domain/types'
+import { describeDeadline } from '../deadline-label'
 
 export interface TenantActionCardsProps {
   steps: JourneyStep[]
@@ -41,6 +42,7 @@ export function TenantActionCards({
   handleConfirmHandover,
 }: TenantActionCardsProps): React.ReactElement | null {
   const depositStep = steps.find(s => s.id === 'deposit')
+  const depositDeadline = describeDeadline(depositStep?.dueAt)
   const contractStep = steps.find(s => s.id === 'contract')
   const paymentStep = steps.find(s => s.id === 'payment')
   const handoverStep = steps.find(s => s.id === 'handover')
@@ -56,6 +58,13 @@ export function TenantActionCards({
             Vui lòng chuyển khoản tiền đặt cọc giữ chỗ để xác nhận thuê căn hộ
             và mở khóa ký kết hợp đồng.
           </Text>
+          {depositDeadline ? (
+            <Text
+              className={`font-semibold text-xs ${depositDeadline.overdue ? 'text-danger' : 'text-warning'}`}
+            >
+              {depositDeadline.label}
+            </Text>
+          ) : null}
           <View className="flex-row items-center justify-between border-t border-warning/20 pt-3 mt-1">
             <Text className="font-bold text-base text-warning">
               18.000.000 đ

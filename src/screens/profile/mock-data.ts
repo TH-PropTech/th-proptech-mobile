@@ -1,35 +1,10 @@
 import {
-  Property,
   BlockchainLog,
   RentalBill,
   MaintenanceTicket,
   RecommendationItem,
 } from './types'
 import { ActiveSession, NotificationChannels } from './tab-security'
-
-export const INITIAL_PROPERTIES: Property[] = [
-  {
-    id: 'prop-1',
-    name: 'Vinhomes Central Park - Căn hộ #102',
-    status: 'Đang thuê',
-    code: 'CTR-2026-0048',
-    price: 18000000,
-  },
-  {
-    id: 'prop-2',
-    name: 'Masteri Thảo Điền - Studio #204',
-    status: 'Đang chờ cọc',
-    code: 'CTR-2026-0112',
-    price: 12000000,
-  },
-  {
-    id: 'prop-3',
-    name: 'Sunrise City - Căn hộ #403',
-    status: 'Trống',
-    code: 'CTR-2026-0250',
-    price: 15000000,
-  },
-]
 
 export const INITIAL_MAINTENANCE_TICKETS: MaintenanceTicket[] = [
   {
