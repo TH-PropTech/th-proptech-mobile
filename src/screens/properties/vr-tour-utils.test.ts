@@ -19,12 +19,15 @@ describe('vr-tour-utils', () => {
     expect(out.includes(paraSep)).toBe(false)
     expect(JSON.parse(out)).toEqual([unsafe])
   })
-  it('allows only https cloudinary urls', () => {
-    const ok = 'https://res.cloudinary.com/a/b.png'
+  it('allows only https urls on the storage host', () => {
+    const ok =
+      'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/b.png'
     expect(
       filterAllowedImageUrls([
         ok,
-        'http://res.cloudinary.com/a.png',
+        'http://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/a.png',
+        'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com.evil.com/seed/a.png',
+        'https://res.cloudinary.com/a/b.png',
         'https://evil.com/x.png',
         'javascript:1',
         5,

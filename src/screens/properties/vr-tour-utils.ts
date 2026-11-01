@@ -1,12 +1,14 @@
 export const DEFAULT_360_IMAGES = [
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/khach360_qchdyn.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/ngu360_blmllu.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/wc360_trstwe.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bep360_ehr4pr.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bancong360_hq44xx.png',
 ]
 
-const ALLOWED_IMAGE_HOSTS = ['res.cloudinary.com']
+const ALLOWED_IMAGE_HOSTS = [
+  'thproptech-bucket.s3.ap-southeast-1.amazonaws.com',
+]
 
 /** Keep only https URLs on known image hosts. */
 export function filterAllowedImageUrls(urls: unknown[]): string[] {

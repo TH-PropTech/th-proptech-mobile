@@ -15,35 +15,35 @@ const images = {
 }
 
 const images360_vinhomes2pn = [
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/khach360_qchdyn.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/ngu360_blmllu.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/wc360_trstwe.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bep360_ehr4pr.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bancong360_hq44xx.png',
 ]
 
 const images360_masteriStudio = [
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536062/khach360_fbbffh.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536055/ngu360_xrhtua.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536056/wc360_jdfqtz.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536060/bep360_wjj1wh.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781536058/bancong360_yohcri.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/khach360_fbbffh.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/ngu360_xrhtua.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/wc360_jdfqtz.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bep360_wjj1wh.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bancong360_yohcri.jpg',
 ]
 
 const images360_3pn = [
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573592/khach360_ibwwrn.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573593/ngu360_jgy5gv.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573594/wc360_qaposf.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573593/bep360_stclk9.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573592/bancong360_m3kk7y.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/khach360_ibwwrn.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/ngu360_jgy5gv.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/wc360_qaposf.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bep360_stclk9.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bancong360_m3kk7y.jpg',
 ]
 
 const images360_masteri2pn = [
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573926/khach360_dnj22r.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573930/ngu360_jfrqe9.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573928/wc360_ulm1s7.png',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573924/bep360_jzvxtv.jpg',
-  'https://res.cloudinary.com/dehsnaot1/image/upload/v1781573925/bancong360_az2nc6.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/khach360_dnj22r.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/ngu360_jfrqe9.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/wc360_ulm1s7.png',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bep360_jzvxtv.jpg',
+  'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/seed/bancong360_az2nc6.jpg',
 ]
 
 export const properties: PropertyDetail[] = [
