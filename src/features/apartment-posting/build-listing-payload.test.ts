@@ -57,8 +57,8 @@ describe('buildListingPayload', () => {
 
   it('attaches the uploaded image urls as the gallery', () => {
     const urls = [
-      'https://res.cloudinary.com/x/a.jpg',
-      'https://res.cloudinary.com/x/b.jpg',
+      'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/apartments/a.jpg',
+      'https://thproptech-bucket.s3.ap-southeast-1.amazonaws.com/apartments/b.jpg',
     ]
     const payload = buildListingPayload(form, urls)
 
