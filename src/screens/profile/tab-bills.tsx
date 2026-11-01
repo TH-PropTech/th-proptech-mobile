@@ -10,30 +10,45 @@ import Svg, {
 import { Badge } from '@/shared/ui/badge'
 import { RentalBill } from './types'
 import { LandlordProfit } from './landlord-profit'
-import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
+import { buildMonthlyCostBreakdown } from './rental-journey'
+import { TechnicalDetails } from './components/technical-details'
+import { formatDate } from '@/shared/lib/format'
 
 export interface TabBillsProps {
   role: 'tenant' | 'landlord'
   bills: RentalBill[]
   firstMonthPaid: boolean
+  activeContract?: { monthlyRent?: number; deposit?: number } | null
+}
+
+function formatCompactVnd(amount: number): string {
+  if (amount >= 1_000_000) {
+    const val = amount / 1_000_000
+    return `${Number.isInteger(val) ? val : val.toFixed(1)}M`
+  }
+  if (amount >= 1_000) {
+    const val = amount / 1_000
+    return `${Number.isInteger(val) ? val : val.toFixed(0)}k`
+  }
+  return `${amount}`
 }
 
 export function TabBills({
   role,
   bills,
   firstMonthPaid,
+  activeContract,
 }: TabBillsProps): React.ReactElement {
   const handlePdfExport = (): void => {
     Alert.alert('Tải xuống', 'Đã tải thành công file hóa đơn PDF tháng này.')
   }
 
+  const costBreakdown = buildMonthlyCostBreakdown(activeContract, bills)
+
   return (
     <View className="gap-4">
       {/* Financial analysis SVG Chart */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
-        <Text className="self-start rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
-          {DEMO_MODE_LABEL}
-        </Text>
         <View className="flex-row justify-between items-center">
           <View className="flex-1 pr-2">
             <Text className="font-display font-bold text-xs text-fg">
@@ -54,196 +69,145 @@ export function TabBills({
         </View>
 
         {/* SVG Visual Rendering */}
-        <View className="h-44 bg-surface-muted/30 border border-border/40 rounded-xl items-center justify-center p-2">
-          {role === 'tenant' ? (
-            /* Bar Chart */
-            <Svg width="280" height="150" viewBox="0 0 280 150">
-              <Line
-                x1="30"
-                y1="10"
-                x2="30"
-                y2="120"
-                stroke="#E3D8D0"
-                strokeWidth="1"
-              />
-              <Line
-                x1="30"
-                y1="120"
-                x2="270"
-                y2="120"
-                stroke="#E3D8D0"
-                strokeWidth="1"
-              />
-
-              <Line
-                x1="30"
-                y1="40"
-                x2="270"
-                y2="40"
-                stroke="#E3D8D0"
-                strokeWidth="1"
-                strokeDasharray="3"
-              />
-              <Line
-                x1="30"
-                y1="80"
-                x2="270"
-                y2="80"
-                stroke="#E3D8D0"
-                strokeWidth="1"
-                strokeDasharray="3"
-              />
-
-              {/* Y Label */}
-              <SvgText
-                x="25"
-                y="43"
-                textAnchor="end"
-                fill="#A49389"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                18M
-              </SvgText>
-              <SvgText
-                x="25"
-                y="83"
-                textAnchor="end"
-                fill="#A49389"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                5M
-              </SvgText>
-              <SvgText
-                x="25"
-                y="123"
-                textAnchor="end"
-                fill="#A49389"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                0
-              </SvgText>
-
-              {/* Bar 1 - Rent (18M) */}
-              <Rect
-                x="50"
-                y="40"
-                width="25"
-                height="80"
-                rx="3"
-                fill="#C65A3A"
-              />
-              <SvgText
-                x="62.5"
-                y="32"
-                textAnchor="middle"
-                fill="#C65A3A"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                18M
-              </SvgText>
-              <SvgText
-                x="62.5"
-                y="132"
-                textAnchor="middle"
-                fill="#2B211E"
-                fontSize="8"
-              >
-                Thuê
-              </SvgText>
-
-              {/* Bar 2 - Elec (850k) */}
-              <Rect
-                x="105"
-                y="110"
-                width="25"
-                height="10"
-                rx="3"
-                fill="#F2B66D"
-              />
-              <SvgText
-                x="117.5"
-                y="102"
-                textAnchor="middle"
-                fill="#7A6A61"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                850k
-              </SvgText>
-              <SvgText
-                x="117.5"
-                y="132"
-                textAnchor="middle"
-                fill="#2B211E"
-                fontSize="8"
-              >
-                Điện
-              </SvgText>
-
-              {/* Bar 3 - Water (250k) */}
-              <Rect
-                x="160"
-                y="116"
-                width="25"
-                height="4"
-                rx="2"
-                fill="#6B8E4E"
-              />
-              <SvgText
-                x="172.5"
-                y="108"
-                textAnchor="middle"
-                fill="#7A6A61"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                250k
-              </SvgText>
-              <SvgText
-                x="172.5"
-                y="132"
-                textAnchor="middle"
-                fill="#2B211E"
-                fontSize="8"
-              >
-                Nước
-              </SvgText>
-
-              {/* Bar 4 - Service (450k) */}
-              <Rect
-                x="215"
-                y="114"
-                width="25"
-                height="6"
-                rx="2"
-                fill="#A49389"
-              />
-              <SvgText
-                x="227.5"
-                y="106"
-                textAnchor="middle"
-                fill="#7A6A61"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                450k
-              </SvgText>
-              <SvgText
-                x="227.5"
-                y="132"
-                textAnchor="middle"
-                fill="#2B211E"
-                fontSize="8"
-              >
-                QLý
-              </SvgText>
-            </Svg>
+        {role === 'tenant' ? (
+          costBreakdown.length === 0 ? (
+            <View className="h-32 bg-surface-muted/30 border border-border/40 rounded-xl items-center justify-center p-4">
+              <Text className="text-xs text-muted text-center">
+                Chưa có dữ liệu phân bổ chi phí hàng tháng. Số liệu sẽ hiển thị
+                khi có hợp đồng thuê hiệu lực.
+              </Text>
+            </View>
           ) : (
-            /* Line Chart */
+            <View className="h-44 bg-surface-muted/30 border border-border/40 rounded-xl items-center justify-center p-2">
+              {(() => {
+                const maxAmount = Math.max(
+                  ...costBreakdown.map(i => i.amount),
+                  1
+                )
+                const chartHeight = 80
+                const baseY = 120
+                const barWidth = 32
+                const totalWidth = 280
+                const spacing =
+                  (totalWidth - 60) / Math.max(costBreakdown.length, 1)
+
+                return (
+                  <Svg width="280" height="150" viewBox="0 0 280 150">
+                    <Line
+                      x1="30"
+                      y1="10"
+                      x2="30"
+                      y2="120"
+                      stroke="#E3D8D0"
+                      strokeWidth="1"
+                    />
+                    <Line
+                      x1="30"
+                      y1="120"
+                      x2="270"
+                      y2="120"
+                      stroke="#E3D8D0"
+                      strokeWidth="1"
+                    />
+                    <Line
+                      x1="30"
+                      y1="40"
+                      x2="270"
+                      y2="40"
+                      stroke="#E3D8D0"
+                      strokeWidth="1"
+                      strokeDasharray="3"
+                    />
+                    <Line
+                      x1="30"
+                      y1="80"
+                      x2="270"
+                      y2="80"
+                      stroke="#E3D8D0"
+                      strokeWidth="1"
+                      strokeDasharray="3"
+                    />
+
+                    {/* Y Labels */}
+                    <SvgText
+                      x="25"
+                      y="43"
+                      textAnchor="end"
+                      fill="#A49389"
+                      fontSize="8"
+                      fontWeight="bold"
+                    >
+                      {formatCompactVnd(maxAmount)}
+                    </SvgText>
+                    <SvgText
+                      x="25"
+                      y="83"
+                      textAnchor="end"
+                      fill="#A49389"
+                      fontSize="8"
+                      fontWeight="bold"
+                    >
+                      {formatCompactVnd(Math.round(maxAmount / 2))}
+                    </SvgText>
+                    <SvgText
+                      x="25"
+                      y="123"
+                      textAnchor="end"
+                      fill="#A49389"
+                      fontSize="8"
+                      fontWeight="bold"
+                    >
+                      0
+                    </SvgText>
+
+                    {/* Dynamic Bars for items with amount > 0 */}
+                    {costBreakdown.map((item, index) => {
+                      const h = Math.max(
+                        4,
+                        Math.round((item.amount / maxAmount) * chartHeight)
+                      )
+                      const x = 50 + index * spacing
+                      const y = baseY - h
+                      return (
+                        <React.Fragment key={item.key}>
+                          <Rect
+                            x={x}
+                            y={y}
+                            width={barWidth}
+                            height={h}
+                            rx="3"
+                            fill={item.color}
+                          />
+                          <SvgText
+                            x={x + barWidth / 2}
+                            y={y - 5}
+                            textAnchor="middle"
+                            fill={item.color}
+                            fontSize="8"
+                            fontWeight="bold"
+                          >
+                            {formatCompactVnd(item.amount)}
+                          </SvgText>
+                          <SvgText
+                            x={x + barWidth / 2}
+                            y="134"
+                            textAnchor="middle"
+                            fill="#2B211E"
+                            fontSize="8"
+                          >
+                            {item.label}
+                          </SvgText>
+                        </React.Fragment>
+                      )
+                    })}
+                  </Svg>
+                )
+              })()}
+            </View>
+          )
+        ) : (
+          /* Landlord Chart */
+          <View className="h-44 bg-surface-muted/30 border border-border/40 rounded-xl items-center justify-center p-2">
             <Svg width="280" height="150" viewBox="0 0 280 150">
               <Line
                 x1="35"
@@ -261,7 +225,6 @@ export function TabBills({
                 stroke="#E3D8D0"
                 strokeWidth="1"
               />
-
               <Line
                 x1="35"
                 y1="35"
@@ -281,7 +244,6 @@ export function TabBills({
                 strokeDasharray="3"
               />
 
-              {/* Y Label */}
               <SvgText
                 x="30"
                 y="38"
@@ -290,17 +252,9 @@ export function TabBills({
                 fontSize="8"
                 fontWeight="bold"
               >
-                20M
-              </SvgText>
-              <SvgText
-                x="30"
-                y="78"
-                textAnchor="end"
-                fill="#A49389"
-                fontSize="8"
-                fontWeight="bold"
-              >
-                10M
+                {activeContract?.monthlyRent
+                  ? formatCompactVnd(activeContract.monthlyRent)
+                  : '10M'}
               </SvgText>
               <SvgText
                 x="30"
@@ -313,7 +267,6 @@ export function TabBills({
                 0
               </SvgText>
 
-              {/* Area Under Line */}
               <Path
                 d="M 50 120 L 50 40 L 90 40 L 130 42 L 170 40 L 210 40 L 250 50 L 250 120 Z"
                 fill="rgba(198, 90, 58, 0.08)"
@@ -332,7 +285,6 @@ export function TabBills({
               <Circle cx="210" cy="40" r="3" fill="#C65A3A" />
               <Circle cx="250" cy="50" r="3" fill="#C65A3A" />
 
-              {/* Month Label */}
               <SvgText
                 x="50"
                 y="132"
@@ -388,8 +340,8 @@ export function TabBills({
                 Th6
               </SvgText>
             </Svg>
-          )}
-        </View>
+          </View>
+        )}
       </View>
 
       {/* Transactions List */}
@@ -401,73 +353,112 @@ export function TabBills({
               : 'Khoản thu & dòng tiền'}
           </Text>
           <Text className="text-[9px] text-muted mt-0.5">
-            Thanh toán được xử lý tự động qua ngân hàng liên kết Techcombank
+            Thanh toán được xử lý an toàn qua cổng thanh toán Ví Mộc
           </Text>
         </View>
 
         <View className="gap-2.5">
           {role === 'tenant' ? (
-            bills.map(b => (
-              <View
-                key={b.id}
-                className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50"
-              >
-                <View className="flex-1 pr-2">
-                  <Text className="font-semibold text-xs text-fg">
-                    {b.title}
-                  </Text>
-                  <Text className="text-[10px] text-muted mt-0.5">
-                    Hạn: {b.dueDate}
-                  </Text>
-                </View>
-                <View className="items-end gap-1.5">
-                  <Text className="font-bold text-xs text-fg">
-                    {b.amount.toLocaleString()} VND
-                  </Text>
-                  <Badge variant={b.status === 'paid' ? 'success' : 'warning'}>
-                    {b.status === 'paid' ? 'Đã đóng' : 'Chờ thanh toán'}
-                  </Badge>
-                </View>
+            bills.length === 0 ? (
+              <View className="py-6 border border-dashed border-border rounded-xl items-center justify-center p-3 bg-surface-muted/10">
+                <Text className="text-xs text-muted">
+                  Chưa có hóa đơn nào cần thanh toán
+                </Text>
               </View>
-            ))
+            ) : (
+              bills.map(b => (
+                <View
+                  key={b.id}
+                  className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50"
+                >
+                  <View className="flex-1 pr-2 gap-1">
+                    <Text className="font-semibold text-xs text-fg">
+                      {b.title}
+                    </Text>
+                    <Text className="text-[10px] text-muted">
+                      Hạn:{' '}
+                      {b.dueDate.includes('T') || b.dueDate.includes('-')
+                        ? formatDate(b.dueDate)
+                        : b.dueDate}
+                    </Text>
+                    {b.contractCode ? (
+                      <TechnicalDetails label="Mã HĐ" value={b.contractCode} />
+                    ) : null}
+                    {b.txHash ? (
+                      <TechnicalDetails
+                        label="Mã xác thực giao dịch"
+                        value={b.txHash}
+                      />
+                    ) : null}
+                  </View>
+                  <View className="items-end gap-1.5">
+                    <Text className="font-bold text-xs text-fg">
+                      {b.amount.toLocaleString('vi-VN')} VND
+                    </Text>
+                    <Badge
+                      variant={b.status === 'paid' ? 'success' : 'warning'}
+                    >
+                      {b.status === 'paid' ? 'Đã thanh toán' : 'Chờ thanh toán'}
+                    </Badge>
+                  </View>
+                </View>
+              ))
+            )
           ) : (
             <>
               {/* Landlord Income list */}
-              <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
-                <View className="flex-1">
-                  <Text className="font-semibold text-xs text-fg">
-                    Tiền cọc giữ chỗ
-                  </Text>
-                  <Text className="text-[10px] text-muted mt-0.5">
-                    Ghi nhận bất biến trên sổ sách của hệ thống Fabric
-                  </Text>
-                </View>
-                <View className="items-end gap-1">
-                  <Text className="font-bold text-xs text-fg">
-                    18.000.000 VND
-                  </Text>
-                  <Badge variant="success">Đã ghi nhận</Badge>
-                </View>
-              </View>
+              {activeContract ? (
+                <>
+                  <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
+                    <View className="flex-1 pr-2">
+                      <Text className="font-semibold text-xs text-fg">
+                        Tiền cọc giữ chỗ (
+                        {activeContract.deposit ? 'Đã nhận' : 'Chờ khách nộp'})
+                      </Text>
+                      <Text className="text-[10px] text-muted mt-0.5">
+                        Lưu vết chống sửa đổi trên hệ thống
+                      </Text>
+                    </View>
+                    <View className="items-end gap-1">
+                      <Text className="font-bold text-xs text-fg">
+                        {(activeContract.deposit || 0).toLocaleString('vi-VN')}{' '}
+                        VND
+                      </Text>
+                      <Badge variant="success">Đã ghi nhận</Badge>
+                    </View>
+                  </View>
 
-              <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
-                <View className="flex-1">
-                  <Text className="font-semibold text-xs text-fg">
-                    Tiền nhà tháng đầu (Nhận qua ngân hàng)
-                  </Text>
-                  <Text className="text-[10px] text-muted mt-0.5">
-                    {firstMonthPaid ? 'Giao dịch hoàn tất' : 'Đang chờ đóng'}
+                  <View className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50">
+                    <View className="flex-1 pr-2">
+                      <Text className="font-semibold text-xs text-fg">
+                        Tiền thuê nhà tháng đầu
+                      </Text>
+                      <Text className="text-[10px] text-muted mt-0.5">
+                        {firstMonthPaid
+                          ? 'Giao dịch hoàn tất'
+                          : 'Đang chờ đóng'}
+                      </Text>
+                    </View>
+                    <View className="items-end gap-1">
+                      <Text className="font-bold text-xs text-fg">
+                        {(activeContract.monthlyRent || 0).toLocaleString(
+                          'vi-VN'
+                        )}{' '}
+                        VND
+                      </Text>
+                      <Badge variant={firstMonthPaid ? 'success' : 'warning'}>
+                        {firstMonthPaid ? 'Đã nhận' : 'Chờ đóng'}
+                      </Badge>
+                    </View>
+                  </View>
+                </>
+              ) : (
+                <View className="py-6 border border-dashed border-border rounded-xl items-center justify-center p-3 bg-surface-muted/10">
+                  <Text className="text-xs text-muted">
+                    Chưa có khoản thu nào phát sinh
                   </Text>
                 </View>
-                <View className="items-end gap-1">
-                  <Text className="font-bold text-xs text-fg">
-                    18.000.000 VND
-                  </Text>
-                  <Badge variant={firstMonthPaid ? 'success' : 'warning'}>
-                    {firstMonthPaid ? 'Đã nhận' : 'Chờ đóng'}
-                  </Badge>
-                </View>
-              </View>
+              )}
             </>
           )}
         </View>

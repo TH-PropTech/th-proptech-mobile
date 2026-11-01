@@ -6,13 +6,23 @@ import {
   type ReactTestRenderer,
 } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
-import { ProfileHeader } from './profile-header'
+import { ProfileHeader, isValidVietnamPhone } from './profile-header'
 
 vi.mock('react-native', () => ({
   Text: 'Text',
   View: 'View',
+  Modal: 'Modal',
+  Pressable: 'Pressable',
+  TextInput: 'TextInput',
+  ActivityIndicator: 'ActivityIndicator',
+  Alert: { alert: vi.fn() },
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
+vi.mock('@/shared/api/api-client', () => ({
+  apiClient: {
+    patch: vi.fn().mockResolvedValue({}),
+  },
+}))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -56,5 +66,28 @@ describe('ProfileHeader', () => {
     const text = textOf(render(false).root)
     expect(text).toContain('CHƯA XÁC MINH KYC')
     expect(text).toContain('Yêu cầu xác minh danh tính')
+  })
+
+  it('validates Vietnamese phone numbers correctly', () => {
+    // Valid phone numbers
+    expect(isValidVietnamPhone('0901234567')).toBe(true)
+    expect(isValidVietnamPhone('0398765432')).toBe(true)
+    expect(isValidVietnamPhone('0771234567')).toBe(true)
+    expect(isValidVietnamPhone('0888123456')).toBe(true)
+    expect(isValidVietnamPhone('0561234567')).toBe(true)
+    expect(isValidVietnamPhone('+84901234567')).toBe(true)
+    expect(isValidVietnamPhone('')).toBe(true) // optional
+
+    // Invalid phone numbers
+    expect(isValidVietnamPhone('123')).toBe(false)
+    expect(isValidVietnamPhone('0123456789')).toBe(false) // 01 is old 11-digit prefix
+    expect(isValidVietnamPhone('0281234567')).toBe(false) // landline
+    expect(isValidVietnamPhone('abcd123456')).toBe(false)
+  })
+
+  it('provides an edit profile option with readonly email note', () => {
+    const text = textOf(render(true).root)
+    expect(text).toContain('Chỉnh sửa')
+    expect(text).toContain('Không thể thay đổi')
   })
 })

@@ -17,7 +17,6 @@ import { cn } from '@/shared/lib/cn'
 import { env } from '@/shared/config/env'
 import { KYC_MAINTENANCE_MESSAGE } from '@/shared/config/kyc-maintenance'
 import { RecommendationItem } from './types'
-import { FALLBACK_RECOMMENDATIONS } from './mock-data'
 
 import Constants from 'expo-constants'
 import * as ImagePicker from 'expo-image-picker'
@@ -305,7 +304,7 @@ export function KYCScreen(): React.ReactElement {
       else throw new Error('API recommend error')
     } catch (error) {
       if (submitted) {
-        setRecommendations(FALLBACK_RECOMMENDATIONS)
+        setRecommendations([])
       } else {
         alert(
           error instanceof Error ? error.message : 'Không thể nộp hồ sơ KYC'
