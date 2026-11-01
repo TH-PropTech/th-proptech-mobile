@@ -30,7 +30,8 @@ vi.mock('react-native-svg', () => ({
   Line: 'Line',
   Text: 'SvgText',
   Path: 'Path',
-}))(
+}))
+;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
 

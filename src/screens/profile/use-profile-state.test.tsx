@@ -61,7 +61,8 @@ vi.mock('@/shared/api/api-client', () => ({
     patch: mocks.apiClientPatch,
     delete: mocks.apiClientDelete,
   },
-}))(
+}))
+;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
 
