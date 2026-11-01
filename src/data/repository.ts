@@ -256,4 +256,127 @@ export const mobileRepository = {
       feedback
     )
   },
+  /** Returns `null` on request failure so callers can tell "failed" from "empty". */
+  listFavorites: async (): Promise<string[] | null> => {
+    try {
+      const data = await apiClient.get<
+        | (string | { id?: string; _id?: string; apartmentId?: string })[]
+        | {
+            items?: (
+              | string
+              | { id?: string; _id?: string; apartmentId?: string }
+            )[]
+            favorites?: (
+              | string
+              | { id?: string; _id?: string; apartmentId?: string }
+            )[]
+          }
+      >('/favorites?limit=100')
+      if (Array.isArray(data)) {
+        return data
+          .map(item =>
+            typeof item === 'string'
+              ? item
+              : item.apartmentId || item.id || item._id
+          )
+          .filter((id): id is string => Boolean(id))
+      }
+      if (data && typeof data === 'object') {
+        const list = Array.isArray(data.items)
+          ? data.items
+          : Array.isArray(data.favorites)
+            ? data.favorites
+            : []
+        return list
+          .map(item =>
+            typeof item === 'string'
+              ? item
+              : item.apartmentId || item.id || item._id
+          )
+          .filter((id): id is string => Boolean(id))
+      }
+      return []
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('Failed to list favorites from API:', err)
+      return null
+    }
+  },
+  addFavorite: async (apartmentId: string): Promise<boolean> => {
+    try {
+      await apiClient.post(`/favorites/${encodeURIComponent(apartmentId)}`, {})
+      return true
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn(`Failed to add favorite ${apartmentId}:`, err)
+      return false
+    }
+  },
+  removeFavorite: async (apartmentId: string): Promise<boolean> => {
+    try {
+      await apiClient.delete(`/favorites/${encodeURIComponent(apartmentId)}`)
+      return true
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn(`Failed to remove favorite ${apartmentId}:`, err)
+      return false
+    }
+  },
+  syncFavorites: async (apartmentIds: string[]): Promise<string[]> => {
+    try {
+      const res = await apiClient.post<
+        | (string | { id?: string; _id?: string; apartmentId?: string })[]
+        | {
+            items?: (
+              | string
+              | { id?: string; _id?: string; apartmentId?: string }
+            )[]
+            favorites?: (
+              | string
+              | { id?: string; _id?: string; apartmentId?: string }
+            )[]
+          }
+      >('/favorites/sync', { apartmentIds })
+      if (Array.isArray(res)) {
+        return res
+          .map(item =>
+            typeof item === 'string'
+              ? item
+              : item.apartmentId || item.id || item._id
+          )
+          .filter((id): id is string => Boolean(id))
+      }
+      if (res && typeof res === 'object') {
+        const list = Array.isArray(res.favorites)
+          ? res.favorites
+          : Array.isArray(res.items)
+            ? res.items
+            : null
+        if (list) {
+          return list
+            .map(item =>
+              typeof item === 'string'
+                ? item
+                : item.apartmentId || item.id || item._id
+            )
+            .filter((id): id is string => Boolean(id))
+        }
+      }
+      return apartmentIds
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('Failed to sync favorites with API:', err)
+      return apartmentIds
+    }
+  },
+  clearFavorites: async (): Promise<boolean> => {
+    try {
+      await apiClient.delete('/favorites')
+      return true
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('Failed to clear favorites on API:', err)
+      return false
+    }
+  },
 }

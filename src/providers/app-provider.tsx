@@ -1,8 +1,16 @@
-import { createContext, useMemo, useState, useEffect, useCallback } from 'react'
+import {
+  createContext,
+  useMemo,
+  useState,
+  useEffect,
+  useCallback,
+  useRef,
+} from 'react'
 import type { ReactNode } from 'react'
 import { Alert, AppState } from 'react-native'
 import type { Booking, UserProfile } from '@/domain/types'
 import { bookings as initialBookings, profile } from '@/data/rental'
+import { mobileRepository } from '@/data/repository'
 import {
   apiClient,
   getAuthToken,
@@ -49,6 +57,8 @@ export interface AppContextValue {
   bookings: Booking[]
   unreadCount: number
   refreshUnreadCount: () => Promise<void>
+  refreshFavorites?: () => Promise<void>
+  clearFavorites?: () => Promise<void>
   signIn: (profileData?: UserProfile) => void
   signOut: () => void
   toggleFavorite: (propertyId: string, propertyTitle?: string) => void
@@ -78,6 +88,7 @@ export function AppProvider({
     visible: false,
     type: 'info',
   })
+  const isLoggingInRef = useRef(false)
 
   useEffect(() => {
     async function loadPersistedSession() {
@@ -128,6 +139,16 @@ export function AppProvider({
     }
   }, [])
 
+  const syncFavorites = useCallback(async () => {
+    try {
+      const cloudFavorites = await mobileRepository.listFavorites()
+      // Cloud is the source of truth: an empty list is valid, null = failed.
+      if (cloudFavorites) setFavorites(cloudFavorites)
+    } catch (err) {
+      console.warn('Failed to sync favorites from API, using local:', err)
+    }
+  }, [])
+
   const refreshUnreadCount = useCallback(async (): Promise<void> => {
     try {
       setUnreadCount(await fetchUnreadCount())
@@ -156,10 +177,15 @@ export function AppProvider({
   useEffect(() => {
     if (authenticated) {
       syncBookings()
+      if (isLoggingInRef.current) {
+        isLoggingInRef.current = false
+      } else {
+        syncFavorites()
+      }
     } else {
       setBookings(initialBookings)
     }
-  }, [authenticated, syncBookings])
+  }, [authenticated, syncBookings, syncFavorites])
 
   const value = useMemo<AppContextValue>(() => {
     const showToast = (
@@ -194,6 +220,7 @@ export function AppProvider({
       )
 
       if (isAdding) {
+        void mobileRepository.addFavorite(propertyId)
         showToast(
           propertyTitle
             ? `Đã lưu: ${propertyTitle}`
@@ -201,12 +228,27 @@ export function AppProvider({
           'success'
         )
       } else {
+        void mobileRepository.removeFavorite(propertyId)
         showToast(
           propertyTitle
             ? `Đã bỏ lưu: ${propertyTitle}`
             : 'Đã xóa khỏi danh sách yêu thích!',
           'info'
         )
+      }
+    }
+
+    const clearFavorites = async (): Promise<void> => {
+      setFavorites([])
+      if (authenticated) {
+        await mobileRepository.clearFavorites()
+      }
+    }
+
+    const refreshFavorites = async (): Promise<void> => {
+      if (authenticated) {
+        const cloudFavorites = await mobileRepository.listFavorites()
+        if (cloudFavorites) setFavorites(cloudFavorites)
       }
     }
 
@@ -252,6 +294,8 @@ export function AppProvider({
       bookings,
       unreadCount,
       refreshUnreadCount,
+      refreshFavorites,
+      clearFavorites,
       toast,
       showToast,
       hideToast,
@@ -267,11 +311,26 @@ export function AppProvider({
             JSON.stringify(profileData)
           ).catch(() => {})
         }
+        isLoggingInRef.current = true
         setAuthenticated(true)
+
+        // Sync guest/local favorites to cloud on login
+        if (favorites.length > 0) {
+          void mobileRepository.syncFavorites(favorites).then(synced => {
+            if (synced && synced.length > 0) {
+              setFavorites(synced)
+            }
+          })
+        } else {
+          void mobileRepository.listFavorites().then(cloudFavs => {
+            if (cloudFavs) setFavorites(cloudFavs)
+          })
+        }
       },
       signOut: (): void => {
         setUser(profile)
         setAuthenticated(false)
+        setFavorites(['PROP-CAR-101'])
         SecureStore.deleteItemAsync('userProfile').catch(() => {})
         // Hủy push token khi phiên còn hiệu lực; không bao giờ ném lỗi.
         void unregisterPush().finally(() => {
