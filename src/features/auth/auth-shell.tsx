@@ -50,7 +50,7 @@ export function AuthShell({
       </View>
 
       <Text className="mt-8 text-center font-body text-[11px] leading-5 text-subtle px-4">
-        TH PropTech là đối tác liên kết với ngân hàng Techcombank
+        TH PropTech liên kết thanh toán an toàn qua Ví Mộc
       </Text>
     </Screen>
   )

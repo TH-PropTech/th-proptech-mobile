@@ -413,9 +413,7 @@ export function HandbookDetailModal({
               <View className="h-14 w-14 border-2 border-slate-300 bg-slate-100 items-center justify-center rounded">
                 <Ionicons name="qr-code-outline" size={32} color="#1E293B" />
               </View>
-              <Text className="text-[10px] font-bold text-primary">
-                Techcombank
-              </Text>
+              <Text className="text-[10px] font-bold text-primary">Ví Mộc</Text>
             </View>
           </View>
         )
