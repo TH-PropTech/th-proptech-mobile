@@ -367,17 +367,6 @@ export async function getMobileSigningMethods(
   )
 }
 
-/** SmartCA v2 (tùy chọn): mật khẩu + OTP chỉ gửi một lần, không lưu ở client. */
-export async function signMobileSmartCaV2(
-  contractId: string,
-  input: { smartCaPassword: string; smartCaOtp: string }
-): Promise<MobileSmartCaSigningSession> {
-  return apiClient.post<MobileSmartCaSigningSession>(
-    `/contracts/${encodeURIComponent(contractId)}/smartca/sign-v2`,
-    input
-  )
-}
-
 /** Dev/test: ký bỏ qua SmartCA (backend phải bật ENABLE_TEST_SIGN_BYPASS). */
 export async function testSignMobileContract(
   contractId: string

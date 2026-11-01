@@ -40,8 +40,10 @@ export function useSigningMethods(
     setLoading(true)
     setError(null)
     getMobileSigningMethods(contractId)
-      .then(list => {
+      .then(all => {
         if (!active) return
+        // SmartCA v2 (mật khẩu + OTP) đã bỏ khỏi giao diện.
+        const list = all.filter(item => item.id !== 'smartca_v2')
         setMethods(list)
         setSelected(
           current =>
