@@ -196,21 +196,22 @@ export function ApartmentFloorplanScreen({
       <StatusBar hidden={landscape} />
       <View
         style={{
-          paddingTop: landscape ? 8 : Math.max(insets.top + 8, 20),
-          left: Math.max(insets.left, 20),
-          right: Math.max(insets.right, 20),
+          paddingTop: landscape ? 6 : Math.max(insets.top + 6, 14),
+          paddingBottom: 6,
+          paddingLeft: Math.max(insets.left, 12),
+          paddingRight: Math.max(insets.right, 12),
         }}
-        className="absolute z-20 flex-row items-center gap-3"
+        className="z-20 flex-row items-center gap-3 bg-black"
       >
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Quay lại chi tiết căn hộ"
           onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+          className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
         >
           <Ionicons name="arrow-back" size={20} color={themeColors.onPrimary} />
         </Pressable>
-        <View className="flex-1 rounded-full border border-white/10 bg-black/45 px-4 py-2">
+        <View className="flex-1 rounded-full border border-white/10 bg-white/10 px-4 py-2">
           <Text numberOfLines={1} className="text-xs font-bold text-white">
             Sơ đồ 3D minh hoạ
           </Text>
@@ -221,7 +222,7 @@ export function ApartmentFloorplanScreen({
             landscape ? 'Xoay về chiều dọc' : 'Xoay sang chiều ngang'
           }
           onPress={toggleOrientation}
-          className="h-10 w-10 items-center justify-center rounded-full bg-black/45"
+          className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
         >
           <Ionicons
             name="phone-landscape-outline"

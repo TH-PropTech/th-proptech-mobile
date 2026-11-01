@@ -12,7 +12,6 @@ import { Screen } from '@/shared/ui/screen'
 import { KYCSuccessView } from './components/kyc-success-view'
 import { KycStep1 } from './components/kyc-step1'
 import { KycStep2 } from './components/kyc-step2'
-import { KycStep3 } from './components/kyc-step3'
 import { cn } from '@/shared/lib/cn'
 import { env } from '@/shared/config/env'
 import { KYC_MAINTENANCE_MESSAGE } from '@/shared/config/kyc-maintenance'
@@ -25,7 +24,6 @@ import {
   getMyKyc,
   imageUpload,
   submitKyc,
-  verifyKycFace,
 } from './api/kyc-api'
 
 const getDevHostIp = (): string | null => {
@@ -37,7 +35,7 @@ const getDevHostIp = (): string | null => {
 const devIp = getDevHostIp()
 
 export function KYCScreen(): React.ReactElement {
-  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
+  const [currentStep, setCurrentStep] = useState<1 | 2>(1)
   const [isProcessing, setIsProcessing] = useState(false)
   const [kycDone, setKycDone] = useState(false)
   const [kycStatus, setKycStatus] = useState<'pending' | 'verified'>('pending')
@@ -58,15 +56,6 @@ export function KYCScreen(): React.ReactElement {
   // Images state
   const [frontPreview, setFrontPreview] = useState('')
   const [backPreview, setBackPreview] = useState('')
-  const [selfiePreview, setSelfiePreview] = useState('')
-
-  // Verification results
-  const [verifyResults, setVerifyResults] = useState({
-    verified: false,
-    faceMatch: false,
-    liveness: false,
-    realConfidence: null as number | null,
-  })
 
   // Preferences for recommendations
   const [preferredDistrict, setPreferredDistrict] = useState('Bình Thạnh')
@@ -129,7 +118,7 @@ export function KYCScreen(): React.ReactElement {
       .replace('₫', 'đ')
   }
 
-  const simulateCapture = async (type: 1 | 2 | 3): Promise<void> => {
+  const simulateCapture = async (type: 1 | 2): Promise<void> => {
     if (kycDemoMaintenanceMode) {
       alert(KYC_MAINTENANCE_MESSAGE)
       return
@@ -148,8 +137,7 @@ export function KYCScreen(): React.ReactElement {
     const uri = result.assets?.[0]?.uri
     if (!result.canceled && uri) {
       if (type === 1) setFrontPreview(uri)
-      else if (type === 2) setBackPreview(uri)
-      else setSelfiePreview(uri)
+      else setBackPreview(uri)
     }
   }
 
@@ -197,60 +185,14 @@ export function KYCScreen(): React.ReactElement {
     }
   }
 
-  const handleVerifyFace = async (): Promise<void> => {
-    if (kycDemoMaintenanceMode) {
-      alert(KYC_MAINTENANCE_MESSAGE)
-      return
-    }
-
-    if (!selfiePreview) {
-      alert('Vui lòng chụp ảnh chân dung selfie của bạn!')
-      return
-    }
-
-    setIsProcessing(true)
-    try {
-      const result = await verifyKycFace(
-        imageUpload(selfiePreview, 'selfie.jpg'),
-        imageUpload(frontPreview, 'front.jpg')
-      )
-      setVerifyResults(result)
-
-      if (!result.verified) {
-        alert(
-          'Xác thực khuôn mặt không khớp với CCCD! Vui lòng chụp lại ảnh chân dung.'
-        )
-      } else {
-        setCurrentStep(3)
-      }
-    } catch (error) {
-      setVerifyResults({
-        verified: false,
-        faceMatch: false,
-        liveness: false,
-        realConfidence: null,
-      })
-      alert(
-        error instanceof Error ? error.message : 'Không thể xác thực khuôn mặt'
-      )
-    } finally {
-      setIsProcessing(false)
-    }
-  }
-
   const handleConfirmKycAndSubmit = async (): Promise<void> => {
     if (kycDemoMaintenanceMode) {
       alert(KYC_MAINTENANCE_MESSAGE)
       return
     }
 
-    if (
-      !verifyResults.verified ||
-      !frontPreview ||
-      !backPreview ||
-      !selfiePreview
-    ) {
-      alert('Hồ sơ chưa đủ ảnh hoặc chưa qua xác thực sinh trắc học')
+    if (!frontPreview || !backPreview) {
+      alert('Hồ sơ chưa đủ ảnh mặt trước và mặt sau CCCD')
       return
     }
     setIsProcessing(true)
@@ -270,8 +212,7 @@ export function KYCScreen(): React.ReactElement {
           placeOfIssue: form.placeOfIssue,
         },
         imageUpload(frontPreview, 'front.jpg'),
-        imageUpload(backPreview, 'back.jpg'),
-        imageUpload(selfiePreview, 'selfie.jpg')
+        imageUpload(backPreview, 'back.jpg')
       )
       submitted = true
       setKycStatus('pending')
@@ -344,14 +285,14 @@ export function KYCScreen(): React.ReactElement {
               eKYC Danh Tính Tự Động
             </Text>
             <Text className="text-[9px] text-muted font-sans">
-              So khớp khuôn mặt & gửi hồ sơ bảo mật
+              Trích xuất CCCD & gửi hồ sơ bảo mật
             </Text>
           </View>
         </View>
         {!kycDone && (
           <View className="bg-slate-100 rounded-full px-2.5 py-1">
             <Text className="text-[9px] font-bold text-slate-700 uppercase">
-              Bước {currentStep}/3
+              Bước {currentStep}/2
             </Text>
           </View>
         )}
@@ -365,8 +306,7 @@ export function KYCScreen(): React.ReactElement {
             <View
               className="absolute left-0 top-1/2 h-[2px] bg-[#9F3F2A] -translate-y-1/2 transition-all duration-300"
               style={{
-                width:
-                  currentStep === 1 ? '0%' : currentStep === 2 ? '50%' : '100%',
+                width: currentStep === 1 ? '0%' : '100%',
               }}
             />
 
@@ -411,27 +351,6 @@ export function KYCScreen(): React.ReactElement {
                 </Text>
               </View>
             </View>
-
-            {/* Step 3 */}
-            <View className="items-center z-10">
-              <View
-                className={cn(
-                  'h-6 w-6 rounded-full items-center justify-center border-2',
-                  currentStep >= 3
-                    ? 'bg-[#9F3F2A] border-[#9F3F2A]'
-                    : 'bg-white border-slate-300'
-                )}
-              >
-                <Text
-                  className={cn(
-                    'text-[10px] font-bold',
-                    currentStep >= 3 ? 'text-white' : 'text-slate-500'
-                  )}
-                >
-                  3
-                </Text>
-              </View>
-            </View>
           </View>
         </View>
       )}
@@ -447,8 +366,7 @@ export function KYCScreen(): React.ReactElement {
               Đang xử lý giao dịch eKYC AI...
             </Text>
             <Text className="font-body text-[10px] text-muted text-center mt-1">
-              Hệ thống đang gọi API trích xuất & so khớp khuôn mặt, vui lòng
-              đợi.
+              Hệ thống đang gọi API trích xuất thông tin CCCD, vui lòng đợi.
             </Text>
           </View>
         ) : kycDone ? (
@@ -475,15 +393,6 @@ export function KYCScreen(): React.ReactElement {
 
             {currentStep === 2 && (
               <KycStep2
-                selfiePreview={selfiePreview}
-                simulateCapture={simulateCapture}
-                setCurrentStep={setCurrentStep}
-                handleVerifyFace={handleVerifyFace}
-              />
-            )}
-
-            {currentStep === 3 && (
-              <KycStep3
                 form={form}
                 setForm={setForm}
                 preferredDistrict={preferredDistrict}

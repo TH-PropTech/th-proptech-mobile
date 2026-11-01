@@ -99,19 +99,11 @@ export const mobileRepository = {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const data = await apiClient.get<any>(`/apartments/${id}?format=mobile`)
       if (data) {
-        const mockFallback = getPropertyById(id)
-        const images360 =
-          data.images360 &&
-          Array.isArray(data.images360) &&
-          data.images360.length > 0
+        // Chỉ dùng ảnh 360 thật của căn hộ; không có thì để trống để ẩn nút VR.
+        const images360: string[] =
+          Array.isArray(data.images360) && data.images360.length > 0
             ? data.images360
-            : mockFallback?.images360 || [
-                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535852/khach360_qchdyn.png',
-                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535875/ngu360_blmllu.png',
-                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535870/wc360_trstwe.png',
-                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535864/bep360_ehr4pr.png',
-                'https://res.cloudinary.com/dehsnaot1/image/upload/v1781535871/bancong360_hq44xx.png',
-              ]
+            : []
 
         return {
           ...data,
