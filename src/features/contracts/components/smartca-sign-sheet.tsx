@@ -7,6 +7,7 @@ import { useSmartCaSigning } from './use-smartca-signing'
 export interface SmartCaSignSheetProps {
   contractId: string
   visible: boolean
+  disabled?: boolean
   onClose: () => void
   onSigned?: () => void
 }
@@ -43,6 +44,7 @@ function nativeGuidance(result: SmartCaNativeResult | null): string | null {
 export function SmartCaSignSheet({
   contractId,
   visible,
+  disabled = false,
   onClose,
   onSigned,
 }: SmartCaSignSheetProps): React.ReactElement | null {
@@ -200,7 +202,9 @@ export function SmartCaSignSheet({
             accessibilityLabel={
               terminalMessage ? 'Thử ký lại' : 'Ký bằng VNPT SmartCA'
             }
-            disabled={signing.submitting || !signing.certificateSerial}
+            disabled={
+              disabled || signing.submitting || !signing.certificateSerial
+            }
             onPress={() => {
               signing.reset()
               void signing.submit()

@@ -26,6 +26,7 @@ export function SigningMethodsSheet({
   const state = useSigningMethods(contractId, visible)
   const [devSigning, setDevSigning] = useState(false)
   const [devError, setDevError] = useState<string | null>(null)
+  const [consented, setConsented] = useState(false)
   if (!visible) return null
 
   const devSign = async (): Promise<void> => {
@@ -62,6 +63,20 @@ export function SigningMethodsSheet({
           </Pressable>
         </View>
       ) : null}
+
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityLabel="Xác nhận đồng thuận"
+        accessibilityState={{ checked: consented }}
+        onPress={() => setConsented(value => !value)}
+        className="flex-row items-start gap-2"
+      >
+        <Ionicons name={consented ? 'checkbox' : 'square-outline'} size={18} />
+        <Text className="flex-1 text-xs text-fg">
+          Tôi xác nhận đã đọc, hiểu rõ toàn bộ nội dung hợp đồng và đồng ý ký
+          xác nhận điện tử.
+        </Text>
+      </Pressable>
 
       <View accessibilityRole="radiogroup" className="gap-2">
         {state.methods
@@ -110,6 +125,7 @@ export function SigningMethodsSheet({
         <SmartCaSignSheet
           contractId={contractId}
           visible
+          disabled={!consented}
           onClose={onClose}
           {...(onSigned ? { onSigned } : {})}
         />
@@ -117,6 +133,7 @@ export function SigningMethodsSheet({
       {state.selected === 'smartca_v2' ? (
         <SmartCaV2Form
           contractId={contractId}
+          disabled={!consented}
           {...(onSigned ? { onSigned } : {})}
         />
       ) : null}
@@ -133,7 +150,7 @@ export function SigningMethodsSheet({
           ) : null}
           <Pressable
             accessibilityLabel="Xác nhận ký (chế độ test)"
-            disabled={devSigning}
+            disabled={!consented || devSigning}
             onPress={() => void devSign()}
             className="rounded-xl border border-warning p-3 disabled:opacity-50"
           >
