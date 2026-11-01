@@ -10,6 +10,7 @@ import { signMobileSmartCaV2 } from '../api/contracts-api'
 
 export interface SmartCaV2FormProps {
   contractId: string
+  disabled?: boolean
   onSigned?: () => void
 }
 
@@ -19,6 +20,7 @@ export interface SmartCaV2FormProps {
  */
 export function SmartCaV2Form({
   contractId,
+  disabled = false,
   onSigned,
 }: SmartCaV2FormProps): React.ReactElement {
   const [password, setPassword] = useState('')
@@ -73,7 +75,7 @@ export function SmartCaV2Form({
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
       <Pressable
         accessibilityLabel="Ký bằng SmartCA (mật khẩu + OTP)"
-        disabled={submitting || !password || !otp}
+        disabled={disabled || submitting || !password || !otp}
         onPress={() => void submit()}
         className="rounded-xl bg-primary p-3 disabled:opacity-50"
       >

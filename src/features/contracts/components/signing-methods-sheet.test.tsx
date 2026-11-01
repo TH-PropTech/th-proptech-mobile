@@ -117,6 +117,23 @@ describe('SigningMethodsSheet', () => {
     )
   })
 
+  it('blocks signing until the consent box is ticked', () => {
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    const renderer = render()
+    const form = (): { disabled?: boolean } =>
+      renderer.root.findByType('SmartCaV2Form' as never).props as {
+        disabled?: boolean
+      }
+
+    expect(form().disabled).toBe(true)
+    act(() =>
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Xác nhận đồng thuận' })
+        .props.onPress()
+    )
+    expect(form().disabled).toBe(false)
+  })
+
   it('shows the SmartCA v2 form when selected', () => {
     useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
     const renderer = render()
