@@ -17,7 +17,6 @@ vi.mock('../api/contracts-api', () => ({ testSignMobileContract }))
 vi.mock('./smartca-sign-sheet', () => ({
   SmartCaSignSheet: 'SmartCaSignSheet',
 }))
-vi.mock('./smartca-v2-form', () => ({ SmartCaV2Form: 'SmartCaV2Form' }))
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Pressable: 'Pressable',
@@ -38,13 +37,6 @@ const METHODS = [
     description: '',
     available: true,
     inputs: [],
-  },
-  {
-    id: 'smartca_v2' as const,
-    label: 'VNPT SmartCA (mật khẩu + OTP)',
-    description: '',
-    available: true,
-    inputs: ['smartCaPassword', 'smartCaOtp'],
   },
   {
     id: 'biometric_smart_otp' as const,
@@ -108,42 +100,27 @@ describe('SigningMethodsSheet', () => {
 
     expect(
       renderer.root.findAllByProps({ accessibilityRole: 'radio' })
-    ).toHaveLength(4)
+    ).toHaveLength(3)
     expect(
       renderer.root.findAllByType('SmartCaSignSheet' as never)
     ).toHaveLength(1)
-    expect(renderer.root.findAllByType('SmartCaV2Form' as never)).toHaveLength(
-      0
-    )
   })
 
   it('blocks signing until the consent box is ticked', () => {
-    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    useSigningMethodsMock.mockReturnValue(state())
     const renderer = render()
-    const form = (): { disabled?: boolean } =>
-      renderer.root.findByType('SmartCaV2Form' as never).props as {
+    const sheet = (): { disabled?: boolean } =>
+      renderer.root.findByType('SmartCaSignSheet' as never).props as {
         disabled?: boolean
       }
 
-    expect(form().disabled).toBe(true)
+    expect(sheet().disabled).toBe(true)
     act(() =>
       renderer.root
         .findByProps({ accessibilityLabel: 'Xác nhận đồng thuận' })
         .props.onPress()
     )
-    expect(form().disabled).toBe(false)
-  })
-
-  it('shows the SmartCA v2 form when selected', () => {
-    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
-    const renderer = render()
-
-    expect(renderer.root.findAllByType('SmartCaV2Form' as never)).toHaveLength(
-      1
-    )
-    expect(
-      renderer.root.findAllByType('SmartCaSignSheet' as never)
-    ).toHaveLength(0)
+    expect(sheet().disabled).toBe(false)
   })
 
   it('marks biometric + Smart OTP as web-only and disables it', () => {
