@@ -5,10 +5,16 @@ export interface ProfileFeatureLink {
   label: string
   description: string
   icon: ComponentProps<typeof Ionicons>['name']
-  href: `/profile/${string}`
+  href: `/profile/${string}` | `/properties/${string}`
 }
 
 export const PROFILE_FEATURE_LINKS: ProfileFeatureLink[] = [
+  {
+    label: 'Căn hộ đã lưu',
+    description: 'Danh sách và so sánh căn hộ',
+    icon: 'heart-outline',
+    href: '/properties/favorites',
+  },
   {
     label: 'Tìm kiếm và cảnh báo',
     description: 'Quản lý bộ lọc đã lưu',

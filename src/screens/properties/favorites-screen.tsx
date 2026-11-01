@@ -1,5 +1,13 @@
-import React, { useEffect, useState, useMemo } from 'react'
-import { FlatList, Pressable, Text, View } from 'react-native'
+import React, { useEffect, useState, useMemo, useCallback } from 'react'
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  Text,
+  View,
+} from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -13,19 +21,41 @@ import { CompareModal } from './components/compare-modal'
 
 export function FavoritesScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
-  const { favorites, showToast } = useApp()
+  const { favorites, showToast, refreshFavorites, clearFavorites } = useApp()
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
 
   const [compareIds, setCompareIds] = useState<string[]>([])
   const [showCompare, setShowCompare] = useState(false)
 
-  useEffect(() => {
-    void mobileRepository.listProperties().then(data => {
+  const loadProperties = useCallback(async () => {
+    try {
+      const data = await mobileRepository.listProperties()
       setAllProperties(data)
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('Failed to load properties in FavoritesScreen:', err)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadProperties().finally(() => {
       setLoading(false)
     })
-  }, [])
+  }, [loadProperties])
+
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true)
+    try {
+      await Promise.all([
+        loadProperties(),
+        refreshFavorites ? refreshFavorites() : Promise.resolve(),
+      ])
+    } finally {
+      setRefreshing(false)
+    }
+  }, [loadProperties, refreshFavorites])
 
   // Active favorite properties list
   const favoriteProperties = useMemo(() => {
@@ -35,6 +65,10 @@ export function FavoritesScreen(): React.ReactElement {
   const compareProperties = useMemo(() => {
     return favoriteProperties.filter(item => compareIds.includes(item.id))
   }, [favoriteProperties, compareIds])
+
+  const unavailableCount = useMemo(() => {
+    return favoriteProperties.filter(item => item.status !== 'available').length
+  }, [favoriteProperties])
 
   const handleToggleCompare = (id: string): void => {
     setCompareIds(prev => {
@@ -50,12 +84,35 @@ export function FavoritesScreen(): React.ReactElement {
     })
   }
 
+  const handleClearAll = (): void => {
+    Alert.alert(
+      'Xóa danh sách yêu thích',
+      'Bạn có chắc chắn muốn xóa toàn bộ căn hộ khỏi danh sách đã lưu?',
+      [
+        { text: 'Hủy', style: 'cancel' },
+        {
+          text: 'Xóa tất cả',
+          style: 'destructive',
+          onPress: async () => {
+            if (clearFavorites) {
+              await clearFavorites()
+            }
+            setCompareIds([])
+            showToast('Đã xóa toàn bộ danh sách yêu thích', 'info')
+          },
+        },
+      ]
+    )
+  }
+
   return (
     <Screen scroll={false} padded={false}>
       {/* Header bar */}
       <View className="flex-row items-center px-5 pt-3 pb-4 border-b border-border bg-surface justify-between">
         <View className="flex-row items-center">
           <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại"
             onPress={() => router.back()}
             className="h-10 w-10 items-center justify-center rounded-full bg-surface-muted border border-border active:bg-border/60"
           >
@@ -65,6 +122,19 @@ export function FavoritesScreen(): React.ReactElement {
             Căn hộ đã lưu ({favoriteProperties.length})
           </Text>
         </View>
+
+        {favoriteProperties.length > 0 && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Xóa tất cả"
+            onPress={handleClearAll}
+            className="px-3.5 py-2 min-h-11 justify-center rounded-lg bg-surface-muted border border-border active:opacity-60"
+          >
+            <Text className="font-medium text-xs text-rose-600">
+              Xóa tất cả
+            </Text>
+          </Pressable>
+        )}
       </View>
 
       {loading ? (
@@ -72,19 +142,57 @@ export function FavoritesScreen(): React.ReactElement {
           <Text className="font-body text-xs text-muted">Đang tải...</Text>
         </View>
       ) : favoriteProperties.length === 0 ? (
-        <View className="flex-1 justify-center px-5">
+        <ScrollView
+          className="flex-1"
+          contentContainerStyle={{
+            flexGrow: 1,
+            justifyContent: 'center',
+            paddingHorizontal: 20,
+          }}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              colors={['#C65A3A']}
+              tintColor="#C65A3A"
+            />
+          }
+        >
           <EmptyState
             title="Chưa lưu căn hộ nào"
             message="Nhấn vào biểu tượng trái tim trên các căn hộ chung cư bạn quan tâm để lưu lại danh sách tại đây."
             actionLabel="Tìm kiếm căn hộ"
             onAction={() => router.replace('/(tabs)/explore')}
           />
-        </View>
+        </ScrollView>
       ) : (
         <View className="flex-1 bg-slate-50 relative">
           <FlatList
             data={favoriteProperties}
             keyExtractor={item => item.id}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={['#C65A3A']}
+                tintColor="#C65A3A"
+              />
+            }
+            ListHeaderComponent={
+              unavailableCount > 0 ? (
+                <View className="mb-2 p-3 bg-amber-50 border border-amber-200 rounded-xl flex-row items-center gap-2">
+                  <Ionicons
+                    name="information-circle-outline"
+                    size={16}
+                    color="#D97706"
+                  />
+                  <Text className="text-amber-800 text-xs flex-1">
+                    Có {unavailableCount} căn hộ đã thay đổi trạng thái hoặc
+                    không còn trống.
+                  </Text>
+                </View>
+              ) : null
+            }
             contentContainerStyle={{
               paddingHorizontal: 20,
               paddingTop: 20,
