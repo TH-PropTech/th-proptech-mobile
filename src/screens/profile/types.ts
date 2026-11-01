@@ -1,4 +1,27 @@
-import { ActiveSession, NotificationChannels } from './tab-security'
+import type { MobileContract } from '@/features/contracts/api/contracts-api'
+
+export type ProfileDataStatus = 'loading' | 'error' | 'ready'
+
+export interface ActiveSession {
+  id: string
+  deviceLabel: string
+  ipMasked?: string
+  lastActiveAt?: string
+  isCurrent?: boolean
+  // Legacy fields for backward compatibility
+  device?: string
+  ip?: string
+  location?: string
+  lastActive?: string
+}
+
+export interface NotificationChannels {
+  email: boolean
+  push: boolean
+  sms?: boolean
+  telegram?: boolean
+  zalo?: boolean
+}
 
 export interface Property {
   id: string
@@ -23,6 +46,7 @@ export interface RentalBill {
   amount: number
   status: 'paid' | 'unpaid'
   txHash?: string
+  contractCode?: string
 }
 
 export interface MaintenanceTicket {
@@ -50,6 +74,12 @@ export interface UseProfileStateResult {
   setExpandedLogId: React.Dispatch<React.SetStateAction<string | null>>
   isKycVerified: boolean
   cccdUploaded: boolean
+  status: ProfileDataStatus
+  errorMessage: string | null
+  retry: () => void
+  contracts: MobileContract[]
+  activeContract: MobileContract | null
+  firstMonthPaid: boolean
   maintenanceTickets: MaintenanceTicket[]
   newTicketTitle: string
   setNewTicketTitle: React.Dispatch<React.SetStateAction<string>>
@@ -70,6 +100,12 @@ export interface UseProfileStateResult {
   handleRoleChange: (newRole: 'tenant' | 'landlord') => void
   handleSignOut: (signOutFn: () => void) => void
   handleToggleLogExpand: (id: string) => void
+  handleRevokeSession: (sessionId: string) => Promise<void>
+  handleToggleNotifChannel: (channel: 'email' | 'push') => Promise<void>
+  handleEditProfile: (input: {
+    fullName: string
+    phone?: string
+  }) => Promise<void>
 }
 
 export interface RecommendationItem {

@@ -1,75 +1,216 @@
-import React from 'react'
-import { Alert, Pressable, Text, View, Image, TextInput } from 'react-native'
+import React, { useState, useEffect, useCallback } from 'react'
+import {
+  Alert,
+  Pressable,
+  Text,
+  View,
+  TextInput,
+  ActivityIndicator,
+} from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { apiClient } from '@/shared/api/api-client'
+import { formatDate } from '@/shared/lib/format'
+import type { ActiveSession, NotificationChannels } from './types'
 
-export interface ActiveSession {
-  id: string
-  device: string
-  ip: string
-  location: string
-  lastActive: string
-}
-
-export interface NotificationChannels {
-  email: boolean
-  sms: boolean
-  telegram: boolean
-  zalo: boolean
-  push: boolean
-}
+export type { ActiveSession, NotificationChannels }
 
 export interface TabSecurityProps {
-  hasPasskey: boolean
-  setHasPasskey: (val: boolean) => void
-  activeSessions: ActiveSession[]
-  setActiveSessions: React.Dispatch<React.SetStateAction<ActiveSession[]>>
-  notifChannels: NotificationChannels
-  setNotifChannels: (val: NotificationChannels) => void
+  hasPasskey?: boolean
+  setHasPasskey?: (val: boolean) => void
+  activeSessions?: ActiveSession[]
+  setActiveSessions?: React.Dispatch<React.SetStateAction<ActiveSession[]>>
+  notifChannels?: NotificationChannels
+  setNotifChannels?: (val: NotificationChannels) => void
+  onRevokeSession?: (sessionId: string) => Promise<void>
+  onToggleNotifChannel?: (channel: 'email' | 'push') => Promise<void>
 }
 
 export function TabSecurity({
-  hasPasskey,
-  setHasPasskey,
-  activeSessions,
-  setActiveSessions,
-  notifChannels,
-  setNotifChannels,
+  activeSessions: initialSessions,
+  setActiveSessions: setParentSessions,
+  notifChannels: initialNotif,
+  setNotifChannels: setParentNotif,
+  onRevokeSession,
+  onToggleNotifChannel,
 }: TabSecurityProps): React.ReactElement {
-  const handleRegisterPasskey = (): void => {
-    setHasPasskey(true)
-    Alert.alert('Thành công', 'Đăng ký Passkeys vân tay/khuôn mặt thành công!')
+  // Session State
+  const [sessions, setSessions] = useState<ActiveSession[]>(
+    initialSessions ?? []
+  )
+  const [isLoadingSessions, setIsLoadingSessions] = useState(false)
+
+  // Notification Preferences State
+  const [notif, setNotif] = useState<NotificationChannels>(
+    initialNotif ?? { email: true, push: true }
+  )
+
+  // 2FA State
+  const [is2faEnabled, setIs2faEnabled] = useState(false)
+  const [isSettingUp, setIsSettingUp] = useState(false)
+  const [setupStep, setSetupStep] = useState(1) // 1: Key & URI, 2: OTP input, 3: Backup codes
+  const [otpCode, setOtpCode] = useState('')
+  const [secret, setSecret] = useState('')
+  const [otpauthUrl, setOtpauthUrl] = useState('')
+  const [backupCodes, setBackupCodes] = useState<string[]>([])
+  const [isLoading2fa, setIsLoading2fa] = useState(false)
+
+  const fetchSessions = useCallback(async () => {
+    setIsLoadingSessions(true)
+    try {
+      const resp = await apiClient.get<{ items: ActiveSession[] }>(
+        '/users/me/sessions'
+      )
+      if (resp && Array.isArray(resp.items)) {
+        setSessions(resp.items)
+        setParentSessions?.(resp.items)
+      }
+    } catch {
+      // Keep existing sessions if API is unavailable
+    } finally {
+      setIsLoadingSessions(false)
+    }
+  }, [setParentSessions])
+
+  const fetchNotifPreferences = useCallback(async () => {
+    try {
+      const resp = await apiClient.get<{ email: boolean; push: boolean }>(
+        '/users/me/notification-preferences'
+      )
+      if (resp) {
+        setNotif(resp)
+        setParentNotif?.(resp)
+      }
+    } catch {
+      // Use defaults
+    }
+  }, [setParentNotif])
+
+  const fetch2faStatus = useCallback(async () => {
+    try {
+      const resp = await apiClient.get<{ twoFactorEnabled?: boolean }>(
+        '/users/me'
+      )
+      if (resp && typeof resp.twoFactorEnabled === 'boolean') {
+        setIs2faEnabled(resp.twoFactorEnabled)
+      }
+    } catch {
+      // Keep existing status
+    }
+  }, [])
+
+  useEffect(() => {
+    void fetchSessions()
+    void fetchNotifPreferences()
+    void fetch2faStatus()
+  }, [fetchSessions, fetchNotifPreferences, fetch2faStatus])
+
+  const handleRevokeSession = async (sessionId: string): Promise<void> => {
+    if (onRevokeSession) {
+      await onRevokeSession(sessionId)
+      setSessions(prev => prev.filter(x => x.id !== sessionId))
+      return
+    }
+
+    try {
+      await apiClient.delete(`/users/me/sessions/${sessionId}`)
+      setSessions(prev => prev.filter(x => x.id !== sessionId))
+      setParentSessions?.(prev => prev.filter(x => x.id !== sessionId))
+      Alert.alert('Thành công', 'Đã đăng xuất phiên thiết bị từ xa.')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể thu hồi phiên'
+      Alert.alert('Lỗi', msg)
+    }
   }
 
-  const handleRevokeSession = (sessionId: string): void => {
-    setActiveSessions(prev => prev.filter(x => x.id !== sessionId))
-    Alert.alert('Bảo mật', 'Đã thu hồi phiên kết nối từ xa.')
+  const handleToggleChannel = async (
+    channel: 'email' | 'push'
+  ): Promise<void> => {
+    const previous = { ...notif }
+    const updated = { ...notif, [channel]: !notif[channel] }
+    setNotif(updated)
+    setParentNotif?.(updated)
+
+    if (onToggleNotifChannel) {
+      try {
+        await onToggleNotifChannel(channel)
+      } catch {
+        setNotif(previous)
+        setParentNotif?.(previous)
+        Alert.alert('Lỗi', 'Không thể lưu cài đặt thông báo. Đã hoàn tác.')
+      }
+      return
+    }
+
+    try {
+      await apiClient.put('/users/me/notification-preferences', {
+        email: updated.email,
+        push: updated.push,
+      })
+    } catch {
+      setNotif(previous)
+      setParentNotif?.(previous)
+      Alert.alert('Lỗi', 'Không thể lưu cài đặt thông báo. Đã hoàn tác.')
+    }
   }
 
-  const [is2faEnabled, setIs2faEnabled] = React.useState(false)
-  const [isSettingUp, setIsSettingUp] = React.useState(false)
-  const [setupStep, setSetupStep] = React.useState(1) // 1: Info/QR, 2: OTP input, 3: Backup codes
-  const [otpCode, setOtpCode] = React.useState('')
-  const [backupCodes, setBackupCodes] = React.useState<string[]>([])
-
-  const handleStartSetup = (): void => {
-    setIsSettingUp(true)
-    setSetupStep(1)
-    setOtpCode('')
+  const handleStartSetup = async (): Promise<void> => {
+    setIsLoading2fa(true)
+    try {
+      let resp: { secret: string; otpauthUrl: string }
+      try {
+        resp = await apiClient.post<{ secret: string; otpauthUrl: string }>(
+          '/two-factor/generate',
+          {}
+        )
+      } catch {
+        resp = await apiClient.post<{ secret: string; otpauthUrl: string }>(
+          '/auth/2fa/generate',
+          {}
+        )
+      }
+      setSecret(resp.secret)
+      setOtpauthUrl(resp.otpauthUrl)
+      setIsSettingUp(true)
+      setSetupStep(1)
+      setOtpCode('')
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Không thể tạo khóa 2FA'
+      Alert.alert('Lỗi', msg)
+    } finally {
+      setIsLoading2fa(false)
+    }
   }
 
-  const handleVerifySetup = (): void => {
+  const handleVerifySetup = async (): Promise<void> => {
     if (otpCode.length !== 6) {
       Alert.alert('Lỗi', 'Vui lòng nhập mã OTP 6 chữ số.')
       return
     }
-    // Generate dummy backup codes
-    const codes = Array.from(
-      { length: 10 },
-      (_, i) =>
-        `code-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`
-    )
-    setBackupCodes(codes)
-    setSetupStep(3)
+    setIsLoading2fa(true)
+    try {
+      const resp = await apiClient.post<{
+        success: boolean
+        message: string
+        backupCodes?: string[]
+      }>('/two-factor/enable', { token: otpCode })
+      if (resp.backupCodes && resp.backupCodes.length > 0) {
+        setBackupCodes(resp.backupCodes)
+        setSetupStep(3)
+      } else {
+        setIs2faEnabled(true)
+        setIsSettingUp(false)
+        Alert.alert(
+          'Thành công',
+          'Đã kích hoạt xác thực 2 lớp (2FA) thành công!'
+        )
+      }
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : 'Mã xác thực không hợp lệ'
+      Alert.alert('Lỗi', msg)
+    } finally {
+      setIsLoading2fa(false)
+    }
   }
 
   const handleCompleteSetup = (): void => {
@@ -84,9 +225,15 @@ export function TabSecurity({
       {
         text: 'Tắt 2FA',
         style: 'destructive',
-        onPress: (): void => {
-          setIs2faEnabled(false)
-          Alert.alert('Thành công', 'Đã tắt xác thực 2 lớp.')
+        onPress: async () => {
+          try {
+            await apiClient.post('/two-factor/disable', {})
+            setIs2faEnabled(false)
+            Alert.alert('Thành công', 'Đã tắt xác thực 2 lớp.')
+          } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Không thể tắt 2FA'
+            Alert.alert('Lỗi', msg)
+          }
         },
       },
     ])
@@ -94,37 +241,9 @@ export function TabSecurity({
 
   return (
     <View className="gap-4">
-      {/* Passkeys */}
-      <View className="bg-white border border-border rounded-2xl p-4 gap-2.5">
-        <Text className="font-display font-bold text-xs text-fg">
-          Xác thực bằng Passkeys
-        </Text>
-        <Text className="text-[10px] text-muted leading-4">
-          Đăng nhập và ký giao dịch sinh trắc học (vân tay, khuôn mặt) an toàn
-          cao.
-        </Text>
-        {hasPasskey ? (
-          <View className="flex-row items-center gap-1.5 mt-1 bg-success-soft border border-success/20 p-2 rounded-lg">
-            <Ionicons name="checkmark-circle" size={14} color="#6B8E4E" />
-            <Text className="font-bold text-[9px] text-success">
-              Thiết bị hiện tại đã được đăng ký.
-            </Text>
-          </View>
-        ) : (
-          <Pressable
-            onPress={handleRegisterPasskey}
-            className="bg-primary rounded-xl py-2 items-center active:opacity-90 mt-1"
-          >
-            <Text className="font-bold text-xs text-white">
-              Đăng ký thiết bị hiện tại
-            </Text>
-          </Pressable>
-        )}
-      </View>
-
       {/* 2FA Configuration */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-2.5">
-        <Text className="font-display font-bold text-xs text-fg flex-row items-center gap-1">
+        <Text className="font-display font-bold text-xs text-fg">
           Xác thực 2 lớp (2FA)
         </Text>
         <Text className="text-[10px] text-muted leading-4">
@@ -152,8 +271,12 @@ export function TabSecurity({
         ) : !isSettingUp ? (
           <Pressable
             onPress={handleStartSetup}
-            className="bg-primary rounded-xl py-2 items-center active:opacity-90 mt-1"
+            disabled={isLoading2fa}
+            className="bg-primary rounded-xl py-2 items-center active:opacity-90 mt-1 flex-row justify-center gap-1.5"
           >
+            {isLoading2fa ? (
+              <ActivityIndicator size="small" color="#fff" />
+            ) : null}
             <Text className="font-bold text-xs text-white">
               Bật xác thực 2FA
             </Text>
@@ -163,35 +286,33 @@ export function TabSecurity({
             {setupStep === 1 && (
               <View className="gap-2.5">
                 <Text className="font-bold text-[11px] text-fg">
-                  1. Quét mã QR bảo mật
+                  1. Khóa thiết lập 2FA
                 </Text>
                 <Text className="text-[9px] text-muted leading-4">
-                  Quét mã QR dưới đây bằng ứng dụng Google Authenticator hoặc
-                  Authy để nhận mã bảo mật.
+                  Nhập mã khóa bí mật vào ứng dụng xác thực (Google
+                  Authenticator, Authy):
                 </Text>
-                <View className="items-center bg-white p-2.5 rounded-lg border border-border align-middle self-center">
-                  <Image
-                    source={{
-                      uri: 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=otpauth%3A%2F%2Ftotp%2FTH-PropTech%3Ademo%40th-proptech.vn%3Fsecret%3DJBSWY3DPEHPK3PXP%26issuer%3DTH-PropTech',
-                    }}
-                    style={{ width: 120, height: 120 }}
-                  />
-                </View>
-                <View className="items-center gap-1">
-                  <Text className="text-[8px] text-muted">
-                    Hoặc nhập mã khóa thủ công:
+                <View className="items-center bg-white p-3 rounded-lg border border-border gap-2">
+                  <Text
+                    selectable
+                    className="font-mono text-sm font-bold text-primary select-all"
+                  >
+                    {secret}
                   </Text>
-                  <Text className="font-mono text-xs font-bold text-primary bg-surface px-2 py-1 border border-border rounded-lg select-all">
-                    JBSWY3DPEHPK3PXP
-                  </Text>
+                  {otpauthUrl ? (
+                    <Text
+                      selectable
+                      className="font-mono text-[8px] text-muted text-center break-all"
+                    >
+                      {otpauthUrl}
+                    </Text>
+                  ) : null}
                 </View>
                 <Pressable
                   onPress={() => setSetupStep(2)}
-                  className="bg-primary rounded-xl py-1.5 items-center mt-1.5"
+                  className="bg-primary rounded-xl py-2 items-center mt-1.5"
                 >
-                  <Text className="font-bold text-[10px] text-white">
-                    Tiếp tục
-                  </Text>
+                  <Text className="font-bold text-xs text-white">Tiếp tục</Text>
                 </Pressable>
               </View>
             )}
@@ -202,7 +323,8 @@ export function TabSecurity({
                   2. Xác thực liên kết
                 </Text>
                 <Text className="text-[9px] text-muted">
-                  Nhập mã OTP 6 chữ số đang hiển thị trên ứng dụng của bạn.
+                  Nhập mã OTP 6 chữ số đang hiển thị trên ứng dụng xác thực của
+                  bạn.
                 </Text>
                 <TextInput
                   placeholder="000000"
@@ -223,6 +345,7 @@ export function TabSecurity({
                   </Pressable>
                   <Pressable
                     onPress={handleVerifySetup}
+                    disabled={isLoading2fa}
                     className="flex-1 bg-primary rounded-xl py-1.5 items-center"
                   >
                     <Text className="font-bold text-[10px] text-white">
@@ -239,16 +362,17 @@ export function TabSecurity({
                   ✓ 3. Mã phục hồi dự phòng
                 </Text>
                 <Text className="text-[9px] text-muted leading-4">
-                  Lưu các mã này ở nơi an toàn. Mỗi mã chỉ dùng được một lần để
-                  đăng nhập khi bạn mất điện thoại.
+                  Lưu các mã này ở nơi an toàn để đăng nhập khi bạn mất thiết bị
+                  xác thực:
                 </Text>
                 <View className="bg-surface border border-border p-2 rounded-xl gap-1">
-                  {backupCodes.slice(0, 5).map((code, idx) => (
+                  {backupCodes.map((code, idx) => (
                     <Text
                       key={idx}
+                      selectable
                       className="font-mono text-[9px] text-fg font-semibold"
                     >
-                      {idx + 1}. {code} • {idx + 6}. {backupCodes[idx + 5]}
+                      {idx + 1}. {code}
                     </Text>
                   ))}
                 </View>
@@ -268,107 +392,118 @@ export function TabSecurity({
 
       {/* Active Sessions */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
-        <Text className="font-display font-bold text-xs text-fg">
-          Thiết bị & Phiên hoạt động
-        </Text>
+        <View className="flex-row justify-between items-center">
+          <Text className="font-display font-bold text-xs text-fg">
+            Thiết bị & Phiên hoạt động
+          </Text>
+          {isLoadingSessions ? (
+            <ActivityIndicator size="small" color="#C65A3A" />
+          ) : null}
+        </View>
 
         <View className="gap-2.5">
-          {activeSessions.map(s => (
-            <View
-              key={s.id}
-              className="flex-row justify-between items-center border border-border/60 p-2.5 rounded-xl bg-surface/50"
-            >
-              <View className="flex-1 pr-2">
-                <Text className="font-semibold text-xs text-fg">
-                  {s.device}
-                </Text>
-                <Text className="text-[9px] text-muted mt-0.5">
-                  IP: {s.ip} • {s.location}
-                </Text>
-              </View>
-              <View className="items-end gap-1">
-                <Text className="text-[8px] text-muted">{s.lastActive}</Text>
-                {s.lastActive !== 'Đang hoạt động' && (
-                  <Pressable onPress={() => handleRevokeSession(s.id)}>
-                    <Text className="text-[9px] text-danger font-bold uppercase">
-                      Revoke
-                    </Text>
-                  </Pressable>
-                )}
-              </View>
+          {sessions.length === 0 ? (
+            <View className="py-4 border border-dashed border-border rounded-xl items-center justify-center p-3">
+              <Text className="text-[10px] text-muted">
+                Không có phiên đăng nhập nào khác
+              </Text>
             </View>
-          ))}
+          ) : (
+            sessions.map(s => {
+              const label =
+                s.deviceLabel || s.device || 'Thiết bị không xác định'
+              const ip = s.ipMasked || s.ip || '—'
+              const isCurrent = Boolean(
+                s.isCurrent || s.lastActive === 'Đang hoạt động'
+              )
+              const lastActive = s.lastActiveAt
+                ? formatDate(s.lastActiveAt)
+                : s.lastActive || '—'
+
+              return (
+                <View
+                  key={s.id}
+                  className="flex-row justify-between items-center border border-border/60 p-2.5 rounded-xl bg-surface/50"
+                >
+                  <View className="flex-1 pr-2">
+                    <Text className="font-semibold text-xs text-fg">
+                      {label}
+                    </Text>
+                    <Text className="text-[9px] text-muted mt-0.5">
+                      IP: {ip}
+                    </Text>
+                  </View>
+                  <View className="items-end gap-1">
+                    {isCurrent ? (
+                      <View className="bg-success-soft px-1.5 py-0.5 rounded border border-success/20">
+                        <Text className="text-[8px] font-bold text-success">
+                          Thiết bị hiện tại
+                        </Text>
+                      </View>
+                    ) : (
+                      <>
+                        <Text className="text-[8px] text-muted">
+                          {lastActive}
+                        </Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => handleRevokeSession(s.id)}
+                          className="px-2 py-0.5 bg-danger-soft rounded"
+                        >
+                          <Text className="text-[9px] text-danger font-bold uppercase">
+                            Đăng xuất
+                          </Text>
+                        </Pressable>
+                      </>
+                    )}
+                  </View>
+                </View>
+              )
+            })
+          )}
         </View>
       </View>
 
-      {/* Notification Toggles */}
+      {/* Notification Toggles - Only Email & Push per spec */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
         <Text className="font-display font-bold text-xs text-fg">
-          Thông báo biến động đa kênh
+          Tùy chọn nhận thông báo
         </Text>
 
-        <View className="gap-2">
+        <View className="gap-3">
           <View className="flex-row justify-between items-center py-1">
-            <Text className="font-semibold text-xs text-fg">
-              Thông báo qua Email
-            </Text>
+            <View className="flex-1 pr-2">
+              <Text className="font-semibold text-xs text-fg">
+                Thông báo qua Email
+              </Text>
+              <Text className="text-[9px] text-muted">
+                Nhận tin về hợp đồng, hóa đơn và lịch hẹn qua email
+              </Text>
+            </View>
             <Pressable
-              onPress={() =>
-                setNotifChannels({
-                  ...notifChannels,
-                  email: !notifChannels.email,
-                })
-              }
-              className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.email ? 'bg-primary items-end' : 'bg-border items-start'}`}
+              accessibilityRole="switch"
+              accessibilityLabel="Bật tắt thông báo email"
+              onPress={() => handleToggleChannel('email')}
+              className={`h-5 w-9 rounded-full p-0.5 ${notif.email ? 'bg-primary items-end' : 'bg-border items-start'}`}
             >
               <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
             </Pressable>
           </View>
 
           <View className="flex-row justify-between items-center py-1">
-            <Text className="font-semibold text-xs text-fg">
-              Thông báo qua SMS
-            </Text>
+            <View className="flex-1 pr-2">
+              <Text className="font-semibold text-xs text-fg">
+                Thông báo đẩy trên thiết bị (Push)
+              </Text>
+              <Text className="text-[9px] text-muted">
+                Nhận thông báo tức thời khi có biến động giao dịch
+              </Text>
+            </View>
             <Pressable
-              onPress={() =>
-                setNotifChannels({
-                  ...notifChannels,
-                  sms: !notifChannels.sms,
-                })
-              }
-              className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.sms ? 'bg-primary items-end' : 'bg-border items-start'}`}
-            >
-              <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
-            </Pressable>
-          </View>
-
-          <View className="flex-row justify-between items-center py-1">
-            <Text className="font-semibold text-xs text-fg">
-              Kênh Telegram Bot
-            </Text>
-            <Pressable
-              onPress={() =>
-                setNotifChannels({
-                  ...notifChannels,
-                  telegram: !notifChannels.telegram,
-                })
-              }
-              className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.telegram ? 'bg-primary items-end' : 'bg-border items-start'}`}
-            >
-              <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
-            </Pressable>
-          </View>
-
-          <View className="flex-row justify-between items-center py-1">
-            <Text className="font-semibold text-xs text-fg">Kênh Zalo OA</Text>
-            <Pressable
-              onPress={() =>
-                setNotifChannels({
-                  ...notifChannels,
-                  zalo: !notifChannels.zalo,
-                })
-              }
-              className={`h-5 w-9 rounded-full p-0.5 ${notifChannels.zalo ? 'bg-primary items-end' : 'bg-border items-start'}`}
+              accessibilityRole="switch"
+              accessibilityLabel="Bật tắt thông báo push"
+              onPress={() => handleToggleChannel('push')}
+              className={`h-5 w-9 rounded-full p-0.5 ${notif.push ? 'bg-primary items-end' : 'bg-border items-start'}`}
             >
               <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
             </Pressable>
