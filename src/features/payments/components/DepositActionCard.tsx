@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AppState, Linking, Pressable, Text, View } from 'react-native'
+import { Linking, Pressable, Text, View } from 'react-native'
 import {
   consentMobileDeposit,
   getMobileDepositAgreement,
@@ -25,10 +25,10 @@ import {
   defaultGateway,
   hasGatewayChoice,
   isMomoMethodAvailable,
-  isPaymentResultUrl,
   momoLimitRange,
   shouldOpenGateway,
 } from './gateway-choice'
+import { usePaymentReturn } from './use-payment-return'
 
 export interface DepositActionCardProps {
   agreement: MobileDepositAgreement
@@ -95,25 +95,12 @@ export function DepositActionCard({
     }
   }, [providersAttempt])
 
-  // Returning from the gateway (app focus or thproptech://payment-result)
-  // reloads canonical state; the return query is never trusted.
-  useEffect(() => {
-    const reload = (): void => {
-      void getMobileDepositAgreement(agreement._id)
-        .then(onRefresh)
-        .catch(() => undefined)
-    }
-    const appState = AppState.addEventListener('change', (state): void => {
-      if (state === 'active') reload()
-    })
-    const deepLink = Linking.addEventListener('url', ({ url }): void => {
-      if (isPaymentResultUrl(url)) reload()
-    })
-    return (): void => {
-      appState.remove()
-      deepLink.remove()
-    }
-  }, [agreement._id, onRefresh])
+  // Returning from the gateway reloads canonical state.
+  usePaymentReturn(() => {
+    void getMobileDepositAgreement(agreement._id)
+      .then(onRefresh)
+      .catch(() => undefined)
+  })
 
   const consent = async (): Promise<void> => {
     setBusy(true)

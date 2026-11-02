@@ -229,19 +229,61 @@ export async function respondRentalApplicationMobile(
   )
 }
 
-/** Tên căn hộ để hiển thị; lỗi mạng/không có tên trả null để UI hiện "Chưa cập nhật". */
-export async function getApartmentTitleMobile(
+const APARTMENT_TITLE_LOADING = 'Đang tải tên căn hộ…'
+const apartmentTitleCache = new Map<string, string>()
+const apartmentTitleInflight = new Map<string, Promise<string | null>>()
+
+/** Tên căn hộ để hiển thị; lỗi mạng/không có tên trả null để UI hiện "Chưa cập nhật". Tên đã tải được nhớ, request trùng được gộp. */
+export function getApartmentTitleMobile(
   apartmentId: string
 ): Promise<string | null> {
-  try {
-    const apartment = await apiClient.get<{ title?: string }>(
-      `/apartments/${encodeURIComponent(apartmentId)}`
-    )
-    return apartment.title?.trim() || null
-  } catch (cause: unknown) {
-    if (__DEV__) {
-      globalThis.console.warn('Không tải được tên căn hộ', apartmentId, cause)
+  const cached = apartmentTitleCache.get(apartmentId)
+  if (cached) return Promise.resolve(cached)
+  const pending = apartmentTitleInflight.get(apartmentId)
+  if (pending) return pending
+
+  const request = apiClient
+    .get<{ title?: string }>(`/apartments/${encodeURIComponent(apartmentId)}`)
+    .then(apartment => {
+      const title = apartment.title?.trim() || null
+      if (title) apartmentTitleCache.set(apartmentId, title)
+      return title
+    })
+    .catch((cause: unknown) => {
+      if (__DEV__) {
+        globalThis.console.warn('Không tải được tên căn hộ', apartmentId, cause)
+      }
+      return null
+    })
+    .finally(() => apartmentTitleInflight.delete(apartmentId))
+  apartmentTitleInflight.set(apartmentId, request)
+  return request
+}
+
+/**
+ * Báo ngay map tên (tên đã nhớ, còn lại là chữ "đang tải"), rồi báo lại mỗi khi
+ * một tên về. Danh sách đơn không phải chờ từng request căn hộ.
+ */
+export async function resolveApartmentTitles(
+  apartmentIds: readonly string[],
+  onTitles: (titles: Record<string, string | null>) => void
+): Promise<void> {
+  const titles: Record<string, string | null> = {}
+  const missing: string[] = []
+  for (const id of apartmentIds) {
+    const cached = apartmentTitleCache.get(id)
+    if (cached) {
+      titles[id] = cached
+    } else {
+      titles[id] = APARTMENT_TITLE_LOADING
+      missing.push(id)
     }
-    return null
   }
+  onTitles({ ...titles })
+  await Promise.all(
+    missing.map(async id => {
+      titles[id] = await getApartmentTitleMobile(id)
+      onTitles({ ...titles })
+    })
+  )
 }

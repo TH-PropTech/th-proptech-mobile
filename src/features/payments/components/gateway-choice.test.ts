@@ -5,6 +5,7 @@ import {
   isMomoMethodAvailable,
   isPaymentResultUrl,
   momoLimitRange,
+  preferredGateway,
   shouldOpenGateway,
 } from './gateway-choice'
 
@@ -58,5 +59,11 @@ describe('mobile gateway choice', () => {
     expect(isMomoMethodAvailable(card, 10_000_001)).toBe(false)
     expect(isMomoMethodAvailable(card, 999)).toBe(false)
     expect(momoLimitRange(card)).toContain('10.000.000')
+  })
+
+  it('prefers Ví Mộc for screens without a chooser, else the server default', () => {
+    expect(preferredGateway([...gateways, ...mocbankOnly])).toBe('mocbank')
+    expect(preferredGateway(gateways)).toBeUndefined()
+    expect(preferredGateway(mockOnly)).toBeUndefined()
   })
 })

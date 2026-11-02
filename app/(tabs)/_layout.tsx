@@ -3,6 +3,7 @@ import { Tabs, usePathname, router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import * as Haptics from 'expo-haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { AssistantFab } from '@/screens/assistant/assistant-fab'
 
 const PRIMARY = '#C65A3A'
 const INACTIVE = '#7A6A61'
@@ -128,24 +129,10 @@ export default function TabLayout(): React.ReactElement {
       </Tabs>
 
       {!isAssistantActive && (
-        <Pressable
+        <AssistantFab
+          bottom={BAR_HEIGHT + insets.bottom + 8}
           onPress={() => router.push('/(tabs)/assistant')}
-          accessibilityRole="button"
-          accessibilityLabel="Trợ lý AI"
-          className="absolute right-5 rounded-full bg-primary items-center justify-center active:opacity-90 z-50"
-          style={{
-            width: 52,
-            height: 52,
-            bottom: BAR_HEIGHT + insets.bottom + 14,
-            shadowColor: PRIMARY,
-            shadowOffset: { width: 0, height: 4 },
-            shadowOpacity: 0.35,
-            shadowRadius: 8,
-            elevation: 8,
-          }}
-        >
-          <Ionicons name="sparkles" size={24} color="#FFFDF9" />
-        </Pressable>
+        />
       )}
     </View>
   )
