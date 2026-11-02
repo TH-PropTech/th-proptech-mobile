@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  getApartmentTitleMobile,
   getRentalApplicationsMobile,
+  resolveApartmentTitles,
 } from '@/features/rental-application/api/rental-application-api'
 import { buildRentalJourneys, type RentalJourneyView } from './rental-journey'
 
@@ -17,25 +17,30 @@ export function useRentalJourneys(enabled: boolean): RentalJourneysState {
   const [journeys, setJourneys] = useState<RentalJourneyView[]>([])
   const [loading, setLoading] = useState(enabled)
   const [error, setError] = useState<string | null>(null)
+  const loadToken = useRef(0)
 
   const reload = useCallback(async (): Promise<void> => {
     if (!enabled) return
+    const token = ++loadToken.current
     setLoading(true)
     setError(null)
     try {
       const applications = await getRentalApplicationsMobile('tenant')
+      if (token !== loadToken.current) return
       const ids = [...new Set(applications.map(item => item.apartmentId))]
-      const entries = await Promise.all(
-        ids.map(async id => [id, await getApartmentTitleMobile(id)] as const)
-      )
-      setJourneys(
-        buildRentalJourneys(applications, Object.fromEntries(entries))
-      )
+      // Hồ sơ hiện ngay; tên căn hộ điền dần khi từng request về.
+      const titlesLoaded = resolveApartmentTitles(ids, titles => {
+        if (token === loadToken.current) {
+          setJourneys(buildRentalJourneys(applications, titles))
+        }
+      })
+      setLoading(false)
+      await titlesLoaded
     } catch (cause: unknown) {
+      if (token !== loadToken.current) return
       setError(
         cause instanceof Error ? cause.message : 'Không tải được hồ sơ thuê.'
       )
-    } finally {
       setLoading(false)
     }
   }, [enabled])

@@ -13,13 +13,19 @@ interface PropertyCardProps {
   onToggleCompare?: () => void
 }
 
-const statusLabels = {
+const statusLabels: Record<
+  string,
+  { text: string; variant: 'success' | 'warning' | 'muted' | 'danger' }
+> = {
   available: { text: 'Còn trống', variant: 'success' as const },
   pending: { text: 'Đang chờ cọc', variant: 'warning' as const },
   updating: { text: 'Đang cập nhật', variant: 'muted' as const },
   rejected: { text: 'Bị từ chối', variant: 'danger' as const },
   expired: { text: 'Hết hạn', variant: 'muted' as const },
+  unavailable: { text: 'Không khả dụng', variant: 'muted' as const },
 }
+
+const unknownStatus = { text: 'Không xác định', variant: 'muted' as const }
 
 export function PropertyCard({
   property,
@@ -30,7 +36,7 @@ export function PropertyCard({
 }: PropertyCardProps): React.ReactElement {
   const { favorites, toggleFavorite } = useApp()
   const favorite = favorites.includes(property.id)
-  const status = statusLabels[property.status]
+  const status = statusLabels[property.status] ?? unknownStatus
 
   return (
     <Pressable

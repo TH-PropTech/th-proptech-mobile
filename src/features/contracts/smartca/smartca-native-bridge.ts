@@ -35,7 +35,7 @@ export function createDefaultSmartCaNativeAdapter(
 
   const eventEmitter = new NativeEventEmitter(nativeModule as never)
   return createSmartCaNativeAdapter({
-    nativeModule,
+    nativeModule: createSmartCaDeepLinkModule(url => Linking.openURL(url)),
     ...(getActiveTransactionId ? { getActiveTransactionId } : {}),
     subscribe: listener => {
       const subscription = eventEmitter.addListener(RESULT_EVENT, listener)

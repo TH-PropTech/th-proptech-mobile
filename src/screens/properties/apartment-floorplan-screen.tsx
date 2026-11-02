@@ -43,6 +43,13 @@ export function ApartmentFloorplanScreen({
   const [designs, setDesigns] = useState<FloorplanDesign[]>([])
   const [status, setStatus] = useState<ViewerStatus>('loading')
   const [errorCode, setErrorCode] = useState<string>()
+  // Toàn màn hình: ẩn thanh tiêu đề + status bar; tự bật khi xoay ngang, người dùng vẫn bật/tắt tay được.
+  const [immersive, setImmersive] = useState(landscape)
+  const [seenLandscape, setSeenLandscape] = useState(landscape)
+  if (seenLandscape !== landscape) {
+    setSeenLandscape(landscape)
+    setImmersive(landscape)
+  }
 
   useEffect(() => {
     let active = true
@@ -84,7 +91,9 @@ export function ApartmentFloorplanScreen({
 
   // Màn 3D cho phép xoay ngang theo cảm biến; rời màn thì trả app về dọc.
   useEffect(() => {
-    void ScreenOrientation.unlockAsync().catch(() => undefined)
+    void ScreenOrientation.lockAsync(
+      ScreenOrientation.OrientationLock.ALL
+    ).catch(() => undefined)
     return () => {
       void ScreenOrientation.lockAsync(
         ScreenOrientation.OrientationLock.PORTRAIT_UP
@@ -100,7 +109,9 @@ export function ApartmentFloorplanScreen({
         : ScreenOrientation.OrientationLock.LANDSCAPE
     )
       .then(() => new Promise(resolve => setTimeout(resolve, 800)))
-      .then(() => ScreenOrientation.unlockAsync())
+      .then(() =>
+        ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.ALL)
+      )
       .catch(() => undefined)
   }, [landscape])
 
@@ -192,49 +203,101 @@ export function ApartmentFloorplanScreen({
   }
 
   return (
-    <Screen scroll={false} padded={false}>
-      <StatusBar hidden={landscape} />
-      <View
-        style={{
-          paddingTop: landscape ? 6 : Math.max(insets.top + 6, 14),
-          paddingBottom: 6,
-          paddingLeft: Math.max(insets.left, 12),
-          paddingRight: Math.max(insets.right, 12),
-        }}
-        className="z-20 flex-row items-center gap-3 bg-black"
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Quay lại chi tiết căn hộ"
-          onPress={() => router.back()}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
+    <View className="flex-1 bg-black">
+      <StatusBar hidden={immersive} />
+      {immersive ? (
+        <View
+          style={{
+            top: Math.max(insets.top, 8),
+            left: Math.max(insets.left, 8),
+          }}
+          className="absolute z-20 gap-2"
         >
-          <Ionicons name="arrow-back" size={20} color={themeColors.onPrimary} />
-        </Pressable>
-        <View className="flex-1 rounded-full border border-white/10 bg-white/10 px-4 py-2">
-          <Text numberOfLines={1} className="text-xs font-bold text-white">
-            Sơ đồ 3D minh hoạ
-          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại chi tiết căn hộ"
+            onPress={() => router.back()}
+            className="h-9 w-9 items-center justify-center rounded-full bg-black/50"
+          >
+            <Ionicons
+              name="arrow-back"
+              size={18}
+              color={themeColors.onPrimary}
+            />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Thoát toàn màn hình"
+            onPress={() => setImmersive(false)}
+            className="h-9 w-9 items-center justify-center rounded-full bg-black/50"
+          >
+            <Ionicons
+              name="contract-outline"
+              size={18}
+              color={themeColors.onPrimary}
+            />
+          </Pressable>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={
-            landscape ? 'Xoay về chiều dọc' : 'Xoay sang chiều ngang'
-          }
-          onPress={toggleOrientation}
-          className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
+      ) : (
+        <View
+          style={{
+            paddingTop: Math.max(insets.top + 6, 14),
+            paddingBottom: 6,
+            paddingLeft: Math.max(insets.left, 12),
+            paddingRight: Math.max(insets.right, 12),
+          }}
+          className="z-20 flex-row items-center gap-3 bg-black"
         >
-          <Ionicons
-            name="phone-landscape-outline"
-            size={20}
-            color={themeColors.onPrimary}
-          />
-        </Pressable>
-      </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Quay lại chi tiết căn hộ"
+            onPress={() => router.back()}
+            className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
+          >
+            <Ionicons
+              name="arrow-back"
+              size={20}
+              color={themeColors.onPrimary}
+            />
+          </Pressable>
+          <View className="flex-1 rounded-full border border-white/10 bg-white/10 px-4 py-2">
+            <Text numberOfLines={1} className="text-xs font-bold text-white">
+              Sơ đồ 3D minh hoạ
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Toàn màn hình"
+            onPress={() => setImmersive(true)}
+            className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
+          >
+            <Ionicons
+              name="expand-outline"
+              size={20}
+              color={themeColors.onPrimary}
+            />
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              landscape ? 'Xoay về chiều dọc' : 'Xoay sang chiều ngang'
+            }
+            onPress={toggleOrientation}
+            className="h-10 w-10 items-center justify-center rounded-full bg-white/15"
+          >
+            <Ionicons
+              name="phone-landscape-outline"
+              size={20}
+              color={themeColors.onPrimary}
+            />
+          </Pressable>
+        </View>
+      )}
       <View
         style={{
           paddingLeft: landscape ? insets.left : 0,
           paddingRight: landscape ? insets.right : 0,
+          paddingBottom: landscape ? insets.bottom : 0,
         }}
         className="flex-1 bg-black"
       >
@@ -268,6 +331,6 @@ export function ApartmentFloorplanScreen({
           </Text>
         </View>
       ) : null}
-    </Screen>
+    </View>
   )
 }

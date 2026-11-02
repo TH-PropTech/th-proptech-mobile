@@ -13,8 +13,8 @@ const getDevHostIp = (): string | null => {
 const devIp = getDevHostIp()
 
 export const DEFAULT_API_URL =
-  (devIp ? `http://${devIp}:3001/api/v1` : null) ||
   process.env.EXPO_PUBLIC_API_URL ||
+  (devIp ? `http://${devIp}:3001/api/v1` : null) ||
   (Platform.select({
     android: 'http://10.0.2.2:3001/api/v1',
     ios: 'http://localhost:3001/api/v1',

@@ -11,6 +11,8 @@ export type PaymentProviderName =
 export interface MobilePayment {
   _id: string
   contractId: string
+  /** `rent` goes through `/bank/rent/init`; every other type is an invoice. */
+  type?: string
   amount: number
   description: string
   dueDate: string
@@ -169,9 +171,23 @@ export async function getMobileDepositReceipt(agreementId: string): Promise<{
 }
 
 export async function initMobileSettlement(
-  settlementId: string
+  settlementId: string,
+  choice: MobilePaymentChoice = {}
 ): Promise<MobilePaymentInit> {
-  return apiClient.post('/bank/settlement/init', { settlementId })
+  return apiClient.post('/bank/settlement/init', {
+    settlementId,
+    ...mobileChoiceBody(choice),
+  })
+}
+
+export async function initMobileInvoice(
+  paymentId: string,
+  choice: MobilePaymentChoice = {}
+): Promise<MobilePaymentInit> {
+  return apiClient.post('/bank/invoice/init', {
+    paymentId,
+    ...mobileChoiceBody(choice),
+  })
 }
 
 export async function updateMobileHandover(

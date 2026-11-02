@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { useApp } from '@/hooks/use-app'
 import { Screen } from '@/shared/ui/screen'
@@ -29,12 +29,17 @@ import { PublicServicePanel } from '@/features/contracts/components/public-servi
 import {
   confirmMobileHandover,
   getMobileDepositAgreement,
+  getMobilePaymentProviders,
   initMobileSettlement,
   type MobileDepositAgreement,
   updateMobileHandover,
 } from '@/features/payments/api/payments-api'
 import { DepositActionCard } from '@/features/payments/components/DepositActionCard'
+import { preferredGateway } from '@/features/payments/components/gateway-choice'
 import { HandoverCard } from '@/features/payments/components/HandoverCard'
+import { openGateway } from '@/features/payments/components/open-gateway'
+import { RentPaymentsCard } from '@/features/payments/components/RentPaymentsCard'
+import { usePaymentReturn } from '@/features/payments/components/use-payment-return'
 import { SettlementCard } from '@/features/payments/components/SettlementCard'
 
 export function ContractDetailScreen({
@@ -103,15 +108,23 @@ export function ContractDetailScreen({
     await loadDepositAgreement(nextContract)
   }
 
+  usePaymentReturn(() => {
+    void reload().catch(() => undefined)
+  })
+
   const handleSettlementPay = async (): Promise<void> => {
     const settlementId = contract?.settlement?.id
     if (!settlementId) return
     setActionBusy(true)
     setActionMessage(null)
     try {
-      const intent = await initMobileSettlement(settlementId)
+      const provider = preferredGateway(await getMobilePaymentProviders())
+      const intent = await initMobileSettlement(
+        settlementId,
+        provider ? { provider } : {}
+      )
       setActionMessage(`Đã tạo phiên thanh toán ${intent.txRef}`)
-      if (intent.deepLink) await Linking.openURL(intent.deepLink)
+      await openGateway(intent)
       await reload()
     } catch (cause: unknown) {
       setActionMessage(
@@ -244,6 +257,9 @@ export function ContractDetailScreen({
                 onConfirm={handleConfirmHandover}
               />
             </>
+          ) : null}
+          {signerRole === 'tenant' && contract?.status === 'active' ? (
+            <RentPaymentsCard contractId={contractId} />
           ) : null}
           <ContractDocumentCard document={view.document} />
           <ContractAmendmentsCard items={view.document.amendmentHistory} />

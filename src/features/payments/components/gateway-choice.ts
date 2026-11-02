@@ -56,3 +56,13 @@ export function momoLimitRange(
   const vnd = (value: number): string => `${value.toLocaleString('vi-VN')} đ`
   return `${vnd(option.minAmount)} – ${vnd(option.maxAmount)}`
 }
+
+/**
+ * Settlement, rent and invoice screens have no chooser: use Ví Mộc when the
+ * backend exposes it, otherwise leave the pick to the server default.
+ */
+export function preferredGateway(
+  providers: MobilePaymentProviderOption[]
+): PaymentProviderName | undefined {
+  return providers.find(option => option.provider === 'mocbank')?.provider
+}

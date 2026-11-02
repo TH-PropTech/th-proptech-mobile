@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { router, type Href } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -10,8 +10,8 @@ import {
 } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
 import {
-  getApartmentTitleMobile,
   getRentalApplicationsMobile,
+  resolveApartmentTitles,
   respondRentalApplicationMobile,
   type MobileRentalApplication,
 } from '../api/rental-application-api'
@@ -29,25 +29,29 @@ export function RentalApplicationsPanel({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
+  const loadToken = useRef(0)
 
   const load = useCallback(async (): Promise<void> => {
+    const token = ++loadToken.current
     setLoading(true)
     setError(null)
     try {
       const loaded = await getRentalApplicationsMobile(mode)
+      if (token !== loadToken.current) return
       setItems(loaded)
+      setLoading(false)
+      // Đơn hiện ngay; tên căn hộ điền dần khi từng request về.
       const ids = [...new Set(loaded.map(item => item.apartmentId))]
-      const entries = await Promise.all(
-        ids.map(async id => [id, await getApartmentTitleMobile(id)] as const)
-      )
-      setTitles(Object.fromEntries(entries))
+      await resolveApartmentTitles(ids, next => {
+        if (token === loadToken.current) setTitles(next)
+      })
     } catch (loadError) {
+      if (token !== loadToken.current) return
       setError(
         loadError instanceof Error
           ? loadError.message
           : 'Không tải được đơn thuê'
       )
-    } finally {
       setLoading(false)
     }
   }, [mode])

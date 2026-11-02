@@ -10,6 +10,7 @@ import {
   View,
   Image,
   ScrollView,
+  useWindowDimensions,
 } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -18,6 +19,7 @@ import { AppHeader } from '@/shared/ui/app-header'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiClient, ApiClientError } from '@/shared/api/api-client'
+import { AssistantMascot } from './assistant-mascot'
 import { ChatText } from './chat-text'
 import { getChatDeviceId } from './chat-device-id'
 import {
@@ -81,6 +83,8 @@ const quickPrompts = [
   'Luật thuê nhà quy định gì?',
 ]
 
+const AVATAR_SIZE = 32
+
 const GREETING =
   'Xin chào! Tôi là Trợ lý ảo TH-PropTech. Tôi có thể giúp gì cho bạn hôm nay? Bạn có thể nhờ tôi tìm kiếm căn hộ hoặc lên lịch đặt lịch hẹn xem phòng.'
 
@@ -97,6 +101,7 @@ interface HistoryChat {
 
 export function AssistantScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
+  const { height: windowHeight } = useWindowDimensions()
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [inputValue, setInputValue] = useState('')
   const [isTyping, setIsTyping] = useState(false)
@@ -229,6 +234,10 @@ export function AssistantScreen(): React.ReactElement {
     }
   }
 
+  // Welcome state: only the greeting so far. Hero scales with screen height so small phones keep room for chat.
+  const isWelcome = messages.length <= 1 && !isTyping
+  const heroSize = Math.round(Math.min(120, Math.max(72, windowHeight * 0.14)))
+
   useEffect(() => {
     setTimeout(() => {
       flatListRef.current?.scrollToEnd({ animated: true })
@@ -263,11 +272,18 @@ export function AssistantScreen(): React.ReactElement {
             gap: 16,
           }}
           showsVerticalScrollIndicator={false}
+          ListHeaderComponent={
+            isWelcome ? (
+              <View className="items-center pt-2">
+                <AssistantMascot size={heroSize} isAnimated />
+              </View>
+            ) : null
+          }
           ListFooterComponent={
             isTyping ? (
               <View className="flex-row justify-start mt-2">
-                <View className="h-8 w-8 items-center justify-center rounded-full bg-primary-soft mr-2.5 mt-1">
-                  <Ionicons name="sparkles" size={15} color="#C65A3A" />
+                <View className="mr-2.5 mt-1">
+                  <AssistantMascot headOnly size={AVATAR_SIZE} />
                 </View>
                 <View className="max-w-[78%] bg-surface border border-border rounded-2xl rounded-tl-none px-4 py-3">
                   <Text className="font-body text-sm text-muted">
@@ -284,8 +300,8 @@ export function AssistantScreen(): React.ReactElement {
                 className={`flex-row ${isUser ? 'justify-end' : 'justify-start'}`}
               >
                 {!isUser && (
-                  <View className="h-8 w-8 items-center justify-center rounded-full bg-primary-soft mr-2.5 mt-1">
-                    <Ionicons name="sparkles" size={15} color="#C65A3A" />
+                  <View className="mr-2.5 mt-1">
+                    <AssistantMascot headOnly size={AVATAR_SIZE} />
                   </View>
                 )}
                 <View className="max-w-[78%] gap-2">
