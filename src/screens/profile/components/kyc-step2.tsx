@@ -1,11 +1,10 @@
 import * as React from 'react'
-import { View, Text, Pressable, TextInput } from 'react-native'
+import { View, Text, TextInput } from 'react-native'
 import { Button } from '@/shared/ui/button'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { validateKycForm } from '../lib/kyc-form-validation'
 import { KycAddressField } from './kyc-address-field'
 import { KycDateField } from './kyc-date-field'
-import { cn } from '@/shared/lib/cn'
 
 interface KycStep2Props {
   form: {
@@ -32,11 +31,6 @@ interface KycStep2Props {
       placeOfIssue: string
     }>
   >
-  preferredDistrict: string
-  setPreferredDistrict: (val: string) => void
-  income: string
-  setIncome: (val: string) => void
-  formatCurrency: (val: string) => string
   setCurrentStep: (step: 1 | 2 | 3) => void
   handleConfirmKycAndSubmit: () => void
 }
@@ -44,11 +38,6 @@ interface KycStep2Props {
 export function KycStep2({
   form,
   setForm,
-  preferredDistrict,
-  setPreferredDistrict,
-  income,
-  setIncome,
-  formatCurrency,
   setCurrentStep,
   handleConfirmKycAndSubmit,
 }: KycStep2Props): React.ReactElement {
@@ -199,55 +188,6 @@ export function KycStep2({
               {errors.placeOfIssue}
             </Text>
           ) : null}
-        </View>
-      </View>
-
-      {/* AI Preferences */}
-      <View className="gap-3 bg-white p-4 border border-border rounded-2xl shadow-sm">
-        <Text className="font-display font-bold text-xs text-[#9F3F2A] uppercase">
-          Cấu hình nhu cầu (AI Preferences)
-        </Text>
-        <View className="gap-1">
-          <Text className="font-body text-[10px] text-muted">
-            Khu vực thuê ưu tiên
-          </Text>
-          <View className="flex-row gap-1.5 flex-wrap">
-            {['Bình Thạnh', 'Quận 1', 'Quận 2', 'Quận 7'].map(d => (
-              <Pressable
-                key={d}
-                onPress={() => setPreferredDistrict(d)}
-                className={cn(
-                  'px-3 py-1 rounded-full border',
-                  preferredDistrict === d
-                    ? 'bg-[#9F3F2A] border-[#9F3F2A]'
-                    : 'border-border bg-white'
-                )}
-              >
-                <Text
-                  className={cn(
-                    'text-[9px] font-bold',
-                    preferredDistrict === d ? 'text-white' : 'text-fg'
-                  )}
-                >
-                  {d}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        </View>
-        <View className="gap-1">
-          <Text className="font-body text-[10px] text-muted">
-            Thu nhập:{' '}
-            <Text className="text-[#9F3F2A] font-bold">
-              {formatCurrency(income)}
-            </Text>
-          </Text>
-          <TextInput
-            value={income}
-            onChangeText={setIncome}
-            keyboardType="numeric"
-            className="border border-border rounded-xl px-3 py-1.5 text-xs text-fg bg-slate-50/50 font-semibold"
-          />
         </View>
       </View>
 

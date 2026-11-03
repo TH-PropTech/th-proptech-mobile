@@ -68,7 +68,7 @@ export function KYCScreen(): React.ReactElement {
 
   // Preferences for recommendations
   const [preferredDistrict, setPreferredDistrict] = useState('Bình Thạnh')
-  const [income, setIncome] = useState('25000000')
+  const [income] = useState('25000000')
   const [rooms] = useState(2)
   const [hasGym] = useState(true)
   const [hasParking] = useState(true)
@@ -469,11 +469,6 @@ export function KYCScreen(): React.ReactElement {
               <KycStep2
                 form={form}
                 setForm={setForm}
-                preferredDistrict={preferredDistrict}
-                setPreferredDistrict={setPreferredDistrict}
-                income={income}
-                setIncome={setIncome}
-                formatCurrency={formatCurrency}
                 setCurrentStep={setCurrentStep}
                 handleConfirmKycAndSubmit={handleConfirmKycAndSubmit}
               />

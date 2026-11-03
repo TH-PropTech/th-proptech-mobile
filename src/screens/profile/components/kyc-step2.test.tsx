@@ -52,11 +52,6 @@ function renderStep(form: Form) {
   const props: Props = {
     form,
     setForm: vi.fn(),
-    preferredDistrict: 'Bình Thạnh',
-    setPreferredDistrict: vi.fn(),
-    income: '25000000',
-    setIncome: vi.fn(),
-    formatCurrency: v => v,
     setCurrentStep: vi.fn(),
     handleConfirmKycAndSubmit,
   }
@@ -98,6 +93,13 @@ describe('KycStep2 form (mobile)', () => {
     expect(text).toContain('Vui lòng chọn giới tính')
     expect(text).toContain('9 hoặc 12 chữ số')
     expect(text).toContain('kiểm tra lại các trường')
+  })
+
+  it('has no AI preferences panel', () => {
+    const { renderer } = renderStep(VALID)
+
+    expect(textOf(renderer.root)).not.toContain('AI Preferences')
+    expect(textOf(renderer.root)).not.toContain('Khu vực thuê')
   })
 
   it('shows no errors before the first attempt', () => {
