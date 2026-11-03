@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -21,11 +22,13 @@ import { RecommendationItem } from './types'
 import Constants from 'expo-constants'
 import * as ImagePicker from 'expo-image-picker'
 import {
-  extractKycCards,
+  extractKycBack,
+  extractKycFront,
   getMyKyc,
   imageUpload,
   submitKyc,
 } from './api/kyc-api'
+import { attemptOcr, describeOcrIssues } from './lib/kyc-ocr-issues'
 import { useKycSelfie } from './use-kyc-selfie'
 
 const getDevHostIp = (): string | null => {
@@ -160,32 +163,54 @@ export function KYCScreen(): React.ReactElement {
 
     setIsProcessing(true)
     try {
-      const [ocrResult, ocrBackResult] = await extractKycCards(
-        imageUpload(frontPreview, 'front.jpg'),
-        imageUpload(backPreview, 'back.jpg')
+      // Sequential on purpose: the eKYC service handles one image at a time.
+      const frontAttempt = await attemptOcr(() =>
+        extractKycFront(imageUpload(frontPreview, 'front.jpg'))
       )
-      if (!ocrBackResult.success) {
-        throw new Error('Không thể trích xuất mặt sau CCCD')
-      }
+      const backAttempt = await attemptOcr(() =>
+        extractKycBack(imageUpload(backPreview, 'back.jpg'))
+      )
+      const front = frontAttempt.value
+      const back = backAttempt.value
 
       setForm({
-        fullName: ocrResult.fullName,
-        cccdNumber: ocrResult.idNumber,
-        dob: ocrResult.dob,
-        address: ocrResult.address ?? ocrBackResult.data?.address ?? '',
-        gender: ocrResult.gender,
-        nationality: ocrResult.nationality,
-        placeOfOrigin:
-          ocrResult.birthplace ?? ocrBackResult.data?.placeOfBirth ?? '',
-        issueDate: ocrBackResult.data?.issueDate ?? '',
+        fullName: front?.fullName ?? '',
+        cccdNumber: front?.idNumber ?? '',
+        dob: front?.dob ?? '',
+        address: front?.address ?? back?.data?.address ?? '',
+        gender: front?.gender ?? '',
+        nationality: front?.nationality ?? '',
+        placeOfOrigin: front?.birthplace ?? back?.data?.placeOfBirth ?? '',
+        issueDate: back?.data?.issueDate ?? '',
         placeOfIssue: '',
       })
 
+      const issues = describeOcrIssues(frontAttempt, backAttempt)
+      if (issues.length > 0) {
+        // Let the user pick: retake the flagged side or fix the fields by hand.
+        Alert.alert(
+          'Chưa đọc đủ thông tin trên thẻ',
+          issues.map(issue => issue.message).join('\n\n'),
+          [
+            {
+              text: 'Chụp lại ảnh',
+              onPress: () => {
+                if (issues.some(issue => issue.side === 'front'))
+                  setFrontPreview('')
+                if (issues.some(issue => issue.side === 'back'))
+                  setBackPreview('')
+              },
+            },
+            {
+              text: 'Tiếp tục & sửa thông tin',
+              onPress: () => setCurrentStep(2),
+            },
+          ],
+          { cancelable: true }
+        )
+        return
+      }
       setCurrentStep(2)
-    } catch (error) {
-      alert(
-        error instanceof Error ? error.message : 'Không thể trích xuất CCCD'
-      )
     } finally {
       setIsProcessing(false)
     }
