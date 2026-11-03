@@ -17,6 +17,9 @@ vi.mock('../api/contracts-api', () => ({ testSignMobileContract }))
 vi.mock('./smartca-sign-sheet', () => ({
   SmartCaSignSheet: 'SmartCaSignSheet',
 }))
+vi.mock('./smartca-v2-sign-sheet', () => ({
+  SmartCaV2SignSheet: 'SmartCaV2SignSheet',
+}))
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Pressable: 'Pressable',
@@ -37,6 +40,13 @@ const METHODS = [
     description: '',
     available: true,
     inputs: [],
+  },
+  {
+    id: 'smartca_v2' as const,
+    label: 'VNPT SmartCA (mật khẩu + OTP)',
+    description: '',
+    available: true,
+    inputs: ['smartCaPassword', 'smartCaOtp'],
   },
   {
     id: 'biometric_smart_otp' as const,
@@ -100,10 +110,25 @@ describe('SigningMethodsSheet', () => {
 
     expect(
       renderer.root.findAllByProps({ accessibilityRole: 'radio' })
-    ).toHaveLength(3)
+    ).toHaveLength(4)
     expect(
       renderer.root.findAllByType('SmartCaSignSheet' as never)
     ).toHaveLength(1)
+    expect(
+      renderer.root.findAllByType('SmartCaV2SignSheet' as never)
+    ).toHaveLength(0)
+  })
+
+  it('shows the SmartCA v2 sheet when that method is selected', () => {
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    const renderer = render()
+
+    expect(
+      renderer.root.findAllByType('SmartCaV2SignSheet' as never)
+    ).toHaveLength(1)
+    expect(
+      renderer.root.findAllByType('SmartCaSignSheet' as never)
+    ).toHaveLength(0)
   })
 
   it('blocks signing until the consent box is ticked', () => {

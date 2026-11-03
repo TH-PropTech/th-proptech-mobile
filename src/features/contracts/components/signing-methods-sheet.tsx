@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { testSignMobileContract } from '../api/contracts-api'
 import { SmartCaSignSheet } from './smartca-sign-sheet'
+import { SmartCaV2SignSheet } from './smartca-v2-sign-sheet'
 import {
   MOBILE_UNSUPPORTED_METHODS,
   useSigningMethods,
@@ -15,7 +16,7 @@ export interface SigningMethodsSheetProps {
   onSigned?: () => void
 }
 
-/** Chọn phương thức ký theo cấu hình backend: SmartCA v1, ký dev. */
+/** Chọn phương thức ký theo cấu hình backend: SmartCA v1, SmartCA v2, ký dev. */
 export function SigningMethodsSheet({
   contractId,
   visible,
@@ -129,6 +130,15 @@ export function SigningMethodsSheet({
           {...(onSigned ? { onSigned } : {})}
         />
       ) : null}
+      {state.selected === 'smartca_v2' ? (
+        <SmartCaV2SignSheet
+          contractId={contractId}
+          visible
+          disabled={!consented}
+          onClose={onClose}
+          {...(onSigned ? { onSigned } : {})}
+        />
+      ) : null}
       {state.selected === 'dev_sign' &&
       typeof __DEV__ !== 'undefined' &&
       __DEV__ ? (
@@ -157,7 +167,7 @@ export function SigningMethodsSheet({
         </View>
       ) : null}
 
-      {state.selected !== 'smartca_v1' ? (
+      {state.selected !== 'smartca_v1' && state.selected !== 'smartca_v2' ? (
         <Pressable accessibilityLabel="Đóng ký" onPress={onClose}>
           <Text className="text-center text-xs text-muted">Đóng</Text>
         </Pressable>

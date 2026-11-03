@@ -222,6 +222,13 @@ export interface MobileSmartCaSigningInput {
   certificateSerial?: string
 }
 
+export interface MobileSmartCaV2SigningInput {
+  password: string
+  otp: string
+  idempotencyKey?: string
+  certificateSerial?: string
+}
+
 export interface MobileSmartCaSigningSession {
   id?: string
   contractId: string
@@ -303,6 +310,24 @@ export async function createMobileSmartCaSigningSession(
   return apiClient.post<MobileSmartCaSigningSession>(
     `/contracts/${encodeURIComponent(contractId)}/smartca/signing-sessions`,
     input ?? {}
+  )
+}
+
+/** Ký trực tiếp bằng mật khẩu + OTP VNPT SmartCA (luồng v2, không cần mở app). */
+export async function submitMobileSmartCaV2Sign(
+  contractId: string,
+  input: MobileSmartCaV2SigningInput
+): Promise<MobileSmartCaSigningSession> {
+  return apiClient.post<MobileSmartCaSigningSession>(
+    `/contracts/${encodeURIComponent(contractId)}/smartca/sign-v2`,
+    {
+      smartCaPassword: input.password,
+      smartCaOtp: input.otp,
+      ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}),
+      ...(input.certificateSerial
+        ? { certificateSerial: input.certificateSerial }
+        : {}),
+    }
   )
 }
 
