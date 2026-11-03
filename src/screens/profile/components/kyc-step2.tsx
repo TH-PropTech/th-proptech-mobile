@@ -33,7 +33,7 @@ interface KycStep2Props {
   income: string
   setIncome: (val: string) => void
   formatCurrency: (val: string) => string
-  setCurrentStep: (step: 1 | 2) => void
+  setCurrentStep: (step: 1 | 2 | 3) => void
   handleConfirmKycAndSubmit: () => void
 }
 
@@ -52,7 +52,7 @@ export function KycStep2({
     <View className="gap-5">
       <View className="gap-1.5">
         <Text className="font-display font-bold text-sm text-fg">
-          Bước 2: Xác nhận thông tin eKYC
+          Bước 3: Xác nhận thông tin eKYC
         </Text>
         <Text className="font-body text-xs text-muted leading-5">
           Vui lòng xác nhận các thông tin trích xuất OCR trùng khớp trước khi
@@ -198,7 +198,7 @@ export function KycStep2({
         <Button
           variant="secondary"
           className="flex-1 py-2.5 rounded-xl"
-          onPress={() => setCurrentStep(1)}
+          onPress={() => setCurrentStep(2)}
         >
           Quay lại
         </Button>

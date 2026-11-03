@@ -1,7 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiClient } from '@/shared/api/api-client'
-import { extractKycCards, getMyKyc, imageUpload, submitKyc } from './kyc-api'
+import {
+  extractKycCards,
+  getMyKyc,
+  imageUpload,
+  submitKyc,
+  verifyKycFace,
+} from './kyc-api'
 
 vi.mock('@/shared/api/api-client', () => ({
   apiClient: { get: vi.fn(), post: vi.fn() },
@@ -48,11 +54,35 @@ describe('mobile KYC API', () => {
   it('does not allow client-owned biometric results in submission fields', async () => {
     vi.mocked(apiClient.post).mockResolvedValue({ status: 'pending' })
     const image = imageUpload('file://photo', 'photo.jpg')
-    await submitKyc({ idCardNumber: '079123456789' }, image, image)
+    await submitKyc({ idCardNumber: '079123456789' }, image, image, image)
 
     const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
     expect(body.get('frontCard')).not.toBeNull()
+    expect(body.get('backCard')).not.toBeNull()
+    expect(body.get('selfie')).not.toBeNull()
     expect(body.get('faceMatchResult')).toBeNull()
     expect(body.get('ocrMatchRate')).toBeNull()
+  })
+
+  it('sends the selfie and front card to the face-verify precheck', async () => {
+    const face = {
+      liveness: true,
+      spoofScore: 0.1,
+      match: true,
+      distance: 0.4,
+      threshold: 0.85,
+    }
+    vi.mocked(apiClient.post).mockResolvedValue(face)
+    const image = imageUpload('file://photo', 'photo.jpg')
+
+    await expect(verifyKycFace(image, image)).resolves.toEqual(face)
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/kyc/face-verify',
+      expect.any(FormData)
+    )
+    const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
+    expect(body.get('selfie')).not.toBeNull()
+    expect(body.get('frontID')).not.toBeNull()
   })
 })
