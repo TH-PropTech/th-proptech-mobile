@@ -10,6 +10,7 @@ import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { KYCSuccessView } from './components/kyc-success-view'
+import { KycSelfieStep } from './components/kyc-selfie-step'
 import { KycStep1 } from './components/kyc-step1'
 import { KycStep2 } from './components/kyc-step2'
 import { cn } from '@/shared/lib/cn'
@@ -25,6 +26,7 @@ import {
   imageUpload,
   submitKyc,
 } from './api/kyc-api'
+import { useKycSelfie } from './use-kyc-selfie'
 
 const getDevHostIp = (): string | null => {
   if (!__DEV__) return null
@@ -35,7 +37,7 @@ const getDevHostIp = (): string | null => {
 const devIp = getDevHostIp()
 
 export function KYCScreen(): React.ReactElement {
-  const [currentStep, setCurrentStep] = useState<1 | 2>(1)
+  const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
   const [isProcessing, setIsProcessing] = useState(false)
   const [kycDone, setKycDone] = useState(false)
   const [kycStatus, setKycStatus] = useState<'pending' | 'verified'>('pending')
@@ -56,6 +58,10 @@ export function KYCScreen(): React.ReactElement {
   // Images state
   const [frontPreview, setFrontPreview] = useState('')
   const [backPreview, setBackPreview] = useState('')
+  const selfie = useKycSelfie({
+    frontPreview,
+    onVerified: () => setCurrentStep(3),
+  })
 
   // Preferences for recommendations
   const [preferredDistrict, setPreferredDistrict] = useState('Bình Thạnh')
@@ -195,6 +201,11 @@ export function KYCScreen(): React.ReactElement {
       alert('Hồ sơ chưa đủ ảnh mặt trước và mặt sau CCCD')
       return
     }
+    if (!selfie.selfiePreview || !selfie.isFaceVerified) {
+      alert('Cần xác thực khuôn mặt trước khi nộp hồ sơ')
+      setCurrentStep(2)
+      return
+    }
     setIsProcessing(true)
     let submitted = false
 
@@ -212,7 +223,8 @@ export function KYCScreen(): React.ReactElement {
           placeOfIssue: form.placeOfIssue,
         },
         imageUpload(frontPreview, 'front.jpg'),
-        imageUpload(backPreview, 'back.jpg')
+        imageUpload(backPreview, 'back.jpg'),
+        imageUpload(selfie.selfiePreview, 'selfie.jpg')
       )
       submitted = true
       setKycStatus('pending')
@@ -292,7 +304,7 @@ export function KYCScreen(): React.ReactElement {
         {!kycDone && (
           <View className="bg-slate-100 rounded-full px-2.5 py-1">
             <Text className="text-[9px] font-bold text-slate-700 uppercase">
-              Bước {currentStep}/2
+              Bước {currentStep}/3
             </Text>
           </View>
         )}
@@ -306,7 +318,7 @@ export function KYCScreen(): React.ReactElement {
             <View
               className="absolute left-0 top-1/2 h-[2px] bg-[#9F3F2A] -translate-y-1/2 transition-all duration-300"
               style={{
-                width: currentStep === 1 ? '0%' : '100%',
+                width: `${((currentStep - 1) / 2) * 100}%`,
               }}
             />
 
@@ -351,6 +363,27 @@ export function KYCScreen(): React.ReactElement {
                 </Text>
               </View>
             </View>
+
+            {/* Step 3 */}
+            <View className="items-center z-10">
+              <View
+                className={cn(
+                  'h-6 w-6 rounded-full items-center justify-center border-2',
+                  currentStep >= 3
+                    ? 'bg-[#9F3F2A] border-[#9F3F2A]'
+                    : 'bg-white border-slate-300'
+                )}
+              >
+                <Text
+                  className={cn(
+                    'text-[10px] font-bold',
+                    currentStep >= 3 ? 'text-white' : 'text-slate-500'
+                  )}
+                >
+                  3
+                </Text>
+              </View>
+            </View>
           </View>
         </View>
       )}
@@ -392,6 +425,19 @@ export function KYCScreen(): React.ReactElement {
             )}
 
             {currentStep === 2 && (
+              <KycSelfieStep
+                selfiePreview={selfie.selfiePreview}
+                isVerifying={selfie.isVerifying}
+                faceError={selfie.faceError}
+                maintenanceMode={kycDemoMaintenanceMode}
+                capture={() => void selfie.capture()}
+                retake={selfie.retake}
+                verify={() => void selfie.verify()}
+                onBack={() => setCurrentStep(1)}
+              />
+            )}
+
+            {currentStep === 3 && (
               <KycStep2
                 form={form}
                 setForm={setForm}

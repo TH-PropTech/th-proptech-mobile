@@ -23,6 +23,14 @@ export interface KycOcrBackResult {
   data?: { address?: string; issueDate?: string; placeOfBirth?: string }
 }
 
+export interface KycFaceResult {
+  liveness: boolean
+  spoofScore: number
+  match: boolean
+  distance: number
+  threshold: number
+}
+
 export interface MyKycRecord {
   status: 'pending' | 'verified' | 'rejected'
   fullName?: string
@@ -75,16 +83,29 @@ export async function extractKycCards(
   return [frontResult, backResult]
 }
 
+export function verifyKycFace(
+  selfie: KycImageUpload,
+  frontCard: KycImageUpload
+): Promise<KycFaceResult> {
+  assertKycAvailable(env.kycDemoMaintenanceMode)
+  const formData = new FormData()
+  appendImage(formData, 'selfie', selfie)
+  appendImage(formData, 'frontID', frontCard)
+  return apiClient.post('/kyc/face-verify', formData)
+}
+
 export function submitKyc(
   fields: Record<string, string>,
   frontCard: KycImageUpload,
-  backCard: KycImageUpload
+  backCard: KycImageUpload,
+  selfie: KycImageUpload
 ): Promise<{ status: 'pending' }> {
   assertKycAvailable(env.kycDemoMaintenanceMode)
   const formData = new FormData()
   Object.entries(fields).forEach(([key, value]) => formData.append(key, value))
   appendImage(formData, 'frontCard', frontCard)
   appendImage(formData, 'backCard', backCard)
+  appendImage(formData, 'selfie', selfie)
   return apiClient.post('/kyc/submit', formData)
 }
 
