@@ -45,7 +45,8 @@ export function KycSelfieStep({
         </Text>
         <Text className="font-body text-xs text-muted leading-5">
           Nhìn thẳng vào camera, đủ sáng, không đeo kính che mắt. Hệ thống đối
-          chiếu khuôn mặt với ảnh trên CCCD.
+          chiếu khuôn mặt với ảnh trên CCCD. Bạn sẽ kiểm tra và sửa thông tin
+          trích xuất ở bước 3, sau khi xác thực khuôn mặt.
         </Text>
       </View>
 
