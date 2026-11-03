@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import {
   ActivityIndicator,
+  Alert,
   Pressable,
   ScrollView,
   Text,
@@ -185,7 +186,30 @@ export function KYCScreen(): React.ReactElement {
       })
 
       const issues = describeOcrIssues(frontAttempt, backAttempt)
-      if (issues.length > 0) alert(issues.join('\n\n'))
+      if (issues.length > 0) {
+        // Let the user pick: retake the flagged side or fix the fields by hand.
+        Alert.alert(
+          'Chưa đọc đủ thông tin trên thẻ',
+          issues.map(issue => issue.message).join('\n\n'),
+          [
+            {
+              text: 'Chụp lại ảnh',
+              onPress: () => {
+                if (issues.some(issue => issue.side === 'front'))
+                  setFrontPreview('')
+                if (issues.some(issue => issue.side === 'back'))
+                  setBackPreview('')
+              },
+            },
+            {
+              text: 'Tiếp tục & sửa thông tin',
+              onPress: () => setCurrentStep(2),
+            },
+          ],
+          { cancelable: true }
+        )
+        return
+      }
       setCurrentStep(2)
     } finally {
       setIsProcessing(false)
