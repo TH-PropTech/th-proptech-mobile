@@ -8,6 +8,12 @@ import { TextField } from '@/shared/ui/text-field'
 import { Notice } from '@/shared/ui/notice'
 import { validateLogin } from '@/domain/validation'
 import { useApp } from '@/hooks/use-app'
+import { useRateLimitCountdown } from '@/hooks/use-rate-limit-countdown'
+import {
+  buildRateLimitMessage,
+  readRateLimit,
+  type RateLimitInfo,
+} from '@/shared/api/rate-limit'
 import {
   apiClient,
   setAuthToken,
@@ -51,6 +57,21 @@ export function LoginScreen(): React.ReactElement {
   const [twoFactorTempToken, setTwoFactorTempToken] = useState('')
   const [twoFactorCode, setTwoFactorCode] = useState('')
   const [showFeeModal, setShowFeeModal] = useState(false)
+  const [rateLimit, setRateLimit] = useState<RateLimitInfo | null>(null)
+  const countdown = useRateLimitCountdown()
+  const isRateLimited = rateLimit !== null && countdown.remaining > 0
+
+  /**
+   * Lỗi 429 có thời gian chờ thì chỉ hiện một thông báo có đếm ngược ở đầu form và khoá nút gửi
+   * đến khi hết giờ. Trả true khi đã xử lý; lỗi khác để nơi gọi báo như cũ.
+   */
+  const handleRateLimit = (err: unknown): boolean => {
+    const limit = readRateLimit(err)
+    if (limit === null || limit.retryAfterSeconds === null) return false
+    setRateLimit(limit)
+    countdown.start(limit.retryAfterSeconds)
+    return true
+  }
 
   const handleLogin = async (): Promise<void> => {
     setErrors({})
@@ -102,6 +123,7 @@ export function LoginScreen(): React.ReactElement {
         })
         router.replace('/(tabs)')
       } catch (err: unknown) {
+        if (handleRateLimit(err)) return
         const msg = err instanceof Error ? err.message : 'Đăng nhập thất bại.'
         setErrors({ email: msg })
       } finally {
@@ -130,6 +152,7 @@ export function LoginScreen(): React.ReactElement {
           return
         }
       } catch (err: unknown) {
+        if (handleRateLimit(err)) return
         const msg =
           err instanceof Error ? err.message : 'Yêu cầu đăng nhập thất bại.'
         setErrors({ email: msg })
@@ -177,6 +200,7 @@ export function LoginScreen(): React.ReactElement {
         })
         router.replace('/(tabs)')
       } catch (err: unknown) {
+        if (handleRateLimit(err)) return
         const msg =
           err instanceof Error ? err.message : 'Xác thực 2FA thất bại.'
         setErrors({ twoFactorCode: msg })
@@ -193,6 +217,12 @@ export function LoginScreen(): React.ReactElement {
       description="Tìm căn hộ, đặt lịch, ký hợp đồng và theo dõi thanh toán trong một hành trình duy nhất."
     >
       <View className="gap-4">
+        {isRateLimited && rateLimit ? (
+          <Notice
+            title={buildRateLimitMessage(rateLimit.scope, countdown.remaining)}
+            variant="warning"
+          />
+        ) : null}
         {message ? <Notice title={message} variant="success" /> : null}
         {mode === 'password' ? (
           <>
@@ -252,7 +282,12 @@ export function LoginScreen(): React.ReactElement {
             />
           </>
         )}
-        <Button size="lg" loading={loading} onPress={handleLogin}>
+        <Button
+          size="lg"
+          loading={loading}
+          disabled={isRateLimited}
+          onPress={handleLogin}
+        >
           {mode === 'password'
             ? 'Đăng nhập'
             : mode === 'two-factor'
