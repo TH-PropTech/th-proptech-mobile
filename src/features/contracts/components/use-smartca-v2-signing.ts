@@ -9,6 +9,7 @@ import {
   createSmartCaIdempotencyKey,
   isTerminalSmartCaStatus,
 } from './smartca-sign-state'
+import { describeSmartCaV2Error } from '../lib/smartca-v2-error'
 
 export interface UseSmartCaV2SigningResult {
   password: string
@@ -74,7 +75,7 @@ export function useSmartCaV2Signing(
     } catch (caught: unknown) {
       setError(
         caught instanceof Error
-          ? caught.message
+          ? describeSmartCaV2Error(caught.message)
           : 'Không thể gửi yêu cầu ký VNPT SmartCA.'
       )
     } finally {
