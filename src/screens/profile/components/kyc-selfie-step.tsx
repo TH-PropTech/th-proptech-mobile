@@ -45,7 +45,8 @@ export function KycSelfieStep({
         </Text>
         <Text className="font-body text-xs text-muted leading-5">
           Nhìn thẳng vào camera, đủ sáng, không đeo kính che mắt. Hệ thống đối
-          chiếu khuôn mặt với ảnh trên CCCD.
+          chiếu khuôn mặt với ảnh trên CCCD. Bạn sẽ kiểm tra và sửa thông tin
+          trích xuất ở bước 3, sau khi xác thực khuôn mặt.
         </Text>
       </View>
 
@@ -67,7 +68,10 @@ export function KycSelfieStep({
             accessibilityRole="alert"
             className="rounded-xl border border-red-200 bg-red-50 p-3"
           >
-            <Text className="text-xs font-semibold text-red-700">
+            <Text className="text-xs font-bold text-red-700">
+              Không xác thực được khuôn mặt
+            </Text>
+            <Text className="mt-1 text-xs font-semibold text-red-700">
               {faceError}
             </Text>
           </View>

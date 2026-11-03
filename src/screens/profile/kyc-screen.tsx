@@ -190,7 +190,10 @@ export function KYCScreen(): React.ReactElement {
         // Let the user pick: retake the flagged side or fix the fields by hand.
         Alert.alert(
           'Chưa đọc đủ thông tin trên thẻ',
-          issues.map(issue => issue.message).join('\n\n'),
+          [
+            ...issues.map(issue => issue.message),
+            'Bạn có thể chụp lại ảnh, hoặc tiếp tục và sửa thông tin ở bước 3, sau khi xác thực khuôn mặt.',
+          ].join('\n\n'),
           [
             {
               text: 'Chụp lại ảnh',
@@ -202,7 +205,7 @@ export function KYCScreen(): React.ReactElement {
               },
             },
             {
-              text: 'Tiếp tục & sửa thông tin',
+              text: 'Tiếp tục',
               onPress: () => setCurrentStep(2),
             },
           ],
