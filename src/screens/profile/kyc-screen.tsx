@@ -27,6 +27,7 @@ import {
   imageUpload,
   submitKyc,
 } from './api/kyc-api'
+import { attemptOcr, describeOcrIssues } from './lib/kyc-ocr-issues'
 import { useKycSelfie } from './use-kyc-selfie'
 
 const getDevHostIp = (): string | null => {
@@ -36,16 +37,6 @@ const getDevHostIp = (): string | null => {
 }
 
 const devIp = getDevHostIp()
-
-/** OCR is a convenience: a failed read must never block the user from filling the form. */
-async function attemptOcr<T>(run: () => Promise<T>): Promise<T | null> {
-  try {
-    return await run()
-  } catch (error) {
-    console.warn('KYC OCR failed, falling back to manual entry', error)
-    return null
-  }
-}
 
 export function KYCScreen(): React.ReactElement {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
@@ -172,12 +163,14 @@ export function KYCScreen(): React.ReactElement {
     setIsProcessing(true)
     try {
       // Sequential on purpose: the eKYC service handles one image at a time.
-      const front = await attemptOcr(() =>
+      const frontAttempt = await attemptOcr(() =>
         extractKycFront(imageUpload(frontPreview, 'front.jpg'))
       )
-      const back = await attemptOcr(() =>
+      const backAttempt = await attemptOcr(() =>
         extractKycBack(imageUpload(backPreview, 'back.jpg'))
       )
+      const front = frontAttempt.value
+      const back = backAttempt.value
 
       setForm({
         fullName: front?.fullName ?? '',
@@ -191,11 +184,8 @@ export function KYCScreen(): React.ReactElement {
         placeOfIssue: '',
       })
 
-      if (!front || !back) {
-        alert(
-          'Không đọc tự động được toàn bộ thông tin. Bạn có thể nhập hoặc chỉnh ở bước xác nhận.'
-        )
-      }
+      const issues = describeOcrIssues(frontAttempt, backAttempt)
+      if (issues.length > 0) alert(issues.join('\n\n'))
       setCurrentStep(2)
     } finally {
       setIsProcessing(false)
