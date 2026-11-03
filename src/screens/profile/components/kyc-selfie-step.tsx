@@ -68,7 +68,10 @@ export function KycSelfieStep({
             accessibilityRole="alert"
             className="rounded-xl border border-red-200 bg-red-50 p-3"
           >
-            <Text className="text-xs font-semibold text-red-700">
+            <Text className="text-xs font-bold text-red-700">
+              Không xác thực được khuôn mặt
+            </Text>
+            <Text className="mt-1 text-xs font-semibold text-red-700">
               {faceError}
             </Text>
           </View>
