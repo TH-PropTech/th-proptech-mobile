@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { themeColors } from '@/shared/config/theme'
 import { TextField } from '@/shared/ui/text-field'
 import { useSmartCaV2Signing } from './use-smartca-v2-signing'
 
@@ -16,6 +17,21 @@ const TERMINAL_MESSAGES = {
   expired: 'Giao dịch đã hết hạn. Hãy bắt đầu giao dịch ký mới.',
   cancelled: 'Giao dịch đã được hủy.',
 } as const
+
+const STEPS = [
+  {
+    icon: 'phone-portrait-outline' as const,
+    text: 'Mở app VNPT SmartCA trên điện thoại, đăng nhập tài khoản đã đăng ký.',
+  },
+  {
+    icon: 'key-outline' as const,
+    text: 'Lấy mã OTP 6 số hiện trên app (hoặc trong ứng dụng sinh OTP đã liên kết).',
+  },
+  {
+    icon: 'lock-closed-outline' as const,
+    text: 'Nhập mật khẩu SmartCA và mã OTP vừa lấy vào ô bên dưới rồi gửi yêu cầu ký.',
+  },
+]
 
 /**
  * Luồng ký VNPT SmartCA v2: người dùng tự nhập mật khẩu tài khoản SmartCA và
@@ -65,6 +81,23 @@ export function SmartCaV2SignSheet({
             Nhập mật khẩu và mã OTP lấy từ ứng dụng VNPT SmartCA trên điện
             thoại.
           </Text>
+          <View className="gap-2">
+            {STEPS.map((step, index) => (
+              <View key={step.text} className="flex-row items-start gap-2">
+                <View className="h-5 w-5 items-center justify-center rounded-full bg-primary-soft">
+                  <Text className="text-[10px] font-bold text-primary">
+                    {index + 1}
+                  </Text>
+                </View>
+                <Ionicons
+                  name={step.icon}
+                  size={14}
+                  color={themeColors.primary}
+                />
+                <Text className="flex-1 text-xs text-muted">{step.text}</Text>
+              </View>
+            ))}
+          </View>
           {terminalMessage ? (
             <Text className="text-xs text-warning">{terminalMessage}</Text>
           ) : null}
