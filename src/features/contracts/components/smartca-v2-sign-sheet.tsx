@@ -1,0 +1,147 @@
+import { Ionicons } from '@expo/vector-icons'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { TextField } from '@/shared/ui/text-field'
+import { useSmartCaV2Signing } from './use-smartca-v2-signing'
+
+export interface SmartCaV2SignSheetProps {
+  contractId: string
+  visible: boolean
+  disabled?: boolean
+  onClose: () => void
+  onSigned?: () => void
+}
+
+const TERMINAL_MESSAGES = {
+  rejected: 'Giao dịch ký VNPT SmartCA bị từ chối.',
+  expired: 'Giao dịch đã hết hạn. Hãy bắt đầu giao dịch ký mới.',
+  cancelled: 'Giao dịch đã được hủy.',
+} as const
+
+/**
+ * Luồng ký VNPT SmartCA v2: người dùng tự nhập mật khẩu tài khoản SmartCA và
+ * mã OTP lấy từ app VNPT SmartCA (hoặc ứng dụng sinh OTP đã liên kết), không
+ * cần mở app ngoài để duyệt như v1.
+ */
+export function SmartCaV2SignSheet({
+  contractId,
+  visible,
+  disabled = false,
+  onClose,
+  onSigned,
+}: SmartCaV2SignSheetProps): React.ReactElement | null {
+  const signing = useSmartCaV2Signing(contractId, onSigned)
+  if (!visible) return null
+
+  const { session, error } = signing
+  const terminalMessage =
+    session &&
+    (session.status === 'rejected' ||
+      session.status === 'expired' ||
+      session.status === 'cancelled')
+      ? TERMINAL_MESSAGES[session.status]
+      : null
+  const isSigned = session?.status === 'signed'
+  const isPending = session?.status === 'pending'
+
+  return (
+    <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
+      <View className="flex-row items-center gap-2">
+        <Ionicons name="key-outline" size={18} />
+        <Text className="text-base font-bold text-fg">
+          Ký VNPT SmartCA (mật khẩu + OTP)
+        </Text>
+      </View>
+
+      {isSigned ? (
+        <View className="flex-row items-center gap-2">
+          <Ionicons name="checkmark-circle-outline" size={18} />
+          <Text className="text-xs font-bold text-success">
+            Đã ký thành công.
+          </Text>
+        </View>
+      ) : (
+        <View className="gap-3">
+          <Text className="text-xs text-muted">
+            Nhập mật khẩu và mã OTP lấy từ ứng dụng VNPT SmartCA trên điện
+            thoại.
+          </Text>
+          {terminalMessage ? (
+            <Text className="text-xs text-warning">{terminalMessage}</Text>
+          ) : null}
+          <TextField
+            label="Mật khẩu SmartCA"
+            value={signing.password}
+            onChangeText={signing.setPassword}
+            secureTextEntry
+            autoComplete="current-password"
+            editable={!disabled && !signing.submitting}
+          />
+          <TextField
+            label="OTP SmartCA"
+            value={signing.otp}
+            onChangeText={signing.setOtp}
+            keyboardType="number-pad"
+            maxLength={16}
+            editable={!disabled && !signing.submitting}
+          />
+          <Pressable
+            accessibilityLabel="Gửi yêu cầu ký VNPT SmartCA"
+            disabled={
+              disabled ||
+              signing.submitting ||
+              !signing.password ||
+              !signing.otp
+            }
+            onPress={() => void signing.submit()}
+            className="rounded-xl bg-primary p-3 disabled:opacity-50"
+          >
+            {signing.submitting ? (
+              <ActivityIndicator />
+            ) : (
+              <Text className="text-center text-xs font-bold text-primary-foreground">
+                Gửi yêu cầu ký VNPT SmartCA
+              </Text>
+            )}
+          </Pressable>
+          {isPending ? (
+            <>
+              <Pressable
+                accessibilityLabel="Kiểm tra kết quả ký SmartCA"
+                disabled={signing.checking}
+                onPress={() => void signing.checkStatus()}
+                className="rounded-xl border border-border p-3 disabled:opacity-50"
+              >
+                {signing.checking ? (
+                  <ActivityIndicator />
+                ) : (
+                  <Text className="text-center text-xs font-bold text-fg">
+                    Kiểm tra kết quả
+                  </Text>
+                )}
+              </Pressable>
+              <Pressable
+                accessibilityLabel="Hủy giao dịch SmartCA"
+                disabled={signing.cancelling}
+                onPress={() => void signing.cancel()}
+                className="rounded-xl border border-border p-3 disabled:opacity-50"
+              >
+                {signing.cancelling ? (
+                  <ActivityIndicator />
+                ) : (
+                  <Text className="text-center text-xs font-bold text-fg">
+                    Hủy giao dịch
+                  </Text>
+                )}
+              </Pressable>
+            </>
+          ) : null}
+        </View>
+      )}
+
+      {error ? <Text className="text-xs text-danger">{error}</Text> : null}
+      <Pressable accessibilityLabel="Đóng ký SmartCA" onPress={onClose}>
+        <Text className="text-center text-xs text-muted">Đóng</Text>
+      </Pressable>
+    </View>
+  )
+}
