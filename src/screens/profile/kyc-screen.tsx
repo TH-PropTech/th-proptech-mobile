@@ -21,7 +21,8 @@ import { RecommendationItem } from './types'
 import Constants from 'expo-constants'
 import * as ImagePicker from 'expo-image-picker'
 import {
-  extractKycCards,
+  extractKycBack,
+  extractKycFront,
   getMyKyc,
   imageUpload,
   submitKyc,
@@ -35,6 +36,16 @@ const getDevHostIp = (): string | null => {
 }
 
 const devIp = getDevHostIp()
+
+/** OCR is a convenience: a failed read must never block the user from filling the form. */
+async function attemptOcr<T>(run: () => Promise<T>): Promise<T | null> {
+  try {
+    return await run()
+  } catch (error) {
+    console.warn('KYC OCR failed, falling back to manual entry', error)
+    return null
+  }
+}
 
 export function KYCScreen(): React.ReactElement {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
@@ -160,32 +171,32 @@ export function KYCScreen(): React.ReactElement {
 
     setIsProcessing(true)
     try {
-      const [ocrResult, ocrBackResult] = await extractKycCards(
-        imageUpload(frontPreview, 'front.jpg'),
-        imageUpload(backPreview, 'back.jpg')
+      // Sequential on purpose: the eKYC service handles one image at a time.
+      const front = await attemptOcr(() =>
+        extractKycFront(imageUpload(frontPreview, 'front.jpg'))
       )
-      if (!ocrBackResult.success) {
-        throw new Error('Không thể trích xuất mặt sau CCCD')
-      }
+      const back = await attemptOcr(() =>
+        extractKycBack(imageUpload(backPreview, 'back.jpg'))
+      )
 
       setForm({
-        fullName: ocrResult.fullName,
-        cccdNumber: ocrResult.idNumber,
-        dob: ocrResult.dob,
-        address: ocrResult.address ?? ocrBackResult.data?.address ?? '',
-        gender: ocrResult.gender,
-        nationality: ocrResult.nationality,
-        placeOfOrigin:
-          ocrResult.birthplace ?? ocrBackResult.data?.placeOfBirth ?? '',
-        issueDate: ocrBackResult.data?.issueDate ?? '',
+        fullName: front?.fullName ?? '',
+        cccdNumber: front?.idNumber ?? '',
+        dob: front?.dob ?? '',
+        address: front?.address ?? back?.data?.address ?? '',
+        gender: front?.gender ?? '',
+        nationality: front?.nationality ?? '',
+        placeOfOrigin: front?.birthplace ?? back?.data?.placeOfBirth ?? '',
+        issueDate: back?.data?.issueDate ?? '',
         placeOfIssue: '',
       })
 
+      if (!front || !back) {
+        alert(
+          'Không đọc tự động được toàn bộ thông tin. Bạn có thể nhập hoặc chỉnh ở bước xác nhận.'
+        )
+      }
       setCurrentStep(2)
-    } catch (error) {
-      alert(
-        error instanceof Error ? error.message : 'Không thể trích xuất CCCD'
-      )
     } finally {
       setIsProcessing(false)
     }
