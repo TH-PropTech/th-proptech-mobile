@@ -3,7 +3,7 @@ import { act, create } from 'react-test-renderer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as ImagePicker from 'expo-image-picker'
 import { Alert } from 'react-native'
-import { verifyKycFace } from './api/kyc-api'
+import { checkKycPose, verifyKycFace } from './api/kyc-api'
 import {
   describeFaceFailure,
   FACE_MISMATCH_MESSAGE,
@@ -22,6 +22,7 @@ vi.mock('expo-image-picker', () => ({
 vi.mock('@/shared/config/env', () => ({ env: mockEnv }))
 vi.mock('./api/kyc-api', () => ({
   verifyKycFace: vi.fn(),
+  checkKycPose: vi.fn(),
   imageUpload: (uri: string, name: string) => ({
     uri,
     name,
@@ -72,8 +73,15 @@ async function mountWithSelfie(onVerified = vi.fn()) {
     canceled: false,
     assets: [{ uri: 'file://selfie.jpg' }],
   } as never)
+  vi.mocked(checkKycPose).mockResolvedValue({
+    faceFound: true,
+    pose: 'center',
+    matches: true,
+  })
   const hook = mountHook(onVerified)
-  await act(async () => hook.current().capture())
+  for (let i = 0; i < 4; i++) {
+    await act(async () => hook.current().capture())
+  }
   return hook
 }
 
