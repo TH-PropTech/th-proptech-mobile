@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MobileContractView } from '../api/contracts-api'
 import { getMobileContractView } from '../api/contracts-api'
 import { MobileContractTrustPanel } from './contract-trust-panel'
+import { SigningMethodsSheet } from './signing-methods-sheet'
 
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
@@ -119,6 +120,27 @@ describe('MobileContractTrustPanel copy', () => {
     expect(text).toContain('HD-APP-6ae16b99be21052ded0073a7')
     expect(text).toContain('VN_INDIVIDUAL_RESIDENTIAL_LEASE@3')
     expect(text).toContain('TX-1')
+  })
+
+  it('tells the screen around it when a signature is recorded', async () => {
+    const onSigned = vi.fn()
+    let renderer: ReactTestRenderer | undefined
+    await act(async () => {
+      renderer = create(
+        createElement(MobileContractTrustPanel, {
+          contractId: 'c1',
+          signerRole: 'tenant',
+          onSigned,
+        })
+      )
+    })
+    if (!renderer) throw new Error('render failed')
+
+    await act(async () => {
+      renderer?.root.findByType(SigningMethodsSheet).props.onSigned()
+    })
+
+    expect(onSigned).toHaveBeenCalledTimes(1)
   })
 
   it('shows the error state without banned terms', async () => {

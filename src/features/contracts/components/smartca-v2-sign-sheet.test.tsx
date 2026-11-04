@@ -69,7 +69,7 @@ function createSigningState(
   }
 }
 
-function renderSheet(): ReactTestRenderer {
+function renderSheet(onFailed?: (reason: string) => void): ReactTestRenderer {
   let renderer: ReactTestRenderer | undefined
   act(() => {
     renderer = create(
@@ -77,6 +77,7 @@ function renderSheet(): ReactTestRenderer {
         contractId: 'contract-1',
         visible: true,
         onClose: vi.fn(),
+        ...(onFailed ? { onFailed } : {}),
       })
     )
   })
@@ -256,5 +257,30 @@ describe('SmartCaV2SignSheet', () => {
     expect(textContent(renderSheet())).toContain(
       'Giao dịch ký VNPT SmartCA bị từ chối'
     )
+  })
+
+  it('reports a failed attempt to the sheet around it', () => {
+    const onFailed = vi.fn()
+    useSmartCaV2SigningMock.mockReturnValue(
+      createSigningState({ error: 'Mã OTP không đúng hoặc đã hết hạn.' })
+    )
+    renderSheet(onFailed)
+    expect(onFailed).toHaveBeenCalledWith('Mã OTP không đúng hoặc đã hết hạn.')
+  })
+
+  it('reports a rejected or expired session as a failure', () => {
+    const onFailed = vi.fn()
+    useSmartCaV2SigningMock.mockReturnValue(
+      createSigningState({ session: { ...pendingSession, status: 'expired' } })
+    )
+    renderSheet(onFailed)
+    expect(onFailed).toHaveBeenCalledWith(expect.stringContaining('hết hạn'))
+  })
+
+  it('does not report a failure while nothing has gone wrong', () => {
+    const onFailed = vi.fn()
+    useSmartCaV2SigningMock.mockReturnValue(createSigningState())
+    renderSheet(onFailed)
+    expect(onFailed).not.toHaveBeenCalled()
   })
 })

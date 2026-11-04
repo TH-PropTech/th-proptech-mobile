@@ -2,6 +2,7 @@ import { createElement } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { UseSigningMethodsResult } from './use-signing-methods'
+import { NO_RESPONSE_MESSAGE } from '../lib/smartca-v2-error'
 import { SigningMethodsSheet } from './signing-methods-sheet'
 
 const { useSigningMethodsMock, testSignMobileContract } = vi.hoisted(() => ({
@@ -185,7 +186,77 @@ describe('SigningMethodsSheet', () => {
     })
 
     expect(testSignMobileContract).toHaveBeenCalledWith('c1')
-    expect(onSigned).toHaveBeenCalled()
+    // The signer sees the result first; the contract reloads once they confirm.
+    expect(onSigned).not.toHaveBeenCalled()
+    expect(texts(renderer)).toContain('Ký hợp đồng thành công')
+    act(() =>
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Hoàn tất' })
+        .props.onPress()
+    )
+    expect(onSigned).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows a success notice when a SmartCA sheet reports a signature', () => {
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    const onSigned = vi.fn()
+    const renderer = render(onSigned)
+
+    act(() =>
+      renderer.root.findByType('SmartCaV2SignSheet' as never).props.onSigned()
+    )
+
+    expect(texts(renderer)).toContain('Ký hợp đồng thành công')
+    expect(onSigned).not.toHaveBeenCalled()
+  })
+
+  it('shows the reason on a failure and returns to the form on retry', () => {
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    const renderer = render()
+
+    act(() =>
+      renderer.root
+        .findByType('SmartCaV2SignSheet' as never)
+        .props.onFailed('Mã OTP không đúng hoặc đã hết hạn.')
+    )
+    expect(texts(renderer)).toContain('Ký hợp đồng chưa thành công')
+    expect(texts(renderer)).toContain('Mã OTP không đúng')
+    expect(
+      renderer.root.findAllByType('SmartCaV2SignSheet' as never)
+    ).toHaveLength(0)
+
+    act(() =>
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Thử ký lại' })
+        .props.onPress()
+    )
+    expect(
+      renderer.root.findAllByType('SmartCaV2SignSheet' as never)
+    ).toHaveLength(1)
+    expect(texts(renderer)).not.toContain('chưa thành công')
+  })
+
+  it('says the result is unknown when the request was cut off and reloads on check', () => {
+    useSigningMethodsMock.mockReturnValue(state({ selected: 'smartca_v2' }))
+    const onSigned = vi.fn()
+    const renderer = render(onSigned)
+
+    act(() =>
+      renderer.root
+        .findByType('SmartCaV2SignSheet' as never)
+        .props.onFailed(NO_RESPONSE_MESSAGE)
+    )
+    expect(texts(renderer)).toContain('Chưa rõ kết quả ký')
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: 'Thử ký lại' })
+    ).toHaveLength(0)
+
+    act(() =>
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Kiểm tra lại hợp đồng' })
+        .props.onPress()
+    )
+    expect(onSigned).toHaveBeenCalledTimes(1)
   })
 
   it('hides dev sign outside dev builds even when the backend offers it', () => {

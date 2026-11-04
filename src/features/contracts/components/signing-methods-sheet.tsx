@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { testSignMobileContract } from '../api/contracts-api'
+import { NO_RESPONSE_MESSAGE } from '../lib/smartca-v2-error'
+import { SigningOutcomeCard, type SigningOutcome } from './signing-outcome-card'
 import { SmartCaSignSheet } from './smartca-sign-sheet'
 import { SmartCaV2SignSheet } from './smartca-v2-sign-sheet'
 import {
@@ -27,14 +29,43 @@ export function SigningMethodsSheet({
   const [devSigning, setDevSigning] = useState(false)
   const [devError, setDevError] = useState<string | null>(null)
   const [consented, setConsented] = useState(false)
+  const [outcome, setOutcome] = useState<SigningOutcome | null>(null)
+  // Remounts the signing form on retry so it starts clean.
+  const [formKey, setFormKey] = useState(0)
   if (!visible) return null
+
+  const handleFailed = (reason: string): void =>
+    setOutcome({
+      status: 'failure',
+      reason,
+      unknown: reason === NO_RESPONSE_MESSAGE,
+    })
+
+  if (outcome) {
+    // A recorded (or possibly recorded) signature must reload the contract behind this sheet.
+    const reload = outcome.status === 'success' || outcome.unknown
+    return (
+      <SigningOutcomeCard
+        outcome={outcome}
+        onDone={() => {
+          setOutcome(null)
+          if (reload && onSigned) onSigned()
+          else onClose()
+        }}
+        onRetry={() => {
+          setOutcome(null)
+          setFormKey(current => current + 1)
+        }}
+      />
+    )
+  }
 
   const devSign = async (): Promise<void> => {
     setDevSigning(true)
     setDevError(null)
     try {
       await testSignMobileContract(contractId)
-      onSigned?.()
+      setOutcome({ status: 'success' })
     } catch (cause: unknown) {
       setDevError(
         cause instanceof Error ? cause.message : 'Không thể ký ở chế độ test.'
@@ -123,20 +154,24 @@ export function SigningMethodsSheet({
 
       {state.selected === 'smartca_v1' ? (
         <SmartCaSignSheet
+          key={formKey}
           contractId={contractId}
           visible
           disabled={!consented}
           onClose={onClose}
-          {...(onSigned ? { onSigned } : {})}
+          onSigned={() => setOutcome({ status: 'success' })}
+          onFailed={handleFailed}
         />
       ) : null}
       {state.selected === 'smartca_v2' ? (
         <SmartCaV2SignSheet
+          key={formKey}
           contractId={contractId}
           visible
           disabled={!consented}
           onClose={onClose}
-          {...(onSigned ? { onSigned } : {})}
+          onSigned={() => setOutcome({ status: 'success' })}
+          onFailed={handleFailed}
         />
       ) : null}
       {state.selected === 'dev_sign' &&
