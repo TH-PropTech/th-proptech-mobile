@@ -30,7 +30,7 @@ import { ReportFormModal } from '@/features/safety-reports/components/ReportForm
 import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNoteSheet'
 import { PropertyP1Features } from './components/property-p1-features'
 import { themeColors } from '@/shared/config/theme'
-import { getAvailabilityBadge } from './availability-badge'
+import { getAvailabilityBadge } from '@/features/properties/availability-badge'
 
 interface DetailScreenProps {
   id: string

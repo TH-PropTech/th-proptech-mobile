@@ -42,6 +42,13 @@ export interface PropertySummary {
   verified: boolean
   image: string
   amenities: AmenityKey[]
+  /** Derived from deposits and contracts; `status` alone is only the listing moderation state. */
+  rentalAvailabilityStatus?:
+    | 'available'
+    | 'reserved'
+    | 'deposit-paid'
+    | 'rented'
+  rentalAvailabilityLabel?: string
 }
 
 export interface PropertyDetail extends PropertySummary {
@@ -75,12 +82,6 @@ export interface PropertyDetail extends PropertySummary {
   pricingMode?: 'packages' | 'legacy'
   pricingRevision?: number
   rentalPackages?: RentalPackage[]
-  rentalAvailabilityStatus?:
-    | 'available'
-    | 'reserved'
-    | 'deposit-paid'
-    | 'rented'
-  rentalAvailabilityLabel?: string
 }
 
 export interface PropertyFilters {

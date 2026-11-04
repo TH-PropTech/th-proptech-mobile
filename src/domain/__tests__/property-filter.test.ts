@@ -51,4 +51,19 @@ describe('filterProperties', () => {
 
     expect(result.map(property => property.id)).toEqual(['p-1'])
   })
+
+  it('leaves out an approved listing that someone already holds or rents', () => {
+    const base = properties[0] as PropertySummary
+    const list: PropertySummary[] = [
+      { ...base, id: 'free', rentalAvailabilityStatus: 'available' },
+      { ...base, id: 'held', rentalAvailabilityStatus: 'reserved' },
+      { ...base, id: 'deposit', rentalAvailabilityStatus: 'deposit-paid' },
+      { ...base, id: 'rented', rentalAvailabilityStatus: 'rented' },
+      { ...base, id: 'unknown' },
+    ]
+
+    const result = filterProperties(list, { onlyAvailable: true })
+
+    expect(result.map(property => property.id)).toEqual(['free', 'unknown'])
+  })
 })

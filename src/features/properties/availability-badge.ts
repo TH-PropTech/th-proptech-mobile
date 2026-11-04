@@ -1,6 +1,11 @@
-import type { PropertyDetail } from '@/domain/types'
+import type { PropertySummary } from '@/domain/types'
 
-export function getAvailabilityBadge(property: PropertyDetail): {
+export function getAvailabilityBadge(
+  property: Pick<
+    PropertySummary,
+    'rentalAvailabilityStatus' | 'rentalAvailabilityLabel'
+  >
+): {
   label: string
   variant: 'success' | 'warning' | 'primary' | 'muted'
   isApplicationAllowed: boolean

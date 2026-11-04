@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PropertyDetail } from '@/domain/types'
-import { getAvailabilityBadge } from './availability-badge'
+import { getAvailabilityBadge } from '@/features/properties/availability-badge'
 
 const property = (
   status: NonNullable<PropertyDetail['rentalAvailabilityStatus']>
