@@ -3,6 +3,7 @@ import { Tabs, usePathname, router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import * as Haptics from 'expo-haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useApp } from '@/hooks/use-app'
 import { AssistantFab } from '@/screens/assistant/assistant-fab'
 
 const PRIMARY = '#C65A3A'
@@ -106,12 +107,15 @@ function TabBar({ state, navigation }: TabBarProps): React.ReactElement {
 export default function TabLayout(): React.ReactElement {
   const insets = useSafeAreaInsets()
   const pathname = usePathname()
+  const { user } = useApp()
 
   const isAssistantActive = pathname.includes('/assistant')
 
   return (
     <View className="flex-1">
       <Tabs
+        // Tab screens load data once; a new account must not inherit the previous one's state.
+        key={user.id ?? 'guest'}
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         tabBar={props => <TabBar {...(props as any)} />}
         screenOptions={{ headerShown: false }}
