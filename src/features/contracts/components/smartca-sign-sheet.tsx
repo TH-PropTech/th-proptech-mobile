@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
@@ -12,6 +13,8 @@ export interface SmartCaSignSheetProps {
   disabled?: boolean
   onClose: () => void
   onSigned?: () => void
+  /** Called with the reason when the signing session is rejected, expired or cancelled. */
+  onFailed?: (reason: string) => void
 }
 
 const TERMINAL_MESSAGES = {
@@ -49,8 +52,23 @@ export function SmartCaSignSheet({
   disabled = false,
   onClose,
   onSigned,
+  onFailed,
 }: SmartCaSignSheetProps): React.ReactElement | null {
   const signing = useSmartCaSigning(contractId, visible, onSigned)
+
+  const onFailedRef = useRef(onFailed)
+  useEffect(() => {
+    onFailedRef.current = onFailed
+  }, [onFailed])
+  const status = signing.session?.status
+  const failureReason =
+    status === 'rejected' || status === 'expired' || status === 'cancelled'
+      ? TERMINAL_MESSAGES[status]
+      : null
+  useEffect(() => {
+    if (failureReason) onFailedRef.current?.(failureReason)
+  }, [failureReason])
+
   if (!visible) return null
 
   const { certificates, error, nativeResult, session } = signing

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
@@ -11,6 +12,8 @@ export interface SmartCaV2SignSheetProps {
   disabled?: boolean
   onClose: () => void
   onSigned?: () => void
+  /** Called with the reason when a signing attempt does not succeed. */
+  onFailed?: (reason: string) => void
 }
 
 const TERMINAL_MESSAGES = {
@@ -45,8 +48,24 @@ export function SmartCaV2SignSheet({
   disabled = false,
   onClose,
   onSigned,
+  onFailed,
 }: SmartCaV2SignSheetProps): React.ReactElement | null {
   const signing = useSmartCaV2Signing(contractId, onSigned, visible)
+
+  const onFailedRef = useRef(onFailed)
+  useEffect(() => {
+    onFailedRef.current = onFailed
+  }, [onFailed])
+  const status = signing.session?.status
+  const failureReason =
+    signing.error ??
+    (status === 'rejected' || status === 'expired' || status === 'cancelled'
+      ? TERMINAL_MESSAGES[status]
+      : null)
+  useEffect(() => {
+    if (failureReason) onFailedRef.current?.(failureReason)
+  }, [failureReason])
+
   if (!visible) return null
 
   const { session, error } = signing

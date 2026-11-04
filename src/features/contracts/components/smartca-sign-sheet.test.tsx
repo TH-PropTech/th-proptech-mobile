@@ -65,7 +65,7 @@ function createSigningState(
   }
 }
 
-function renderSheet(): ReactTestRenderer {
+function renderSheet(onFailed?: (reason: string) => void): ReactTestRenderer {
   let renderer: ReactTestRenderer | undefined
   act(() => {
     renderer = create(
@@ -73,6 +73,7 @@ function renderSheet(): ReactTestRenderer {
         contractId: 'contract-1',
         visible: true,
         onClose: vi.fn(),
+        ...(onFailed ? { onFailed } : {}),
       })
     )
   })
@@ -171,5 +172,26 @@ describe('SmartCaSignSheet', () => {
         .props.onPress()
     )
     expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it('reports a rejected approval to the sheet around it', () => {
+    const onFailed = vi.fn()
+    useSmartCaSigningMock.mockReturnValue(
+      createSigningState({ session: { ...pendingSession, status: 'rejected' } })
+    )
+    renderSheet(onFailed)
+    expect(onFailed).toHaveBeenCalledWith(expect.stringContaining('từ chối'))
+  })
+
+  it('does not report a failure while the approval is pending', () => {
+    const onFailed = vi.fn()
+    useSmartCaSigningMock.mockReturnValue(
+      createSigningState({
+        session: pendingSession,
+        isWaitingForApproval: true,
+      })
+    )
+    renderSheet(onFailed)
+    expect(onFailed).not.toHaveBeenCalled()
   })
 })
