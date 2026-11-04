@@ -91,6 +91,8 @@ export function AppProvider({
     type: 'info',
   })
   const isLoggingInRef = useRef(false)
+  // Bumped on every sign-in and sign-out so a slow sign-out cannot wipe a newer session.
+  const sessionEpochRef = useRef(0)
 
   useEffect(() => {
     async function loadPersistedSession() {
@@ -313,6 +315,7 @@ export function AppProvider({
             JSON.stringify(profileData)
           ).catch(() => {})
         }
+        sessionEpochRef.current += 1
         isLoggingInRef.current = true
         setAuthenticated(true)
 
@@ -330,12 +333,15 @@ export function AppProvider({
         }
       },
       signOut: (): void => {
+        const epoch = ++sessionEpochRef.current
         setUser(profile)
         setAuthenticated(false)
         setFavorites(['PROP-CAR-101'])
         SecureStore.deleteItemAsync('userProfile').catch(() => {})
         // Hủy push token khi phiên còn hiệu lực; không bao giờ ném lỗi.
         void unregisterPush().finally(() => {
+          // Another account may have signed in while the push token was being removed.
+          if (sessionEpochRef.current !== epoch) return
           setAuthToken(null).catch(() => {})
           setRefreshToken(null).catch(() => {})
         })

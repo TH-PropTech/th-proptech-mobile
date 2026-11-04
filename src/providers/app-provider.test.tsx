@@ -4,7 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppProvider, type AppContextValue } from './app-provider'
 import { useApp } from '@/hooks/use-app'
 import { mobileRepository } from '@/data/repository'
-import { initApiClient } from '@/shared/api/api-client'
+import {
+  initApiClient,
+  setAuthToken,
+  setRefreshToken,
+} from '@/shared/api/api-client'
 import * as SecureStore from 'expo-secure-store'
 
 vi.mock('react-native', () => ({
@@ -53,10 +57,12 @@ vi.mock('@/features/notifications/api/notifications-api', () => ({
   fetchUnreadCount: vi.fn().mockResolvedValue(0),
 }))
 
+const { unregisterPush } = vi.hoisted(() => ({
+  unregisterPush: vi.fn(),
+}))
+
 vi.mock('@/features/notifications/push/use-push-registration', () => ({
-  usePushRegistration: () => ({
-    unregister: vi.fn().mockResolvedValue(undefined),
-  }),
+  usePushRegistration: () => ({ unregister: unregisterPush }),
 }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -145,6 +151,70 @@ describe('AppProvider favorites integration', () => {
 
     expect(contextValue.user).toBe(before)
     expect(SecureStore.setItemAsync).not.toHaveBeenCalled()
+  })
+
+  describe('switching accounts', () => {
+    const accountA = {
+      id: 'user-a',
+      fullName: 'A',
+      email: 'a@example.com',
+      phone: '0900000001',
+      role: 'tenant',
+      kycStatus: 'verified' as const,
+    }
+    const accountB = { ...accountA, id: 'user-b', email: 'b@example.com' }
+
+    async function mountProvider(): Promise<{ ctx: () => AppContextValue }> {
+      let contextValue!: AppContextValue
+      function Consumer(): null {
+        contextValue = useApp()
+        return null
+      }
+      await act(async () => {
+        create(createElement(AppProvider, null, createElement(Consumer)))
+      })
+      return { ctx: () => contextValue }
+    }
+
+    it('keeps the new account tokens when the old sign-out finishes late', async () => {
+      let finishUnregister: () => void = () => undefined
+      unregisterPush.mockReturnValue(
+        new Promise<void>(resolve => {
+          finishUnregister = resolve
+        })
+      )
+      const { ctx } = await mountProvider()
+      await act(async () => ctx().signIn(accountA))
+
+      act(() => ctx().signOut())
+      await act(async () => ctx().signIn(accountB))
+      vi.mocked(setAuthToken).mockClear()
+      vi.mocked(setRefreshToken).mockClear()
+
+      await act(async () => {
+        finishUnregister()
+        await Promise.resolve()
+      })
+
+      expect(setAuthToken).not.toHaveBeenCalled()
+      expect(setRefreshToken).not.toHaveBeenCalled()
+      expect(ctx().user.id).toBe('user-b')
+    })
+
+    it('clears the tokens once a plain sign-out finishes', async () => {
+      unregisterPush.mockResolvedValue(undefined)
+      const { ctx } = await mountProvider()
+      await act(async () => ctx().signIn(accountA))
+      vi.mocked(setAuthToken).mockClear()
+
+      await act(async () => {
+        ctx().signOut()
+        await Promise.resolve()
+      })
+
+      expect(setAuthToken).toHaveBeenCalledWith(null)
+      expect(setRefreshToken).toHaveBeenCalledWith(null)
+    })
   })
 
   it('clears favorites when clearFavorites is called', async () => {
