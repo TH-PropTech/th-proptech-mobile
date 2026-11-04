@@ -18,6 +18,8 @@ import { SigningMethodsSheet } from './signing-methods-sheet'
 export interface MobileContractTrustPanelProps {
   contractId: string
   signerRole: 'tenant' | 'landlord'
+  /** Called after a signature is recorded, so the screen around the panel can reload its own copy. */
+  onSigned?: () => void
 }
 
 function SignerEvidence({
@@ -51,6 +53,7 @@ function SignerEvidence({
 export function MobileContractTrustPanel({
   contractId,
   signerRole,
+  onSigned,
 }: MobileContractTrustPanelProps): ReactElement {
   const [view, setView] = useState<MobileContractView | null>(null)
   const [loading, setLoading] = useState(true)
@@ -237,6 +240,7 @@ export function MobileContractTrustPanel({
         onSigned={() => {
           setShowSmartCaSheet(false)
           void loadView()
+          onSigned?.()
         }}
       />
 

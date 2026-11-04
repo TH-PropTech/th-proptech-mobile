@@ -223,6 +223,7 @@ export function ContractDetailScreen({
           <MobileContractTrustPanel
             contractId={contractId}
             signerRole={signerRole}
+            onSigned={() => void reload().catch(() => undefined)}
           />
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
