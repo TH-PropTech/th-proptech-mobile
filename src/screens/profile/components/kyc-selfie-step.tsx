@@ -2,10 +2,13 @@ import * as React from 'react'
 import { View, Text, Pressable, Image, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
+import { KYC_POSE_STEPS } from '../lib/kyc-pose-steps'
 
 interface KycSelfieStepProps {
   selfiePreview: string
   isVerifying: boolean
+  isCheckingPose: boolean
+  poseStep: number
   faceError: string
   maintenanceMode: boolean
   capture: () => void
@@ -17,6 +20,8 @@ interface KycSelfieStepProps {
 export function KycSelfieStep({
   selfiePreview,
   isVerifying,
+  isCheckingPose,
+  poseStep,
   faceError,
   maintenanceMode,
   capture,
@@ -25,6 +30,8 @@ export function KycSelfieStep({
   onBack,
 }: KycSelfieStepProps): React.ReactElement {
   const hasSelfie = selfiePreview !== ''
+  const instruction = KYC_POSE_STEPS[poseStep]?.instruction ?? ''
+  const busy = maintenanceMode || isVerifying || isCheckingPose
 
   return (
     <View className="gap-5">
@@ -85,13 +92,15 @@ export function KycSelfieStep({
 
         <Pressable
           onPress={hasSelfie ? retake : capture}
-          disabled={maintenanceMode || isVerifying}
-          accessibilityState={{ disabled: maintenanceMode || isVerifying }}
+          disabled={busy}
+          accessibilityState={{ disabled: busy }}
           className="flex-row items-center justify-center gap-1 py-2 rounded-lg border border-border bg-white active:bg-slate-50"
         >
           <Ionicons name="camera" size={13} color="#9F3F2A" />
           <Text className="text-[10px] font-bold text-fg">
-            {hasSelfie ? 'Chụp lại' : 'Mở camera trước'}
+            {hasSelfie
+              ? 'Chụp lại'
+              : `Bước ${poseStep + 1}/${KYC_POSE_STEPS.length}: ${instruction}`}
           </Text>
         </Pressable>
       </View>

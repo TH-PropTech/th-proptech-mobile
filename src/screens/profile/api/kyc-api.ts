@@ -94,6 +94,25 @@ export function verifyKycFace(
   return apiClient.post('/kyc/face-verify', formData)
 }
 
+export type KycPose = 'center' | 'left' | 'right' | 'up'
+
+export interface KycPoseResult {
+  faceFound: boolean
+  pose: KycPose | null
+  matches: boolean
+}
+
+export function checkKycPose(
+  image: KycImageUpload,
+  expected: KycPose
+): Promise<KycPoseResult> {
+  assertKycAvailable(env.kycDemoMaintenanceMode)
+  const formData = new FormData()
+  appendImage(formData, 'image', image)
+  formData.append('expected', expected)
+  return apiClient.post('/kyc/face-pose', formData)
+}
+
 export function submitKyc(
   fields: Record<string, string>,
   frontCard: KycImageUpload,

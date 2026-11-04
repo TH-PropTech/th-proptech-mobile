@@ -35,6 +35,8 @@ function render(overrides: Partial<Props> = {}): {
   const props: Props = {
     selfiePreview: '',
     isVerifying: false,
+    isCheckingPose: false,
+    poseStep: 0,
     faceError: '',
     maintenanceMode: false,
     capture: vi.fn(),
@@ -66,7 +68,7 @@ describe('KycSelfieStep', () => {
   it('starts empty: camera offered, verify disabled, consent shown', () => {
     const { renderer, props } = render()
 
-    expect(textOf(renderer.root)).toContain('Mở camera trước')
+    expect(textOf(renderer.root)).toContain('Bước 1/4: Nhìn thẳng vào camera')
     expect(textOf(renderer.root)).toContain('lưu mã hóa')
     expect(buttonLabelled(renderer, 'Xác thực khuôn mặt').props.disabled).toBe(
       true

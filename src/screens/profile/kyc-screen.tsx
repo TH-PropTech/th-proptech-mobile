@@ -456,6 +456,8 @@ export function KYCScreen(): React.ReactElement {
               <KycSelfieStep
                 selfiePreview={selfie.selfiePreview}
                 isVerifying={selfie.isVerifying}
+                isCheckingPose={selfie.isCheckingPose}
+                poseStep={selfie.poseStep}
                 faceError={selfie.faceError}
                 maintenanceMode={kycDemoMaintenanceMode}
                 capture={() => void selfie.capture()}

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { apiClient } from '@/shared/api/api-client'
 import {
+  checkKycPose,
   extractKycCards,
   getMyKyc,
   imageUpload,
@@ -84,5 +85,26 @@ describe('mobile KYC API', () => {
     const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
     expect(body.get('selfie')).not.toBeNull()
     expect(body.get('frontID')).not.toBeNull()
+  })
+
+  it('sends the frame and expected direction to face-pose', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({
+      faceFound: true,
+      pose: 'right',
+      matches: true,
+    })
+    const image = imageUpload('file://photo', 'photo.jpg')
+
+    await expect(checkKycPose(image, 'right')).resolves.toMatchObject({
+      matches: true,
+    })
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/kyc/face-pose',
+      expect.any(FormData)
+    )
+    const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
+    expect(body.get('image')).not.toBeNull()
+    expect(body.get('expected')).toBe('right')
   })
 })

@@ -1,14 +1,24 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Alert } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { env } from '@/shared/config/env'
 import { KYC_MAINTENANCE_MESSAGE } from '@/shared/config/kyc-maintenance'
-import { imageUpload, verifyKycFace, type KycFaceResult } from './api/kyc-api'
+import {
+  checkKycPose,
+  imageUpload,
+  verifyKycFace,
+  type KycFaceResult,
+} from './api/kyc-api'
+import { KYC_POSE_STEPS } from './lib/kyc-pose-steps'
 
 export const FACE_SPOOF_MESSAGE =
   'Ảnh selfie nghi ngờ là ảnh chụp lại (màn hình hoặc ảnh in). Hãy chụp trực tiếp khuôn mặt của bạn, đủ sáng và không bị che.'
 export const FACE_MISMATCH_MESSAGE =
   'Khuôn mặt không khớp với ảnh trên CCCD. Nguyên nhân thường gặp: selfie thiếu sáng hoặc lệch góc; ảnh mặt trước CCCD mờ, tối hoặc chói nên không thấy rõ chân dung. Hãy chụp lại selfie, hoặc quay lại chụp lại mặt trước CCCD.'
+export const POSE_NOT_MATCHED_MESSAGE =
+  'Chưa đúng hướng khuôn mặt. Hãy làm theo hướng dẫn rồi chụp lại bước này.'
+export const POSE_NO_FACE_MESSAGE =
+  'Không thấy khuôn mặt trong ảnh. Hãy đưa mặt vào khung, đủ sáng, không bị che.'
 const CAMERA_DENIED_MESSAGE = 'Vui lòng cấp quyền truy cập camera'
 
 /** Liveness is checked before the match so a spoof is never reported as a mismatch. */
@@ -31,6 +41,9 @@ export function useKycSelfie({
   const [selfiePreview, setSelfiePreview] = useState('')
   const [isVerifying, setIsVerifying] = useState(false)
   const [faceError, setFaceError] = useState('')
+  const [poseStep, setPoseStep] = useState(0)
+  const [isCheckingPose, setIsCheckingPose] = useState(false)
+  const centerUriRef = useRef('')
   // Bound to the exact images that passed, so replacing either one invalidates it.
   const [verifiedPair, setVerifiedPair] = useState<{
     front: string
@@ -60,12 +73,42 @@ export function useKycSelfie({
     const uri = result.assets?.[0]?.uri
     if (result.canceled || !uri) return
 
+    const step = KYC_POSE_STEPS[poseStep]
+    if (!step) return
+
+    setIsCheckingPose(true)
     setFaceError('')
-    setSelfiePreview(uri)
+    try {
+      const pose = await checkKycPose(imageUpload(uri, 'pose.jpg'), step.pose)
+      if (!pose.faceFound) {
+        setFaceError(POSE_NO_FACE_MESSAGE)
+        return
+      }
+      if (!pose.matches) {
+        setFaceError(POSE_NOT_MATCHED_MESSAGE)
+        return
+      }
+      if (step.pose === 'center') centerUriRef.current = uri
+      if (poseStep < KYC_POSE_STEPS.length - 1) {
+        setPoseStep(poseStep + 1)
+        return
+      }
+      setSelfiePreview(centerUriRef.current)
+    } catch (error) {
+      setFaceError(
+        error instanceof Error
+          ? error.message
+          : 'Không thể kiểm tra hướng khuôn mặt. Vui lòng thử lại.'
+      )
+    } finally {
+      setIsCheckingPose(false)
+    }
   }
 
   const retake = (): void => {
     setSelfiePreview('')
+    setPoseStep(0)
+    centerUriRef.current = ''
     setFaceError('')
     setVerifiedPair(null)
   }
@@ -108,6 +151,8 @@ export function useKycSelfie({
   return {
     selfiePreview,
     isVerifying,
+    isCheckingPose,
+    poseStep,
     isFaceVerified,
     faceError,
     capture,
