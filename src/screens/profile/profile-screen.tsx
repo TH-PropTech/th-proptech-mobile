@@ -21,6 +21,8 @@ import { TabMaintenance } from './tab-maintenance'
 import { TabBlockchain } from './tab-blockchain'
 import { TabSecurity } from './tab-security'
 import { TabHandbook } from './tab-handbook'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
+import { useSyncKycStatus } from '@/hooks/use-sync-kyc-status'
 import { useProfileState } from './use-profile-state'
 import { PROFILE_FEATURE_LINKS } from './profile-feature-links'
 import { themeColors } from '@/shared/config/theme'
@@ -44,6 +46,16 @@ export function ProfileScreen(): React.ReactElement {
 
   const tabScrollRef = useRef<ScrollView>(null)
   const tabLayouts = useRef<Record<string, { x: number; width: number }>>({})
+
+  const syncKycStatus = useSyncKycStatus()
+  useEffect(() => {
+    void syncKycStatus().catch(() => undefined)
+    // Once per visit; a pull-to-refresh covers later changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const refreshControl = usePullRefresh(() =>
+    Promise.allSettled([state.retry(), syncKycStatus()])
+  )
 
   const handleSignOut = (): void => {
     state.handleSignOut(signOut)
@@ -104,6 +116,7 @@ export function ProfileScreen(): React.ReactElement {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: bottomPadding }}
         className="flex-1 bg-transparent"
+        refreshControl={refreshControl}
       >
         <ProfileHeader
           isKycVerified={state.isKycVerified}
@@ -241,9 +254,6 @@ export function ProfileScreen(): React.ReactElement {
               <TabProgress
                 role={state.role}
                 isKycVerified={state.isKycVerified}
-                cccdUploaded={state.cccdUploaded}
-                handleKycUpload={state.handleKycUpload}
-                handleVerifyKyc={state.handleVerifyKyc}
               />
             )}
 

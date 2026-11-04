@@ -50,6 +50,13 @@ function createSigningState(
     setPassword: vi.fn(),
     otp: '',
     setOtp: vi.fn(),
+    certificates: null,
+    certificateSerial: '',
+    setCertificateSerial: vi.fn(),
+    loadingCertificates: false,
+    needsCertificateChoice: false,
+    certificateProblem: null,
+    loadCertificates: asyncNoop,
     session: null,
     submitting: false,
     checking: false,
@@ -117,6 +124,95 @@ describe('SmartCaV2SignSheet', () => {
         .props.onPress()
     )
     expect(submit).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks the signer to pick one of several certificates before signing', () => {
+    const setCertificateSerial = vi.fn()
+    useSmartCaV2SigningMock.mockReturnValue(
+      createSigningState({
+        password: 'secret',
+        otp: '123456',
+        certificates: [
+          {
+            serialNumber: 'AAA',
+            subject: 'CN=NGUYEN VAN A, UID=CCCD:079204001234, O=Ca nhan',
+            validTo: '2027-01-05T00:00:00.000Z',
+          },
+          {
+            serialNumber: 'BBB',
+            subject: 'CN=NGUYEN VAN A (cu), UID=CCCD:079204001234',
+          },
+        ],
+        needsCertificateChoice: true,
+        setCertificateSerial,
+      })
+    )
+
+    const renderer = renderSheet()
+    expect(textContent(renderer)).toMatch(/2\s+chứng thư số/)
+    act(() =>
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Chọn chứng thư NGUYEN VAN A (cu)' })
+        .props.onPress()
+    )
+    expect(setCertificateSerial).toHaveBeenCalledWith('BBB')
+    expect(textContent(renderer)).not.toContain('079204001234')
+    expect(
+      renderer.root.findByProps({
+        accessibilityLabel: 'Gửi yêu cầu ký VNPT SmartCA',
+      }).props.disabled
+    ).toBe(true)
+  })
+
+  it('warns and blocks signing when an ordinary certificate is chosen', () => {
+    useSmartCaV2SigningMock.mockReturnValue(
+      createSigningState({
+        password: 'secret',
+        otp: '123456',
+        certificates: [
+          { serialNumber: 'AAA', serviceType: 'SMARTCA' },
+          { serialNumber: 'BBB', serviceType: 'ESEAL' },
+        ],
+        certificateSerial: 'AAA',
+        certificateProblem:
+          'Hãy chọn chứng thư tích hợp (eSeal) của TH PropTech để ký.',
+      })
+    )
+
+    const renderer = renderSheet()
+    expect(textContent(renderer)).toContain('Hãy chọn chứng thư tích hợp')
+    expect(
+      renderer.root.findByProps({
+        accessibilityLabel: 'Gửi yêu cầu ký VNPT SmartCA',
+      }).props.disabled
+    ).toBe(true)
+  })
+
+  it('labels each certificate as integrated or ordinary', () => {
+    useSmartCaV2SigningMock.mockReturnValue(
+      createSigningState({
+        certificates: [
+          { serialNumber: 'AAAAc163', serviceType: 'SMARTCA', subject: 'CN=A' },
+          { serialNumber: 'BBBB494d', serviceType: 'ESEAL', subject: 'CN=A' },
+        ],
+        needsCertificateChoice: true,
+      })
+    )
+
+    const text = textContent(renderSheet())
+    expect(text).toContain('Chứng thư thường (SmartCA)')
+    expect(text).toContain('Chứng thư tích hợp (eSeal)')
+  })
+
+  it('shows no certificate list when there is only one', () => {
+    useSmartCaV2SigningMock.mockReturnValue(
+      createSigningState({ certificates: [{ serialNumber: 'AAA' }] })
+    )
+
+    const renderer = renderSheet()
+    expect(
+      renderer.root.findAllByProps({ accessibilityLabel: 'Chọn chứng thư AAA' })
+    ).toHaveLength(0)
   })
 
   it('shows the signed result and no longer renders the form', () => {

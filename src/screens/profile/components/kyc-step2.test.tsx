@@ -115,4 +115,19 @@ describe('KycStep2 form (mobile)', () => {
 
     expect(handleConfirmKycAndSubmit).toHaveBeenCalledOnce()
   })
+  it('lists the fields the OCR could not read', () => {
+    const { renderer } = renderStep({ ...VALID, dob: '', gender: '' })
+
+    expect(textOf(renderer.root)).toContain('ngày sinh, giới tính')
+  })
+
+  it('keeps nationality fixed to Việt Nam whatever the OCR read', () => {
+    const { renderer } = renderStep({ ...VALID, nationality: 'ham' })
+
+    const field = renderer.root
+      .findAllByType('TextInput' as never)
+      .find(input => input.props.accessibilityLabel === 'Quốc tịch')
+    expect(field?.props.value).toBe('Việt Nam')
+    expect(field?.props.editable).toBe(false)
+  })
 })

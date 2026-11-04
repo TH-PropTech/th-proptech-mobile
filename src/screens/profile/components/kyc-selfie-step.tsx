@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { View, Text, Pressable, Image, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { CameraView } from 'expo-camera'
 import { Button } from '@/shared/ui/button'
 import { KYC_POSE_STEPS } from '../lib/kyc-pose-steps'
 
@@ -8,9 +9,12 @@ interface KycSelfieStepProps {
   selfiePreview: string
   isVerifying: boolean
   isCheckingPose: boolean
+  isCameraActive: boolean
+  cameraRef: React.RefObject<CameraView | null>
   poseStep: number
   faceError: string
   maintenanceMode: boolean
+  startCamera: () => void
   capture: () => void
   retake: () => void
   verify: () => void
@@ -21,9 +25,12 @@ export function KycSelfieStep({
   selfiePreview,
   isVerifying,
   isCheckingPose,
+  isCameraActive,
+  cameraRef,
   poseStep,
   faceError,
   maintenanceMode,
+  startCamera,
   capture,
   retake,
   verify,
@@ -60,7 +67,31 @@ export function KycSelfieStep({
 
       <View className="border border-border rounded-xl p-3 bg-white gap-3 shadow-sm">
         <View className="aspect-square rounded-lg bg-slate-50 border border-dashed border-slate-300 overflow-hidden items-center justify-center shadow-inner">
-          {hasSelfie ? (
+          {isCameraActive ? (
+            <>
+              <CameraView
+                ref={cameraRef}
+                facing="front"
+                style={{ width: '100%', height: '100%' }}
+              />
+              <View
+                pointerEvents="none"
+                className="absolute top-2 left-0 right-0 items-center"
+              >
+                <Text className="rounded-full bg-black/50 px-3 py-1 text-[10px] font-bold text-white">
+                  Bước {poseStep + 1}/{KYC_POSE_STEPS.length}
+                </Text>
+              </View>
+              <View
+                pointerEvents="none"
+                className="absolute bottom-2 left-0 right-0 items-center"
+              >
+                <Text className="rounded-full bg-black/50 px-3 py-1 text-xs font-semibold text-white">
+                  {instruction}
+                </Text>
+              </View>
+            </>
+          ) : hasSelfie ? (
             <Image
               source={{ uri: selfiePreview }}
               accessibilityLabel="Ảnh selfie đã chụp"
@@ -91,16 +122,20 @@ export function KycSelfieStep({
         </Text>
 
         <Pressable
-          onPress={hasSelfie ? retake : capture}
+          onPress={isCameraActive ? capture : hasSelfie ? retake : startCamera}
           disabled={busy}
           accessibilityState={{ disabled: busy }}
           className="flex-row items-center justify-center gap-1 py-2 rounded-lg border border-border bg-white active:bg-slate-50"
         >
           <Ionicons name="camera" size={13} color="#9F3F2A" />
           <Text className="text-[10px] font-bold text-fg">
-            {hasSelfie
-              ? 'Chụp lại'
-              : `Bước ${poseStep + 1}/${KYC_POSE_STEPS.length}: ${instruction}`}
+            {isCameraActive
+              ? isCheckingPose
+                ? 'Đang kiểm tra...'
+                : 'Chụp ảnh'
+              : hasSelfie
+                ? 'Chụp lại'
+                : 'Mở camera'}
           </Text>
         </Pressable>
       </View>
@@ -122,7 +157,7 @@ export function KycSelfieStep({
             Quay lại
           </Button>
           <Button
-            disabled={!hasSelfie || maintenanceMode}
+            disabled={!hasSelfie || isCameraActive || maintenanceMode}
             className="flex-1 py-2.5 rounded-xl bg-[#9F3F2A]"
             onPress={verify}
           >

@@ -7,7 +7,7 @@ import { cn } from '@/shared/lib/cn'
 interface KycStep1Props {
   frontPreview: string
   backPreview: string
-  simulateCapture: (type: 1 | 2) => void
+  pickCard: (type: 1 | 2, source: 'camera' | 'library') => void
   handleExtractOcr: () => void
   maintenanceMode: boolean
 }
@@ -15,7 +15,7 @@ interface KycStep1Props {
 export function KycStep1({
   frontPreview,
   backPreview,
-  simulateCapture,
+  pickCard,
   handleExtractOcr,
   maintenanceMode,
 }: KycStep1Props): React.ReactElement {
@@ -63,17 +63,11 @@ export function KycStep1({
               <Ionicons name="image-outline" size={22} color="#A49389" />
             )}
           </View>
-          <Pressable
-            onPress={() => simulateCapture(1)}
+          <PickButtons
+            onCamera={() => pickCard(1, 'camera')}
+            onLibrary={() => pickCard(1, 'library')}
             disabled={maintenanceMode}
-            accessibilityState={{ disabled: maintenanceMode }}
-            className="flex-row items-center justify-center gap-1 py-1.5 rounded-lg border border-border bg-white active:bg-slate-50"
-          >
-            <Ionicons name="camera" size={11} color="#9F3F2A" />
-            <Text className="text-[9px] font-bold text-fg">
-              Chụp / Chọn ảnh
-            </Text>
-          </Pressable>
+          />
         </View>
 
         {/* Mặt sau */}
@@ -92,17 +86,11 @@ export function KycStep1({
               <Ionicons name="image-outline" size={22} color="#A49389" />
             )}
           </View>
-          <Pressable
-            onPress={() => simulateCapture(2)}
+          <PickButtons
+            onCamera={() => pickCard(2, 'camera')}
+            onLibrary={() => pickCard(2, 'library')}
             disabled={maintenanceMode}
-            accessibilityState={{ disabled: maintenanceMode }}
-            className="flex-row items-center justify-center gap-1 py-1.5 rounded-lg border border-border bg-white active:bg-slate-50"
-          >
-            <Ionicons name="camera" size={11} color="#9F3F2A" />
-            <Text className="text-[9px] font-bold text-fg">
-              Chụp / Chọn ảnh
-            </Text>
-          </Pressable>
+          />
         </View>
       </View>
 
@@ -116,6 +104,45 @@ export function KycStep1({
       >
         Tiếp tục trích xuất OCR
       </Button>
+    </View>
+  )
+}
+
+function PickButtons({
+  onCamera,
+  onLibrary,
+  disabled,
+}: {
+  onCamera: () => void
+  onLibrary: () => void
+  disabled: boolean
+}): React.ReactElement {
+  const className =
+    'flex-1 flex-row items-center justify-center gap-1 py-1.5 rounded-lg border border-border bg-white active:bg-slate-50'
+  return (
+    <View className="flex-row gap-2">
+      <Pressable
+        onPress={onCamera}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel="Chụp ảnh"
+        accessibilityState={{ disabled }}
+        className={className}
+      >
+        <Ionicons name="camera" size={11} color="#9F3F2A" />
+        <Text className="text-[9px] font-bold text-fg">Chụp ảnh</Text>
+      </Pressable>
+      <Pressable
+        onPress={onLibrary}
+        disabled={disabled}
+        accessibilityRole="button"
+        accessibilityLabel="Chọn ảnh"
+        accessibilityState={{ disabled }}
+        className={className}
+      >
+        <Ionicons name="images" size={11} color="#9F3F2A" />
+        <Text className="text-[9px] font-bold text-fg">Chọn ảnh</Text>
+      </Pressable>
     </View>
   )
 }

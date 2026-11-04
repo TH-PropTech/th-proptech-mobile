@@ -19,7 +19,6 @@ import { env } from '@/shared/config/env'
 import { KYC_MAINTENANCE_MESSAGE } from '@/shared/config/kyc-maintenance'
 import { RecommendationItem } from './types'
 
-import Constants from 'expo-constants'
 import * as ImagePicker from 'expo-image-picker'
 import {
   extractKycBack,
@@ -29,15 +28,8 @@ import {
   submitKyc,
 } from './api/kyc-api'
 import { attemptOcr, describeOcrIssues } from './lib/kyc-ocr-issues'
+import { KYC_NATIONALITY } from './lib/kyc-nationality'
 import { useKycSelfie } from './use-kyc-selfie'
-
-const getDevHostIp = (): string | null => {
-  if (!__DEV__) return null
-  const hostUri = Constants.expoConfig?.hostUri
-  return hostUri ? (hostUri.split(':')[0] ?? null) : null
-}
-
-const devIp = getDevHostIp()
 
 export function KYCScreen(): React.ReactElement {
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1)
@@ -52,7 +44,7 @@ export function KYCScreen(): React.ReactElement {
     dob: '',
     address: '',
     gender: '',
-    nationality: '',
+    nationality: KYC_NATIONALITY,
     placeOfOrigin: '',
     issueDate: '',
     placeOfIssue: '',
@@ -66,15 +58,8 @@ export function KYCScreen(): React.ReactElement {
     onVerified: () => setCurrentStep(3),
   })
 
-  // Preferences for recommendations
-  const [preferredDistrict, setPreferredDistrict] = useState('Bình Thạnh')
-  const [income] = useState('25000000')
-  const [rooms] = useState(2)
-  const [hasGym] = useState(true)
-  const [hasParking] = useState(true)
-  const [recommendations, setRecommendations] = useState<RecommendationItem[]>(
-    []
-  )
+  // The ML recommendation service is no longer called from the KYC flow; the list stays empty.
+  const [recommendations] = useState<RecommendationItem[]>([])
   const [feedbackGiven, setFeedbackGiven] = useState<
     Record<number, 'like' | 'dislike'>
   >({})
@@ -100,23 +85,6 @@ export function KYCScreen(): React.ReactElement {
       .catch(() => setKycDone(false))
   }, [])
 
-  useEffect(() => {
-    if (form.address) {
-      const addr = form.address.toLowerCase()
-      if (addr.includes('bình thạnh')) setPreferredDistrict('Bình Thạnh')
-      else if (addr.includes('quận 1') || addr.includes('q.1'))
-        setPreferredDistrict('Quận 1')
-      else if (
-        addr.includes('quận 2') ||
-        addr.includes('q.2') ||
-        addr.includes('thủ đức')
-      )
-        setPreferredDistrict('Quận 2')
-      else if (addr.includes('quận 7') || addr.includes('q.7'))
-        setPreferredDistrict('Quận 7')
-    }
-  }, [form.address])
-
   const formatCurrency = (valStr: string): string => {
     const val = parseInt(valStr) || 0
     return new Intl.NumberFormat('vi-VN', {
@@ -127,22 +95,36 @@ export function KYCScreen(): React.ReactElement {
       .replace('₫', 'đ')
   }
 
-  const simulateCapture = async (type: 1 | 2): Promise<void> => {
+  const pickCard = async (
+    type: 1 | 2,
+    source: 'camera' | 'library'
+  ): Promise<void> => {
     if (kycDemoMaintenanceMode) {
       alert(KYC_MAINTENANCE_MESSAGE)
       return
     }
 
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync()
+    const useCamera = source === 'camera'
+    const permission = useCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync()
     if (!permission.granted) {
-      alert('Vui lòng cấp quyền truy cập thư viện ảnh')
+      alert(
+        useCamera
+          ? 'Vui lòng cấp quyền truy cập camera'
+          : 'Vui lòng cấp quyền truy cập thư viện ảnh'
+      )
       return
     }
-    const result = await ImagePicker.launchImageLibraryAsync({
+    // No crop step: the eKYC service needs all four card corners in the original frame.
+    const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: ['images'],
-      allowsEditing: true,
+      allowsEditing: false,
       quality: 0.9,
-    })
+    }
+    const result = useCamera
+      ? await ImagePicker.launchCameraAsync(options)
+      : await ImagePicker.launchImageLibraryAsync(options)
     const uri = result.assets?.[0]?.uri
     if (!result.canceled && uri) {
       if (type === 1) setFrontPreview(uri)
@@ -179,7 +161,7 @@ export function KYCScreen(): React.ReactElement {
         dob: front?.dob ?? '',
         address: front?.address ?? back?.data?.address ?? '',
         gender: front?.gender ?? '',
-        nationality: front?.nationality ?? '',
+        nationality: KYC_NATIONALITY,
         placeOfOrigin: front?.birthplace ?? back?.data?.placeOfBirth ?? '',
         issueDate: back?.data?.issueDate ?? '',
         placeOfIssue: '',
@@ -256,37 +238,8 @@ export function KYCScreen(): React.ReactElement {
       )
       submitted = true
       setKycStatus('pending')
-
-      let age = 30
-      if (form.dob) {
-        const parts = form.dob.split('/')
-        if (parts.length === 3) {
-          const birthYear = parseInt(parts[2] || '')
-          if (!isNaN(birthYear)) age = 2026 - birthYear
-        }
-      }
-
-      // Call machine learning recommendation
-      const hostIp = devIp ? `http://${devIp}` : 'http://localhost'
-      const response = await fetch(`${hostIp}:5001/api/recommend`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          age,
-          income: parseInt(income) || 25000000,
-          preferred_district: preferredDistrict,
-          rooms,
-          has_gym: hasGym,
-          has_parking: hasParking,
-        }),
-      })
-      const result = await response.json()
-      if (result.success && result.data) setRecommendations(result.data)
-      else throw new Error('API recommend error')
     } catch (error) {
-      if (submitted) {
-        setRecommendations([])
-      } else {
+      if (!submitted) {
         alert(
           error instanceof Error ? error.message : 'Không thể nộp hồ sơ KYC'
         )
@@ -446,7 +399,7 @@ export function KYCScreen(): React.ReactElement {
               <KycStep1
                 frontPreview={frontPreview}
                 backPreview={backPreview}
-                simulateCapture={simulateCapture}
+                pickCard={pickCard}
                 handleExtractOcr={handleExtractOcr}
                 maintenanceMode={kycDemoMaintenanceMode}
               />
@@ -457,9 +410,12 @@ export function KYCScreen(): React.ReactElement {
                 selfiePreview={selfie.selfiePreview}
                 isVerifying={selfie.isVerifying}
                 isCheckingPose={selfie.isCheckingPose}
+                isCameraActive={selfie.isCameraActive}
+                cameraRef={selfie.cameraRef}
                 poseStep={selfie.poseStep}
                 faceError={selfie.faceError}
                 maintenanceMode={kycDemoMaintenanceMode}
+                startCamera={() => void selfie.startCamera()}
                 capture={() => void selfie.capture()}
                 retake={selfie.retake}
                 verify={() => void selfie.verify()}

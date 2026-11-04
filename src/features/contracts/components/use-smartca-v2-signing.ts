@@ -1,14 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   cancelMobileSmartCaSigningSession,
+  getMobileSmartCaCertificates,
   pollMobileSmartCaSigningSession,
   submitMobileSmartCaV2Sign,
+  type MobileSmartCaCertificate,
   type MobileSmartCaSigningSession,
 } from '../api/contracts-api'
 import {
   createSmartCaIdempotencyKey,
   isTerminalSmartCaStatus,
 } from './smartca-sign-state'
+import {
+  certificateChoiceProblem,
+  defaultCertificateSerial,
+} from '../lib/smartca-certificate-label'
 import { describeSmartCaV2Error } from '../lib/smartca-v2-error'
 
 export interface UseSmartCaV2SigningResult {
@@ -16,6 +22,15 @@ export interface UseSmartCaV2SigningResult {
   setPassword: (value: string) => void
   otp: string
   setOtp: (value: string) => void
+  certificates: MobileSmartCaCertificate[] | null
+  certificateSerial: string
+  setCertificateSerial: (serial: string) => void
+  loadingCertificates: boolean
+  /** True while the signer still has to pick one of several certificates. */
+  needsCertificateChoice: boolean
+  /** Set when an ordinary certificate is chosen although an integrated one exists. */
+  certificateProblem: string | null
+  loadCertificates: () => Promise<void>
   session: MobileSmartCaSigningSession | null
   submitting: boolean
   checking: boolean
@@ -33,10 +48,17 @@ export interface UseSmartCaV2SigningResult {
  */
 export function useSmartCaV2Signing(
   contractId: string,
-  onSigned?: () => void
+  onSigned?: () => void,
+  /** Loads the signer's certificates once the sheet is open. */
+  enabled = false
 ): UseSmartCaV2SigningResult {
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState('')
+  const [certificates, setCertificates] = useState<
+    MobileSmartCaCertificate[] | null
+  >(null)
+  const [certificateSerial, setCertificateSerial] = useState('')
+  const [loadingCertificates, setLoadingCertificates] = useState(false)
   const [session, setSession] = useState<MobileSmartCaSigningSession | null>(
     null
   )
@@ -61,8 +83,36 @@ export function useSmartCaV2Signing(
     []
   )
 
+  const loadCertificates = useCallback(async (): Promise<void> => {
+    setLoadingCertificates(true)
+    try {
+      const result = await getMobileSmartCaCertificates(contractId)
+      setCertificates(result.certificates)
+      setCertificateSerial(defaultCertificateSerial(result.certificates))
+    } catch {
+      // Not fatal: the server picks the certificate when there is only one,
+      // and asks for a choice (handled in `submit`) when there are several.
+      setCertificates(null)
+      setCertificateSerial('')
+    } finally {
+      setLoadingCertificates(false)
+    }
+  }, [contractId])
+
+  useEffect(() => {
+    if (enabled) void loadCertificates()
+  }, [enabled, loadCertificates])
+
+  const needsCertificateChoice =
+    (certificates?.length ?? 0) > 1 && certificateSerial === ''
+  const certificateProblem = certificateChoiceProblem(
+    certificates,
+    certificateSerial
+  )
+
   const submit = useCallback(async (): Promise<void> => {
-    if (!password || !otp) return
+    if (!password || !otp || needsCertificateChoice || certificateProblem)
+      return
     setSubmitting(true)
     setError(null)
     try {
@@ -70,9 +120,16 @@ export function useSmartCaV2Signing(
         password,
         otp,
         idempotencyKey: idempotencyKeyRef.current,
+        ...(certificateSerial ? { certificateSerial } : {}),
       })
       applySession(result)
     } catch (caught: unknown) {
+      if (
+        caught instanceof Error &&
+        caught.message === 'SMARTCA_CERTIFICATE_SELECTION_REQUIRED'
+      ) {
+        void loadCertificates()
+      }
       setError(
         caught instanceof Error
           ? describeSmartCaV2Error(caught.message)
@@ -84,7 +141,16 @@ export function useSmartCaV2Signing(
       setOtp('')
       setSubmitting(false)
     }
-  }, [applySession, contractId, otp, password])
+  }, [
+    applySession,
+    certificateProblem,
+    certificateSerial,
+    contractId,
+    loadCertificates,
+    needsCertificateChoice,
+    otp,
+    password,
+  ])
 
   const checkStatus = useCallback(async (): Promise<void> => {
     if (!session?.id || isTerminalSmartCaStatus(session.status)) return
@@ -129,6 +195,13 @@ export function useSmartCaV2Signing(
     setPassword,
     otp,
     setOtp,
+    certificates,
+    certificateSerial,
+    setCertificateSerial,
+    loadingCertificates,
+    needsCertificateChoice,
+    certificateProblem,
+    loadCertificates,
     session,
     submitting,
     checking,

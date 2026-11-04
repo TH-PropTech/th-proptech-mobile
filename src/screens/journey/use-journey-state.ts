@@ -68,6 +68,7 @@ export interface UseJourneyStateResult {
   nextStep: JourneyStep | undefined
   isLoading: boolean
   loadError: string | null
+  reload: () => Promise<void>
   handlePayDeposit: () => void
   handleSignContract: () => void
   handlePayFirstRent: () => void
@@ -80,6 +81,22 @@ export interface UseJourneyStateResult {
     key: 'livingRoom' | 'bedroom' | 'kitchen' | 'bathroom'
   ) => void
   setStepsAndTrigger: (updatedSteps: JourneyStep[]) => void
+}
+
+/** Raw journey steps plus the final digital handover step. */
+function prepSteps(raw: JourneyStep[], mode: AppRole): JourneyStep[] {
+  return [
+    ...raw,
+    {
+      id: 'handover',
+      label: 'Bàn giao số',
+      status: 'upcoming',
+      description:
+        mode === 'tenant'
+          ? 'Kiểm tra hiện trạng thiết bị và ký số nhận phòng.'
+          : 'Xác nhận hiện trạng thiết bị bàn giao cho khách.',
+    },
+  ]
 }
 
 export function useJourneyState(): UseJourneyStateResult {
@@ -125,19 +142,6 @@ export function useJourneyState(): UseJourneyStateResult {
     })
     setLoadError(null)
     setIsLoading(true)
-
-    const prepSteps = (raw: JourneyStep[], mode: AppRole): JourneyStep[] => [
-      ...raw,
-      {
-        id: 'handover',
-        label: 'Bàn giao số',
-        status: 'upcoming',
-        description:
-          mode === 'tenant'
-            ? 'Kiểm tra hiện trạng thiết bị và ký số nhận phòng.'
-            : 'Xác nhận hiện trạng thiết bị bàn giao cho khách.',
-      },
-    ]
 
     const loader =
       roleTab === 'tenant'
@@ -190,6 +194,18 @@ export function useJourneyState(): UseJourneyStateResult {
     return (): void => {
       active = false
     }
+  }, [roleTab])
+
+  /** Re-reads the journey from the server without resetting the signing forms. */
+  const reload = useCallback(async (): Promise<void> => {
+    const data = await (roleTab === 'tenant'
+      ? mobileRepository.getJourney()
+      : mobileRepository.getLandlordJourney())
+    setSteps(prepSteps(data.steps, roleTab))
+    setBookings(data.bookings)
+    setContracts(data.contracts)
+    setPayments(data.payments)
+    setRecords(data.blockchainRecords)
   }, [roleTab])
 
   const moveOut = useMoveOut(moveOutContractId)
@@ -315,6 +331,7 @@ export function useJourneyState(): UseJourneyStateResult {
     nextStep,
     isLoading,
     loadError,
+    reload,
     handlePayDeposit,
     handleSignContract,
     handlePayFirstRent,

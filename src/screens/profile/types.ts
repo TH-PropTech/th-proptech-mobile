@@ -73,7 +73,6 @@ export interface UseProfileStateResult {
   expandedLogId: string | null
   setExpandedLogId: React.Dispatch<React.SetStateAction<string | null>>
   isKycVerified: boolean
-  cccdUploaded: boolean
   status: ProfileDataStatus
   errorMessage: string | null
   retry: () => void
@@ -93,8 +92,6 @@ export interface UseProfileStateResult {
   setActiveSessions: React.Dispatch<React.SetStateAction<ActiveSession[]>>
   notifChannels: NotificationChannels
   setNotifChannels: React.Dispatch<React.SetStateAction<NotificationChannels>>
-  handleKycUpload: () => void
-  handleVerifyKyc: () => void
   handleNewMaintenanceTicket: () => void
   handleApproveTicket: (id: string) => void
   handleRoleChange: (newRole: 'tenant' | 'landlord') => void

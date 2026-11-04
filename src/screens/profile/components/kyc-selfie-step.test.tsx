@@ -1,3 +1,5 @@
+import * as React from 'react'
+import type { CameraView } from 'expo-camera'
 import { createElement } from 'react'
 import {
   act,
@@ -16,6 +18,7 @@ vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
+vi.mock('expo-camera', () => ({ CameraView: 'CameraView' }))
 vi.mock('@/shared/ui/button', () => ({ Button: 'Button' }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -36,9 +39,12 @@ function render(overrides: Partial<Props> = {}): {
     selfiePreview: '',
     isVerifying: false,
     isCheckingPose: false,
+    isCameraActive: false,
+    cameraRef: React.createRef<CameraView>(),
     poseStep: 0,
     faceError: '',
     maintenanceMode: false,
+    startCamera: vi.fn(),
     capture: vi.fn(),
     retake: vi.fn(),
     verify: vi.fn(),
@@ -68,13 +74,27 @@ describe('KycSelfieStep', () => {
   it('starts empty: camera offered, verify disabled, consent shown', () => {
     const { renderer, props } = render()
 
-    expect(textOf(renderer.root)).toContain('Bước 1/4: Nhìn thẳng vào camera')
+    expect(textOf(renderer.root)).toContain('Mở camera')
     expect(textOf(renderer.root)).toContain('lưu mã hóa')
     expect(buttonLabelled(renderer, 'Xác thực khuôn mặt').props.disabled).toBe(
       true
     )
     const camera = renderer.root.findByType('Pressable' as never)
     act(() => camera.props.onPress())
+    expect(props.startCamera).toHaveBeenCalledOnce()
+    expect(props.capture).not.toHaveBeenCalled()
+  })
+
+  it('shows the live camera with the current direction and captures from it', () => {
+    const { renderer, props } = render({ isCameraActive: true, poseStep: 1 })
+
+    expect(renderer.root.findAllByType('CameraView' as never)).toHaveLength(1)
+    expect(textOf(renderer.root)).toContain('Quay mặt sang trái')
+    expect(textOf(renderer.root)).toMatch(/Bước\s+2\s*\/\s*4/)
+    expect(buttonLabelled(renderer, 'Xác thực khuôn mặt').props.disabled).toBe(
+      true
+    )
+    act(() => renderer.root.findByType('Pressable' as never).props.onPress())
     expect(props.capture).toHaveBeenCalledOnce()
   })
 

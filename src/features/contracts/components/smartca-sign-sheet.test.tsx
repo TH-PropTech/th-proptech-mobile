@@ -42,6 +42,7 @@ function createSigningState(
 ): UseSmartCaSigningResult {
   return {
     certificates: [{ serialNumber: 'cert-1' }],
+    certificateProblem: null,
     certificateSerial: 'cert-1',
     setCertificateSerial: vi.fn(),
     session: null,
