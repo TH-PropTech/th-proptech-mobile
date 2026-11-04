@@ -115,4 +115,17 @@ describe('mobileRepository favorites methods', () => {
       expect(result).toBe(false)
     })
   })
+
+  describe('mobileRepository.listProperties', () => {
+    beforeEach(() => vi.clearAllMocks())
+
+    it('does not turn the availability filter into a verified-only query', async () => {
+      vi.mocked(apiClient.get).mockResolvedValueOnce([{ id: 'p-1' }])
+
+      await mobileRepository.listProperties({ onlyAvailable: true })
+
+      const url = vi.mocked(apiClient.get).mock.calls[0]?.[0] as string
+      expect(url).not.toContain('isVerified')
+    })
+  })
 })

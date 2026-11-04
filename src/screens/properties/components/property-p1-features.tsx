@@ -7,7 +7,7 @@ import { PriceBenchmarkCard } from '@/features/price-benchmark/components/PriceB
 import { RentalApplicationSheet } from '@/features/rental-application/components/RentalApplicationSheet'
 import type { PropertyDetail, UserProfile } from '@/domain/types'
 import { themeColors } from '@/shared/config/theme'
-import { getAvailabilityBadge } from '../availability-badge'
+import { getAvailabilityBadge } from '@/features/properties/availability-badge'
 
 interface PropertyP1FeaturesProps {
   property: PropertyDetail

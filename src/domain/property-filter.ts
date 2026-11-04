@@ -84,7 +84,16 @@ export function filterProperties(
     ) {
       return false
     }
-    if (filters.onlyAvailable && property.status !== 'available') return false
+    if (filters.onlyAvailable) {
+      if (property.status !== 'available') return false
+      // Someone holding or renting the apartment is not free, even though the listing is approved.
+      if (
+        property.rentalAvailabilityStatus !== undefined &&
+        property.rentalAvailabilityStatus !== 'available'
+      ) {
+        return false
+      }
+    }
 
     if (filters.amenities && filters.amenities.length > 0) {
       const hasAll = filters.amenities.every(

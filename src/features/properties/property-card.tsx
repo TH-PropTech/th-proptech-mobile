@@ -4,6 +4,7 @@ import type { PropertySummary } from '@/domain/types'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { useApp } from '@/hooks/use-app'
+import { getAvailabilityBadge } from './availability-badge'
 
 interface PropertyCardProps {
   property: PropertySummary
@@ -15,7 +16,10 @@ interface PropertyCardProps {
 
 const statusLabels: Record<
   string,
-  { text: string; variant: 'success' | 'warning' | 'muted' | 'danger' }
+  {
+    text: string
+    variant: 'success' | 'warning' | 'muted' | 'danger' | 'primary'
+  }
 > = {
   available: { text: 'Còn trống', variant: 'success' as const },
   pending: { text: 'Đang chờ cọc', variant: 'warning' as const },
@@ -36,7 +40,12 @@ export function PropertyCard({
 }: PropertyCardProps): React.ReactElement {
   const { favorites, toggleFavorite } = useApp()
   const favorite = favorites.includes(property.id)
-  const status = statusLabels[property.status] ?? unknownStatus
+  // An approved listing shows whether it can actually be rented; other states keep the listing label.
+  const availability =
+    property.status === 'available' ? getAvailabilityBadge(property) : null
+  const status = availability
+    ? { text: availability.label, variant: availability.variant }
+    : (statusLabels[property.status] ?? unknownStatus)
 
   return (
     <Pressable
