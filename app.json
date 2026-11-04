@@ -12,6 +12,12 @@
       "expo-router",
       "expo-font",
       "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Cho phép TH PropTech dùng camera để chụp CCCD và xác thực khuôn mặt."
+        }
+      ],
       "expo-notifications",
       [
         "expo-splash-screen",

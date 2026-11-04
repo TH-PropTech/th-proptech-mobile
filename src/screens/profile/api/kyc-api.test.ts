@@ -4,12 +4,21 @@ import { apiClient } from '@/shared/api/api-client'
 import {
   checkKycPose,
   extractKycCards,
+  extractKycFront,
   getMyKyc,
   imageUpload,
   submitKyc,
   verifyKycFace,
 } from './kyc-api'
 
+vi.mock('expo-file-system', () => ({
+  File: class {
+    constructor(public uri: string) {}
+    toString(): string {
+      return `file:${this.uri}`
+    }
+  },
+}))
 vi.mock('@/shared/api/api-client', () => ({
   apiClient: { get: vi.fn(), post: vi.fn() },
 }))
@@ -43,13 +52,24 @@ describe('mobile KYC API', () => {
     expect(apiClient.post).toHaveBeenNthCalledWith(
       1,
       '/kyc/ocr-front',
-      expect.any(FormData)
+      expect.any(FormData),
+      { timeoutMs: 60_000 }
     )
     expect(apiClient.post).toHaveBeenNthCalledWith(
       2,
       '/kyc/ocr-back',
-      expect.any(FormData)
+      expect.any(FormData),
+      { timeoutMs: 60_000 }
     )
+  })
+
+  it('sends images as File parts, which Expo fetch can encode', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({})
+
+    await extractKycFront(imageUpload('file://photo.jpg', 'photo.jpg'))
+
+    const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
+    expect(String(body.get('frontID'))).toBe('file:file://photo.jpg')
   })
 
   it('does not allow client-owned biometric results in submission fields', async () => {
@@ -80,7 +100,8 @@ describe('mobile KYC API', () => {
 
     expect(apiClient.post).toHaveBeenCalledWith(
       '/kyc/face-verify',
-      expect.any(FormData)
+      expect.any(FormData),
+      { timeoutMs: 60_000 }
     )
     const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
     expect(body.get('selfie')).not.toBeNull()
@@ -101,7 +122,8 @@ describe('mobile KYC API', () => {
 
     expect(apiClient.post).toHaveBeenCalledWith(
       '/kyc/face-pose',
-      expect.any(FormData)
+      expect.any(FormData),
+      { timeoutMs: 60_000 }
     )
     const body = vi.mocked(apiClient.post).mock.calls[0]?.[1] as FormData
     expect(body.get('image')).not.toBeNull()

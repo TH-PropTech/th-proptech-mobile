@@ -3,6 +3,7 @@ import { View, Text, TextInput } from 'react-native'
 import { Button } from '@/shared/ui/button'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { validateKycForm } from '../lib/kyc-form-validation'
+import { KYC_NATIONALITY } from '../lib/kyc-nationality'
 import { KycAddressField } from './kyc-address-field'
 import { KycDateField } from './kyc-date-field'
 
@@ -46,6 +47,7 @@ export function KycStep2({
   const currentYear = React.useMemo(() => new Date().getFullYear(), [])
   const errors = attempted ? validateKycForm(form) : {}
   const hasErrors = Object.keys(errors).length > 0
+  const unread = missingFields(form)
 
   const handleSubmit = (): void => {
     if (Object.keys(validateKycForm(form)).length > 0) {
@@ -66,6 +68,17 @@ export function KycStep2({
           gửi hồ sơ chờ nhân viên phê duyệt.
         </Text>
       </View>
+
+      {unread.length > 0 ? (
+        <View
+          accessibilityRole="summary"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-3"
+        >
+          <Text className="text-xs text-amber-800">
+            Hệ thống chưa đọc được: {unread.join(', ')}. Bạn điền giúp nhé.
+          </Text>
+        </View>
+      ) : null}
 
       {/* OCR Form Fields */}
       <View className="gap-3 bg-white p-4 border border-border rounded-2xl shadow-sm">
@@ -136,19 +149,11 @@ export function KycStep2({
         <View className="gap-1">
           <Text className="font-body text-[10px] text-muted">Quốc tịch</Text>
           <TextInput
-            value={form.nationality}
-            onChangeText={t => setForm(prev => ({ ...prev, nationality: t }))}
+            value={KYC_NATIONALITY}
+            editable={false}
             accessibilityLabel="Quốc tịch"
-            className={`border border-border rounded-xl px-3 py-2 text-xs text-fg bg-slate-50/50 font-semibold${errors.nationality ? ' border-danger' : ''}`}
+            className="border border-border rounded-xl px-3 py-2 text-xs text-slate-500 bg-slate-100 font-semibold"
           />
-          {errors.nationality ? (
-            <Text
-              accessibilityRole="alert"
-              className="text-[11px] font-semibold text-danger"
-            >
-              {errors.nationality}
-            </Text>
-          ) : null}
         </View>
         <KycAddressField
           label="Quê quán"
@@ -216,4 +221,15 @@ export function KycStep2({
       </View>
     </View>
   )
+}
+
+/** Required fields the OCR left empty, so the user knows what to fill in before submitting. */
+function missingFields(form: KycStep2Props['form']): string[] {
+  const missing: string[] = []
+  if (!form.dob.trim()) missing.push('ngày sinh')
+  if (!form.gender.trim()) missing.push('giới tính')
+  if (!form.placeOfOrigin.trim()) missing.push('quê quán')
+  if (!form.address.trim()) missing.push('nơi thường trú')
+  if (!form.issueDate.trim()) missing.push('ngày cấp')
+  return missing
 }

@@ -26,9 +26,6 @@ const STEP_COLOR: Record<JourneyStepState, string> = {
 export interface TabProgressProps {
   role: 'tenant' | 'landlord'
   isKycVerified: boolean
-  cccdUploaded: boolean
-  handleKycUpload: () => void
-  handleVerifyKyc: () => void
 }
 
 function JourneyCard({
@@ -142,9 +139,6 @@ function TenantJourneys(): React.ReactElement {
 export function TabProgress({
   role,
   isKycVerified,
-  cccdUploaded,
-  handleKycUpload,
-  handleVerifyKyc,
 }: TabProgressProps): React.ReactElement {
   return (
     <View className="gap-4">
@@ -158,50 +152,16 @@ export function TabProgress({
             </Text>
           </View>
           <Text className="text-[10px] text-muted leading-4">
-            Bạn cần chụp ảnh hai mặt Căn cước công dân (CCCD) để kích hoạt chữ
-            ký số và ký kết hợp đồng điện tử.
+            Bạn cần xác minh danh tính bằng ảnh hai mặt Căn cước công dân (CCCD)
+            và ảnh khuôn mặt để kích hoạt chữ ký số và ký kết hợp đồng điện tử.
           </Text>
-          <View className="flex-row gap-3">
-            <Pressable
-              onPress={handleKycUpload}
-              className={`flex-1 border border-dashed rounded-xl p-3 items-center justify-center gap-1.5 ${
-                cccdUploaded
-                  ? 'bg-success-soft/20 border-success/30'
-                  : 'bg-surface-muted/20 border-border'
-              }`}
-            >
-              <Ionicons name="cloud-upload" size={18} color="#7A6A61" />
-              <Text className="text-[9px] font-bold text-fg">
-                {cccdUploaded ? 'Đã tải lên mặt trước' : 'Tải lên mặt trước'}
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={handleKycUpload}
-              className={`flex-1 border border-dashed rounded-xl p-3 items-center justify-center gap-1.5 ${
-                cccdUploaded
-                  ? 'bg-success-soft/20 border-success/30'
-                  : 'bg-surface-muted/20 border-border'
-              }`}
-            >
-              <Ionicons name="cloud-upload" size={18} color="#7A6A61" />
-              <Text className="text-[9px] font-bold text-fg">
-                {cccdUploaded ? 'Đã tải lên mặt sau' : 'Tải lên mặt sau'}
-              </Text>
-            </Pressable>
-          </View>
           <Pressable
-            onPress={handleVerifyKyc}
-            disabled={!cccdUploaded}
-            className={`rounded-xl py-2 items-center active:opacity-90 mt-1 ${
-              cccdUploaded
-                ? 'bg-primary'
-                : 'bg-surface-muted border border-border'
-            }`}
+            onPress={() => router.push('/profile/kyc' as Href)}
+            accessibilityRole="button"
+            className="rounded-xl py-2 items-center active:opacity-90 bg-primary"
           >
-            <Text
-              className={`font-bold text-xs ${cccdUploaded ? 'text-white' : 'text-muted'}`}
-            >
-              Gửi yêu cầu xác minh
+            <Text className="font-bold text-xs text-white">
+              Xác minh danh tính
             </Text>
           </Pressable>
         </View>

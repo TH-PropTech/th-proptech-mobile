@@ -56,10 +56,7 @@ export function useProfileState(): UseProfileStateResult {
   const [contracts, setContracts] = useState<MobileContract[]>([])
 
   // KYC States
-  const [isKycVerified, setIsKycVerified] = useState(
-    user.kycStatus === 'verified'
-  )
-  const [cccdUploaded, setCccdUploaded] = useState(false)
+  const isKycVerified = user.kycStatus === 'verified'
 
   // Maintenance Tickets
   const [maintenanceTickets, setMaintenanceTickets] = useState<
@@ -151,23 +148,6 @@ export function useProfileState(): UseProfileStateResult {
     }
     return logs
   }, [activeContract])
-
-  const handleKycUpload = useCallback((): void => {
-    setCccdUploaded(true)
-    Alert.alert('Thành công', 'Đã tải lên ảnh chụp CCCD thành công.')
-  }, [])
-
-  const handleVerifyKyc = useCallback((): void => {
-    if (!cccdUploaded) {
-      Alert.alert('Lỗi', 'Vui lòng tải lên ảnh CCCD trước.')
-      return
-    }
-    setIsKycVerified(true)
-    Alert.alert(
-      'Thành công',
-      'Danh tính (KYC) của bạn đã được xác minh thành công!'
-    )
-  }, [cccdUploaded])
 
   const handleNewMaintenanceTicket = useCallback((): void => {
     if (!newTicketTitle.trim() || !newTicketDesc.trim()) {
@@ -287,7 +267,6 @@ export function useProfileState(): UseProfileStateResult {
     expandedLogId,
     setExpandedLogId,
     isKycVerified,
-    cccdUploaded,
     status,
     errorMessage,
     retry: loadData,
@@ -307,8 +286,6 @@ export function useProfileState(): UseProfileStateResult {
     setActiveSessions,
     notifChannels,
     setNotifChannels,
-    handleKycUpload,
-    handleVerifyKyc,
     handleNewMaintenanceTicket,
     handleApproveTicket,
     handleRoleChange,

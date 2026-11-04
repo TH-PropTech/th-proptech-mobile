@@ -1,7 +1,7 @@
 import { createElement } from 'react'
 import { act, create } from 'react-test-renderer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import * as ImagePicker from 'expo-image-picker'
+import { Camera } from 'expo-camera'
 import { Alert } from 'react-native'
 import { checkKycPose, verifyKycFace } from './api/kyc-api'
 import {
@@ -14,10 +14,8 @@ import {
 const mockEnv = vi.hoisted(() => ({ kycDemoMaintenanceMode: false }))
 
 vi.mock('react-native', () => ({ Alert: { alert: vi.fn() } }))
-vi.mock('expo-image-picker', () => ({
-  requestCameraPermissionsAsync: vi.fn(),
-  launchCameraAsync: vi.fn(),
-  CameraType: { front: 'front' },
+vi.mock('expo-camera', () => ({
+  Camera: { requestCameraPermissionsAsync: vi.fn() },
 }))
 vi.mock('@/shared/config/env', () => ({ env: mockEnv }))
 vi.mock('./api/kyc-api', () => ({
@@ -65,13 +63,16 @@ function mountHook(onVerified = vi.fn()): {
   }
 }
 
+function attachCamera(
+  hook: ReturnType<typeof mountHook>,
+  takePictureAsync: ReturnType<typeof vi.fn>
+): void {
+  hook.current().cameraRef.current = { takePictureAsync } as never
+}
+
 async function mountWithSelfie(onVerified = vi.fn()) {
-  vi.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
+  vi.mocked(Camera.requestCameraPermissionsAsync).mockResolvedValue({
     granted: true,
-  } as never)
-  vi.mocked(ImagePicker.launchCameraAsync).mockResolvedValue({
-    canceled: false,
-    assets: [{ uri: 'file://selfie.jpg' }],
   } as never)
   vi.mocked(checkKycPose).mockResolvedValue({
     faceFound: true,
@@ -79,6 +80,8 @@ async function mountWithSelfie(onVerified = vi.fn()) {
     matches: true,
   })
   const hook = mountHook(onVerified)
+  await act(async () => hook.current().startCamera())
+  attachCamera(hook, vi.fn().mockResolvedValue({ uri: 'file://selfie.jpg' }))
   for (let i = 0; i < 4; i++) {
     await act(async () => hook.current().capture())
   }
@@ -165,34 +168,83 @@ describe('useKycSelfie', () => {
     expect(current().isFaceVerified).toBe(false)
   })
 
-  it('reports a denied camera permission and keeps no selfie', async () => {
-    vi.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
+  it('reports a denied camera permission and never opens the camera', async () => {
+    vi.mocked(Camera.requestCameraPermissionsAsync).mockResolvedValue({
       granted: false,
     } as never)
     const { current } = mountHook()
 
-    await act(async () => current().capture())
+    await act(async () => current().startCamera())
 
     expect(Alert.alert).toHaveBeenCalledWith(
       'Vui lòng cấp quyền truy cập camera'
     )
-    expect(ImagePicker.launchCameraAsync).not.toHaveBeenCalled()
+    expect(current().isCameraActive).toBe(false)
     expect(current().selfiePreview).toBe('')
   })
 
-  it('ignores a cancelled capture', async () => {
-    vi.mocked(ImagePicker.requestCameraPermissionsAsync).mockResolvedValue({
+  it('walks the four directions and keeps the straight frame as the selfie', async () => {
+    vi.mocked(Camera.requestCameraPermissionsAsync).mockResolvedValue({
       granted: true,
     } as never)
-    vi.mocked(ImagePicker.launchCameraAsync).mockResolvedValue({
-      canceled: true,
-      assets: null,
+    vi.mocked(checkKycPose).mockResolvedValue({
+      faceFound: true,
+      pose: 'center',
+      matches: true,
+    })
+    const hook = mountHook()
+    await act(async () => hook.current().startCamera())
+    expect(hook.current().isCameraActive).toBe(true)
+    const frames = ['straight', 'left', 'right', 'up']
+    attachCamera(
+      hook,
+      vi.fn().mockImplementation(async () => ({
+        uri: `file://${frames.shift()}.jpg`,
+      }))
+    )
+
+    for (const pose of ['center', 'left', 'right', 'up']) {
+      expect(vi.mocked(checkKycPose).mock.calls.length).toBeLessThan(4)
+      await act(async () => hook.current().capture())
+      expect(vi.mocked(checkKycPose).mock.lastCall?.[1]).toBe(pose)
+    }
+
+    expect(hook.current().selfiePreview).toBe('file://straight.jpg')
+    expect(hook.current().isCameraActive).toBe(false)
+  })
+
+  it('stays on the same direction when the face is not turned the right way', async () => {
+    vi.mocked(Camera.requestCameraPermissionsAsync).mockResolvedValue({
+      granted: true,
     } as never)
-    const { current } = mountHook()
+    vi.mocked(checkKycPose).mockResolvedValue({
+      faceFound: true,
+      pose: 'center',
+      matches: false,
+    })
+    const hook = mountHook()
+    await act(async () => hook.current().startCamera())
+    attachCamera(hook, vi.fn().mockResolvedValue({ uri: 'file://x.jpg' }))
 
-    await act(async () => current().capture())
+    await act(async () => hook.current().capture())
 
-    expect(current().selfiePreview).toBe('')
+    expect(hook.current().poseStep).toBe(0)
+    expect(hook.current().faceError).toContain('Chưa đúng hướng')
+    expect(hook.current().selfiePreview).toBe('')
+  })
+
+  it('ignores a capture that returns no photo', async () => {
+    vi.mocked(Camera.requestCameraPermissionsAsync).mockResolvedValue({
+      granted: true,
+    } as never)
+    const hook = mountHook()
+    await act(async () => hook.current().startCamera())
+    attachCamera(hook, vi.fn().mockResolvedValue(undefined))
+
+    await act(async () => hook.current().capture())
+
+    expect(checkKycPose).not.toHaveBeenCalled()
+    expect(hook.current().selfiePreview).toBe('')
   })
 
   it('sends nothing in maintenance mode', async () => {

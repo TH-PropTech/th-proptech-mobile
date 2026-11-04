@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Alert } from 'react-native'
-import * as ImagePicker from 'expo-image-picker'
+import { Camera, type CameraView } from 'expo-camera'
 import { env } from '@/shared/config/env'
 import { KYC_MAINTENANCE_MESSAGE } from '@/shared/config/kyc-maintenance'
 import {
@@ -44,6 +44,8 @@ export function useKycSelfie({
   const [poseStep, setPoseStep] = useState(0)
   const [isCheckingPose, setIsCheckingPose] = useState(false)
   const centerUriRef = useRef('')
+  const cameraRef = useRef<CameraView>(null)
+  const [isCameraActive, setIsCameraActive] = useState(false)
   // Bound to the exact images that passed, so replacing either one invalidates it.
   const [verifiedPair, setVerifiedPair] = useState<{
     front: string
@@ -55,23 +57,32 @@ export function useKycSelfie({
     verifiedPair.front === frontPreview &&
     verifiedPair.selfie === selfiePreview
 
+  const startCamera = async (): Promise<void> => {
+    if (env.kycDemoMaintenanceMode) {
+      Alert.alert(KYC_MAINTENANCE_MESSAGE)
+      return
+    }
+    const permission = await Camera.requestCameraPermissionsAsync()
+    if (!permission.granted) {
+      Alert.alert(CAMERA_DENIED_MESSAGE)
+      return
+    }
+    setFaceError('')
+    setPoseStep(0)
+    centerUriRef.current = ''
+    setIsCameraActive(true)
+  }
+
+  /** Takes a frame from the live preview and checks it against the current direction. */
   const capture = async (): Promise<void> => {
     if (env.kycDemoMaintenanceMode) {
       Alert.alert(KYC_MAINTENANCE_MESSAGE)
       return
     }
-    const permission = await ImagePicker.requestCameraPermissionsAsync()
-    if (!permission.granted) {
-      Alert.alert(CAMERA_DENIED_MESSAGE)
-      return
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      cameraType: ImagePicker.CameraType.front,
-      allowsEditing: false,
-      quality: 0.8,
-    })
-    const uri = result.assets?.[0]?.uri
-    if (result.canceled || !uri) return
+    if (isCheckingPose) return
+    const photo = await cameraRef.current?.takePictureAsync({ quality: 0.8 })
+    const uri = photo?.uri
+    if (!uri) return
 
     const step = KYC_POSE_STEPS[poseStep]
     if (!step) return
@@ -94,6 +105,7 @@ export function useKycSelfie({
         return
       }
       setSelfiePreview(centerUriRef.current)
+      setIsCameraActive(false)
     } catch (error) {
       setFaceError(
         error instanceof Error
@@ -107,10 +119,9 @@ export function useKycSelfie({
 
   const retake = (): void => {
     setSelfiePreview('')
-    setPoseStep(0)
-    centerUriRef.current = ''
     setFaceError('')
     setVerifiedPair(null)
+    void startCamera()
   }
 
   const verify = async (): Promise<void> => {
@@ -152,9 +163,12 @@ export function useKycSelfie({
     selfiePreview,
     isVerifying,
     isCheckingPose,
+    isCameraActive,
+    cameraRef,
     poseStep,
     isFaceVerified,
     faceError,
+    startCamera,
     capture,
     retake,
     verify,
