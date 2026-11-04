@@ -11,6 +11,15 @@ describe('describeSmartCaV2Error', () => {
     )
   })
 
+  it.each([
+    'fetch failed: Fetch request has been canceled',
+    'Kết nối tới máy chủ quá hạn (Timeout)',
+  ])('does not claim failure when the request was cut off: %s', message => {
+    const text = describeSmartCaV2Error(message)
+    expect(text).toContain('chưa rõ đã ký hay chưa')
+    expect(text).toContain('kiểm tra trạng thái hợp đồng')
+  })
+
   it('keeps unknown codes unchanged so nothing is hidden', () => {
     expect(describeSmartCaV2Error('SOME_UNKNOWN_CODE')).toBe(
       'SOME_UNKNOWN_CODE'

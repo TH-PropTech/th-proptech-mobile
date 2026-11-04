@@ -13,6 +13,10 @@ import type {
   SmartCaNativeAdapter,
   SmartCaNativeResult,
 } from '../smartca/smartca-native-adapter'
+import {
+  certificateChoiceProblem,
+  defaultCertificateSerial,
+} from '../lib/smartca-certificate-label'
 import { createDefaultSmartCaNativeAdapter } from '../smartca/smartca-native-bridge'
 import {
   completeSmartCaReconciliation,
@@ -43,6 +47,8 @@ export interface UseSmartCaSigningResult {
   certificates: MobileSmartCaCertificate[] | null
   certificateSerial: string
   setCertificateSerial: (serial: string) => void
+  /** Set when an ordinary certificate is chosen although an integrated one exists. */
+  certificateProblem: string | null
   session: MobileSmartCaSigningSession | null
   nativeResult: SmartCaNativeResult | null
   verifying: boolean
@@ -252,11 +258,7 @@ export function useSmartCaSigning(
     try {
       const result = await getMobileSmartCaCertificates(contractId)
       setCertificates(result.certificates)
-      setCertificateSerial(
-        result.certificates.length === 1
-          ? (result.certificates[0]?.serialNumber ?? '')
-          : ''
-      )
+      setCertificateSerial(defaultCertificateSerial(result.certificates))
     } catch (cause: unknown) {
       setCertificates(null)
       setCertificateSerial('')
@@ -292,8 +294,13 @@ export function useSmartCaSigning(
     [dependencies, handleNativeResult]
   )
 
+  const certificateProblem = certificateChoiceProblem(
+    certificates,
+    certificateSerial
+  )
+
   const submit = useCallback(async (): Promise<void> => {
-    if (!certificateSerial) return
+    if (!certificateSerial || certificateProblem) return
     setSubmitting(true)
     setError(null)
     setNativeResult(null)
@@ -312,6 +319,7 @@ export function useSmartCaSigning(
     }
   }, [
     applySession,
+    certificateProblem,
     certificateSerial,
     contractId,
     idempotencyKey,
@@ -357,6 +365,7 @@ export function useSmartCaSigning(
     certificates,
     certificateSerial,
     setCertificateSerial,
+    certificateProblem,
     session,
     nativeResult,
     verifying,

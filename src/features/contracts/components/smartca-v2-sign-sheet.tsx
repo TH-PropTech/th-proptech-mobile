@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
 import { TextField } from '@/shared/ui/text-field'
+import { describeCertificate } from '../lib/smartca-certificate-label'
 import { useSmartCaV2Signing } from './use-smartca-v2-signing'
 
 export interface SmartCaV2SignSheetProps {
@@ -45,7 +46,7 @@ export function SmartCaV2SignSheet({
   onClose,
   onSigned,
 }: SmartCaV2SignSheetProps): React.ReactElement | null {
-  const signing = useSmartCaV2Signing(contractId, onSigned)
+  const signing = useSmartCaV2Signing(contractId, onSigned, visible)
   if (!visible) return null
 
   const { session, error } = signing
@@ -101,6 +102,64 @@ export function SmartCaV2SignSheet({
           {terminalMessage ? (
             <Text className="text-xs text-warning">{terminalMessage}</Text>
           ) : null}
+          {signing.loadingCertificates ? (
+            <View
+              accessibilityRole="progressbar"
+              className="flex-row items-center gap-2"
+            >
+              <ActivityIndicator />
+              <Text className="text-xs text-muted">Đang tải chứng thư…</Text>
+            </View>
+          ) : signing.certificates && signing.certificates.length > 1 ? (
+            <View className="gap-2">
+              <Text className="text-xs font-semibold text-fg">
+                Tài khoản có {signing.certificates.length} chứng thư số, chọn
+                một chứng thư để ký:
+              </Text>
+              {signing.certificates.map(certificate => {
+                const label = describeCertificate(certificate)
+                const selected =
+                  signing.certificateSerial === certificate.serialNumber
+                return (
+                  <Pressable
+                    key={certificate.serialNumber}
+                    accessibilityLabel={`Chọn chứng thư ${label.title}`}
+                    accessibilityState={{ selected }}
+                    disabled={disabled || signing.submitting}
+                    onPress={() =>
+                      signing.setCertificateSerial(certificate.serialNumber)
+                    }
+                    className={`flex-row items-center gap-3 rounded-xl border p-3 ${
+                      selected
+                        ? 'border-primary bg-primary-soft'
+                        : 'border-border'
+                    }`}
+                  >
+                    <Ionicons
+                      name={selected ? 'radio-button-on' : 'radio-button-off'}
+                      size={18}
+                      color={themeColors.primary}
+                    />
+                    <View className="flex-1">
+                      <Text className="text-xs font-semibold text-fg">
+                        {label.title}
+                      </Text>
+                      {label.detail ? (
+                        <Text className="text-[10px] text-muted">
+                          {label.detail}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                )
+              })}
+            </View>
+          ) : null}
+          {signing.certificateProblem ? (
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              {signing.certificateProblem}
+            </Text>
+          ) : null}
           <TextField
             label="Mật khẩu SmartCA"
             value={signing.password}
@@ -123,7 +182,9 @@ export function SmartCaV2SignSheet({
               disabled ||
               signing.submitting ||
               !signing.password ||
-              !signing.otp
+              !signing.otp ||
+              signing.needsCertificateChoice ||
+              Boolean(signing.certificateProblem)
             }
             onPress={() => void signing.submit()}
             className="rounded-xl bg-primary p-3 disabled:opacity-50"

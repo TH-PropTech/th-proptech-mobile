@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { themeColors } from '@/shared/config/theme'
+import { describeCertificate } from '../lib/smartca-certificate-label'
 import type { SmartCaNativeResult } from '../smartca/smartca-native-adapter'
 import { formatSmartCaCountdown } from './smartca-sign-state'
 import { useSmartCaSigning } from './use-smartca-signing'
@@ -163,28 +165,51 @@ export function SmartCaSignSheet({
             </View>
           ) : certificates && certificates.length > 0 ? (
             <View className="gap-2">
-              {certificates.map(certificate => (
-                <Pressable
-                  key={certificate.serialNumber}
-                  accessibilityLabel={`Chọn chứng thư ${certificate.serialNumber}`}
-                  onPress={() =>
-                    signing.setCertificateSerial(certificate.serialNumber)
-                  }
-                  className={`rounded-xl border p-3 ${
-                    signing.certificateSerial === certificate.serialNumber
-                      ? 'border-primary bg-primary-soft'
-                      : 'border-border'
-                  }`}
-                >
-                  <Text className="text-xs font-semibold text-fg">
-                    {certificate.serialNumber}
-                  </Text>
-                </Pressable>
-              ))}
+              {certificates.map(certificate => {
+                const label = describeCertificate(certificate)
+                const selected =
+                  signing.certificateSerial === certificate.serialNumber
+                return (
+                  <Pressable
+                    key={certificate.serialNumber}
+                    accessibilityLabel={`Chọn chứng thư ${label.title}`}
+                    accessibilityState={{ selected }}
+                    onPress={() =>
+                      signing.setCertificateSerial(certificate.serialNumber)
+                    }
+                    className={`flex-row items-center gap-3 rounded-xl border p-3 ${
+                      selected
+                        ? 'border-primary bg-primary-soft'
+                        : 'border-border'
+                    }`}
+                  >
+                    <Ionicons
+                      name={selected ? 'radio-button-on' : 'radio-button-off'}
+                      size={18}
+                      color={themeColors.primary}
+                    />
+                    <View className="flex-1">
+                      <Text className="text-xs font-semibold text-fg">
+                        {label.title}
+                      </Text>
+                      {label.detail ? (
+                        <Text className="text-[10px] text-muted">
+                          {label.detail}
+                        </Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                )
+              })}
             </View>
           ) : certificates ? (
             <Text className="text-xs text-muted">
               Không có chứng thư SmartCA hợp lệ.
+            </Text>
+          ) : null}
+          {signing.certificateProblem ? (
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              {signing.certificateProblem}
             </Text>
           ) : null}
           {certificates === null || certificates.length === 0 ? (
@@ -203,7 +228,10 @@ export function SmartCaSignSheet({
               terminalMessage ? 'Thử ký lại' : 'Ký bằng VNPT SmartCA'
             }
             disabled={
-              disabled || signing.submitting || !signing.certificateSerial
+              disabled ||
+              signing.submitting ||
+              !signing.certificateSerial ||
+              Boolean(signing.certificateProblem)
             }
             onPress={() => {
               signing.reset()

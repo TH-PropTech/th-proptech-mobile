@@ -207,6 +207,8 @@ export type MobileSmartCaStatus =
 
 export interface MobileSmartCaCertificate {
   serialNumber: string
+  /** VNPT service type: `SMARTCA` is the ordinary certificate, `ESEAL` the integrated one. */
+  serviceType?: string
   subject?: string
   issuer?: string
   validFrom?: string
@@ -327,7 +329,9 @@ export async function submitMobileSmartCaV2Sign(
       ...(input.certificateSerial
         ? { certificateSerial: input.certificateSerial }
         : {}),
-    }
+    },
+    // VNPT answers only after the signer's OTP is checked, often later than the 15 s default.
+    { timeoutMs: 45_000 }
   )
 }
 
