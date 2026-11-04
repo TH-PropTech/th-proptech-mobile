@@ -1,4 +1,4 @@
-import { ScrollView, View } from 'react-native'
+import { ScrollView, View, type RefreshControlProps } from 'react-native'
 import type { ReactNode } from 'react'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { cn } from '@/shared/lib/cn'
@@ -10,6 +10,8 @@ interface ScreenProps {
   padded?: boolean
   className?: string
   contentClassName?: string
+  /** Pull-to-refresh control for the scrolling variant (see `usePullRefresh`). */
+  refreshControl?: React.ReactElement<RefreshControlProps>
 }
 
 export function Screen({
@@ -18,6 +20,7 @@ export function Screen({
   padded = true,
   className,
   contentClassName,
+  refreshControl,
 }: ScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
 
@@ -44,6 +47,7 @@ export function Screen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
         contentContainerStyle={{
           paddingBottom: Math.max(insets.bottom, 16) + 24,
         }}

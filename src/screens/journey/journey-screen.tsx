@@ -14,6 +14,7 @@ import {
 } from '@/features/journey/journey-modals'
 import { describeDeadline } from './deadline-label'
 import { getRecordEventLabel } from './record-event-label'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useJourneyState, type ActiveTab } from './use-journey-state'
 import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
@@ -24,6 +25,7 @@ import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
+  const refreshControl = usePullRefresh(state.reload)
   const deadline = describeDeadline(state.nextStep?.dueAt)
   const { user } = useApp()
   const canToggleRole = canSwitchRole(user)
@@ -133,6 +135,7 @@ export function JourneyScreen(): React.ReactElement {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 20,

@@ -101,6 +101,52 @@ describe('AppProvider favorites integration', () => {
     expect(contextValue.favorites).toEqual(['PROP-SYNCED-1', 'PROP-SYNCED-2'])
   })
 
+  it('merges a changed KYC status into the profile and persists it', async () => {
+    let contextValue!: AppContextValue
+
+    function Consumer(): null {
+      contextValue = useApp()
+      return null
+    }
+
+    await act(async () => {
+      create(createElement(AppProvider, null, createElement(Consumer)))
+    })
+    const before = contextValue.user
+
+    await act(async () => {
+      contextValue.updateUser?.({ kycStatus: 'pending' })
+    })
+
+    expect(contextValue.user).toEqual({ ...before, kycStatus: 'pending' })
+    expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+      'userProfile',
+      JSON.stringify({ ...before, kycStatus: 'pending' })
+    )
+  })
+
+  it('ignores an update that changes nothing', async () => {
+    let contextValue!: AppContextValue
+
+    function Consumer(): null {
+      contextValue = useApp()
+      return null
+    }
+
+    await act(async () => {
+      create(createElement(AppProvider, null, createElement(Consumer)))
+    })
+    const before = contextValue.user
+    vi.mocked(SecureStore.setItemAsync).mockClear()
+
+    await act(async () => {
+      contextValue.updateUser?.({ kycStatus: before.kycStatus })
+    })
+
+    expect(contextValue.user).toBe(before)
+    expect(SecureStore.setItemAsync).not.toHaveBeenCalled()
+  })
+
   it('clears favorites when clearFavorites is called', async () => {
     vi.mocked(initApiClient).mockResolvedValueOnce({
       accessToken: 'valid-token',

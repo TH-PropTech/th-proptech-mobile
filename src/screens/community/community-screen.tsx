@@ -10,6 +10,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { useApp } from '@/hooks/use-app'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useCommunityState } from './use-community-state'
 import { PostCardMobile } from './post-card-mobile'
 import { CreatePostModal } from './create-post-modal'
@@ -24,6 +25,7 @@ export function CommunityScreen(): React.ReactElement {
     postCount: state.approvedPosts.length,
   })
   const { authenticated } = useApp()
+  const refreshControl = usePullRefresh(state.reloadPosts)
   const [activeTab, setActiveTab] = React.useState<'public' | 'my-posts'>(
     'public'
   )
@@ -130,6 +132,7 @@ export function CommunityScreen(): React.ReactElement {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
         className="flex-1 bg-transparent"
       >
         <View className="px-4 py-5 gap-4">

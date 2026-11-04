@@ -9,7 +9,7 @@ import {
 import * as SecureStore from 'expo-secure-store'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { ProjectCard } from '@/features/properties/project-card'
@@ -22,6 +22,8 @@ import { TestimonialsSlider } from '@/features/home/testimonials-slider'
 import { mobileRepository } from '@/data/repository'
 import type { ProjectDetail } from '@/domain/types'
 import { useApp } from '@/hooks/use-app'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
+import { useSyncKycStatus } from '@/hooks/use-sync-kyc-status'
 import {
   RecommendationModal,
   useRecommendation,
@@ -29,7 +31,7 @@ import {
 } from '@/features/ai-recommendation'
 
 export function HomeScreen(): React.ReactElement {
-  const { user, authenticated, unreadCount } = useApp()
+  const { user, authenticated, unreadCount, refreshUnreadCount } = useApp()
   const [featuredProjects, setFeaturedProjects] = useState<ProjectDetail[]>([])
   const [loadingProjects, setLoadingProjects] = useState(true)
   const [isRecOpen, setIsRecOpen] = useState(false)
@@ -57,14 +59,34 @@ export function HomeScreen(): React.ReactElement {
     }
   }
 
-  useEffect(() => {
-    void mobileRepository
-      .listProjects()
-      .then(data => {
+  const loadProjects = useCallback(
+    (): Promise<void> =>
+      mobileRepository.listProjects().then(data => {
         setFeaturedProjects(data)
-      })
+      }),
+    []
+  )
+
+  useEffect(() => {
+    void loadProjects()
+      .catch(() => undefined)
       .finally(() => setLoadingProjects(false))
-  }, [])
+  }, [loadProjects])
+
+  const syncKycStatus = useSyncKycStatus()
+  useEffect(() => {
+    if (authenticated) void syncKycStatus().catch(() => undefined)
+    // Once per visit; a pull-to-refresh covers later changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authenticated])
+
+  const refreshControl = usePullRefresh(() =>
+    Promise.allSettled([
+      loadProjects(),
+      authenticated ? refreshUnreadCount() : undefined,
+      authenticated ? syncKycStatus() : undefined,
+    ])
+  )
 
   useEffect(() => {
     SecureStore.getItemAsync('showWelcomeModal')
@@ -95,6 +117,7 @@ export function HomeScreen(): React.ReactElement {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
         contentContainerStyle={{ paddingBottom: 40 }}
         className="flex-1 bg-transparent"
       >

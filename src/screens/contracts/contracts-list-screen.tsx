@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { router, type Href } from 'expo-router'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import {
   getMobileContracts,
   type MobileContract,
@@ -35,8 +36,10 @@ export function ContractsListScreen(): React.ReactElement {
     void load()
   }, [load])
 
+  const refreshControl = usePullRefresh(load)
+
   return (
-    <Screen>
+    <Screen refreshControl={refreshControl}>
       <AppHeader title="Hợp đồng của tôi" />
       {loading ? <ActivityIndicator accessibilityLabel="Đang tải" /> : null}
       {error ? (

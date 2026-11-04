@@ -60,6 +60,8 @@ export interface AppContextValue {
   refreshFavorites?: () => Promise<void>
   clearFavorites?: () => Promise<void>
   signIn: (profileData?: UserProfile) => void
+  /** Merges fields into the signed-in profile, e.g. a KYC status that changed after login. */
+  updateUser?: (patch: Partial<UserProfile>) => void
   signOut: () => void
   toggleFavorite: (propertyId: string, propertyTitle?: string) => void
   createBooking: (draft: BookingDraft) => Promise<Booking>
@@ -340,6 +342,20 @@ export function AppProvider({
       },
       toggleFavorite,
       createBooking,
+      updateUser: (patch: Partial<UserProfile>): void => {
+        // Skip a no-op so a status sync on screen mount cannot loop through the context value.
+        if (
+          Object.entries(patch).every(
+            ([key, val]) => user[key as keyof UserProfile] === val
+          )
+        )
+          return
+        const next = { ...user, ...patch }
+        setUser(next)
+        SecureStore.setItemAsync('userProfile', JSON.stringify(next)).catch(
+          () => {}
+        )
+      },
     }
   }, [
     authenticated,
