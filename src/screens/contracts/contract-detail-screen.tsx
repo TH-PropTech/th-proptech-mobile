@@ -23,6 +23,8 @@ import {
 } from '@/features/contracts/components/contract-overview-cards'
 import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
+import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
+import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
 import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
@@ -109,6 +111,10 @@ export function ContractDetailScreen({
   }
 
   usePaymentReturn(() => {
+    void reload().catch(() => undefined)
+  })
+
+  const changeRequests = useChangeRequests(contractId, () => {
     void reload().catch(() => undefined)
   })
 
@@ -228,6 +234,7 @@ export function ContractDetailScreen({
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
           ) : null}
+          <ChangeRequestCards state={changeRequests} userId={user.id ?? ''} />
           {signerRole === 'tenant' && moveOut.stage !== 'not-started' ? (
             <MoveOutCards state={moveOut} />
           ) : null}
