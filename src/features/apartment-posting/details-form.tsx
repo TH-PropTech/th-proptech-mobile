@@ -5,6 +5,7 @@ import { Button } from '@/shared/ui/button'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { Ionicons } from '@expo/vector-icons'
 import { APARTMENT_CATEGORIES } from './apartment-categories'
+import { formatVndDigits, sanitizeVndDigits } from '@/shared/lib/format'
 
 const DIRECTIONS = [
   'Đông',
@@ -146,11 +147,13 @@ export function DetailsForm({
         <View className="flex-row gap-4">
           <View className="flex-1">
             <TextField
-              label="Giá thuê (triệu/tháng) *"
-              placeholder="Ví dụ: 15"
+              label="Giá thuê (VNĐ/tháng) *"
+              placeholder="Ví dụ: 12.500.000"
               keyboardType="numeric"
-              value={formData.priceMonthly}
-              onChangeText={text => updateFormData({ priceMonthly: text })}
+              value={formatVndDigits(formData.priceMonthly)}
+              onChangeText={text =>
+                updateFormData({ priceMonthly: sanitizeVndDigits(text) })
+              }
             />
           </View>
           <View className="flex-1">

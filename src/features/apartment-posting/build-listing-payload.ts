@@ -1,6 +1,4 @@
-// Người dùng nhập giá theo "triệu/tháng"; backend (và form web) lưu VND.
-const VND_PER_MILLION = 1_000_000
-
+// Người dùng nhập giá bằng VND đầy đủ (chuỗi chữ số), khớp backend.
 interface ListingFormFields {
   city: string
   district: string
@@ -30,7 +28,7 @@ export function buildListingPayload<T extends ListingFormFields>(
     location:
       formData.location ||
       `${formData.street}, ${formData.ward}, ${formData.district}, ${formData.city}`,
-    priceMonthly: Math.round(Number(formData.priceMonthly) * VND_PER_MILLION),
+    priceMonthly: Number(formData.priceMonthly),
     area: Number(formData.area),
     bedrooms: Number(formData.bedrooms),
     bathrooms: Number(formData.bathrooms),

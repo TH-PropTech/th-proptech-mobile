@@ -14,6 +14,16 @@ export function formatMonthlyRent(valueInMillions: number): string {
   return `${vnd.toLocaleString('vi-VN')} ₫/tháng`
 }
 
+/** Số tiền VND đang gõ dở: chỉ giữ chữ số (tối đa 12) để lưu trong form. */
+export function sanitizeVndDigits(text: string): string {
+  return text.replace(/\D/g, '').slice(0, 12)
+}
+
+/** Chuỗi chữ số VND hiển thị có dấu chấm ngăn cách: `12500000` thành `12.500.000`. */
+export function formatVndDigits(digits: string): string {
+  return digits ? Number(digits).toLocaleString('vi-VN') : ''
+}
+
 export function maskCitizenId(value: string): string {
   if (value.length < 8) return value
   return `${value.slice(0, 4)} •••• ${value.slice(-4)}`

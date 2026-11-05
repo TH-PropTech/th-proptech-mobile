@@ -9,22 +9,22 @@ const form = {
   address: '',
   location: '',
   title: 'Căn hộ 2PN Vinhomes Grand Park',
-  priceMonthly: '15',
+  priceMonthly: '15000000',
   area: '65',
   bedrooms: '2',
   bathrooms: '2',
 }
 
 describe('buildListingPayload', () => {
-  it('converts the price typed in millions into VND like the web form', () => {
+  it('sends the price typed in full VND as-is', () => {
     expect(buildListingPayload(form, []).priceMonthly).toBe(15_000_000)
   })
 
   it.each([
-    ['12.5', 12_500_000],
-    ['0.1', 100_000],
-    ['1', 1_000_000],
-  ])('converts %s million to %d VND without float drift', (typed, vnd) => {
+    ['12500000', 12_500_000],
+    ['100000', 100_000],
+    ['1000000', 1_000_000],
+  ])('keeps %s as %d VND', (typed, vnd) => {
     expect(
       buildListingPayload({ ...form, priceMonthly: typed }, []).priceMonthly
     ).toBe(vnd)
