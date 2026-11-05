@@ -5,6 +5,14 @@ import { Card } from '@/shared/ui/card'
 import { Badge } from '@/shared/ui/badge'
 import { Ionicons } from '@expo/vector-icons'
 import { formatVndDigits } from '@/shared/lib/format'
+import { formatVndAmount } from './rent-limits'
+import {
+  ensureRentalPackagesFallback,
+  LEASE_TERM_DEFAULTS,
+  MOVE_OUT_DEFAULT_DAYS,
+  resolvePrepaidMonths,
+  type RentalPackageDraft,
+} from './rental-packages'
 
 interface ReviewFormProps {
   formData: {
@@ -29,6 +37,8 @@ interface ReviewFormProps {
     water: string
     internet: string
     amenities: string[]
+    ownershipCertificate: string
+    rentalPackages: RentalPackageDraft[]
   }
   uploadedUrls: string[]
   onSubmit: () => Promise<void>
@@ -139,6 +149,86 @@ export function ReviewForm({
                 </Text>
               </View>
             </View>
+          ) : null}
+        </Card>
+
+        {/* Gói thuê & điều khoản hợp đồng */}
+        <Card className="p-4 bg-white border border-border gap-3">
+          <View className="flex-row items-center gap-2">
+            <Ionicons name="document-text" size={16} color="#C65A3A" />
+            <Text className="font-display font-bold text-sm text-fg">
+              Gói thuê & điều khoản hợp đồng
+            </Text>
+          </View>
+          {ensureRentalPackagesFallback(
+            Number(formData.priceMonthly) || 0,
+            formData.rentalPackages
+          )
+            .filter(pkg => pkg.status === 'active')
+            .map(pkg => {
+              const deposit =
+                pkg.depositPolicy.type === 'MONTHS_OF_RENT'
+                  ? `${formatVndAmount(pkg.monthlyRent * pkg.depositPolicy.months)} (${pkg.depositPolicy.months} tháng)`
+                  : `${formatVndAmount(pkg.depositPolicy.amount)} (cố định)`
+              const prepaid = resolvePrepaidMonths(
+                pkg.prepaidRent,
+                pkg.durationMonths
+              )
+              return (
+                <View
+                  key={pkg.durationMonths}
+                  className="gap-1 rounded-xl border border-border bg-surface-muted p-3"
+                >
+                  <Text className="font-bold text-xs text-fg">
+                    Gói {pkg.durationMonths} tháng:{' '}
+                    {formatVndAmount(pkg.monthlyRent)}/tháng
+                  </Text>
+                  <Text className="font-body text-[11px] text-muted">
+                    Cọc: {deposit}
+                  </Text>
+                  <Text className="font-body text-[11px] text-muted">
+                    Trả trước tiền thuê:{' '}
+                    {prepaid === null
+                      ? 'theo kỳ thanh toán mặc định'
+                      : prepaid === 0
+                        ? 'không (chỉ đặt cọc)'
+                        : `${prepaid} tháng`}
+                  </Text>
+                  {pkg.settlementPolicy ? (
+                    <Text className="font-body text-[11px] text-muted">
+                      Chu kỳ thanh toán:{' '}
+                      {pkg.settlementPolicy.allowedPaymentCycles.join(', ')}{' '}
+                      tháng (mặc định {pkg.settlementPolicy.defaultPaymentCycle}{' '}
+                      tháng)
+                    </Text>
+                  ) : null}
+                  <Text className="font-body text-[11px] text-muted">
+                    Khách phản hồi khi trả nhà:{' '}
+                    {pkg.moveOutPolicy?.responseDays ?? MOVE_OUT_DEFAULT_DAYS}{' '}
+                    ngày
+                  </Text>
+                  <Text className="font-body text-[11px] text-muted">
+                    Thanh toán ngày{' '}
+                    {pkg.paymentDay ?? LEASE_TERM_DEFAULTS.paymentDay} hằng
+                    tháng, lãi phạt{' '}
+                    {pkg.latePenaltyRate ?? LEASE_TERM_DEFAULTS.latePenaltyRate}
+                    %/năm, báo trước{' '}
+                    {pkg.terminationNoticeDays ??
+                      LEASE_TERM_DEFAULTS.terminationNoticeDays}{' '}
+                    ngày khi chấm dứt.
+                  </Text>
+                  <Text className="font-body text-[11px] text-muted">
+                    Điều khoản riêng:{' '}
+                    {pkg.customClauses?.trim() ? pkg.customClauses : 'Không có'}
+                  </Text>
+                </View>
+              )
+            })}
+          {formData.ownershipCertificate.trim() ? (
+            <Text className="font-body text-[11px] text-muted">
+              Giấy chứng nhận quyền sở hữu/sử dụng:{' '}
+              {formData.ownershipCertificate.trim()}
+            </Text>
           ) : null}
         </Card>
 

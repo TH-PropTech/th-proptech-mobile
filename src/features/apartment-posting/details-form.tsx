@@ -6,6 +6,9 @@ import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { Ionicons } from '@expo/vector-icons'
 import { APARTMENT_CATEGORIES } from './apartment-categories'
 import { formatVndDigits, sanitizeVndDigits } from '@/shared/lib/format'
+import { rentError, rentWarning } from './rent-limits'
+import { RentalPackagesForm } from './rental-packages-form'
+import { firstPackageError, type RentalPackageDraft } from './rental-packages'
 
 const DIRECTIONS = [
   'Đông',
@@ -55,6 +58,8 @@ interface DetailsFormProps {
     water: string
     internet: string
     amenities: string[]
+    ownershipCertificate: string
+    rentalPackages: RentalPackageDraft[]
   }
   updateFormData: (data: Partial<DetailsFormProps['formData']>) => void
   onNext: () => void
@@ -76,12 +81,18 @@ export function DetailsForm({
     }
   }
 
+  const priceVnd = Number(formData.priceMonthly) || 0
+
   const isFormValid =
     formData.title.trim().length >= 10 &&
-    formData.description.trim().length >= 50 &&
+    // Mô tả không bắt buộc (như web); nếu nhập thì tối thiểu 10 ký tự.
+    (formData.description.trim() === '' ||
+      formData.description.trim().length >= 10) &&
     formData.category.length > 0 &&
     Number(formData.priceMonthly) > 0 &&
-    Number(formData.area) > 0
+    !rentError(Number(formData.priceMonthly)) &&
+    Number(formData.area) > 0 &&
+    !firstPackageError(formData.rentalPackages)
 
   return (
     <ScrollView
@@ -113,15 +124,16 @@ export function DetailsForm({
 
         {/* Description */}
         <TextField
-          label="Mô tả căn hộ *"
-          placeholder="Tối thiểu 50 ký tự. Mô tả chi tiết về căn hộ, tiện ích xung quanh, giờ giấc sinh hoạt,..."
+          label="Mô tả chi tiết căn hộ (Không bắt buộc, nếu nhập tối thiểu 10 ký tự)"
+          placeholder="Mô tả chi tiết về căn hộ, tiện ích xung quanh, giờ giấc sinh hoạt,..."
           value={formData.description}
           onChangeText={text => updateFormData({ description: text })}
           multiline
           numberOfLines={6}
           error={
-            formData.description && formData.description.length < 50
-              ? 'Mô tả phải từ 50 ký tự'
+            formData.description.trim() &&
+            formData.description.trim().length < 10
+              ? 'Mô tả (nếu nhập) phải từ 10 ký tự'
               : undefined
           }
         />
@@ -154,6 +166,8 @@ export function DetailsForm({
               onChangeText={text =>
                 updateFormData({ priceMonthly: sanitizeVndDigits(text) })
               }
+              error={rentError(priceVnd) ?? undefined}
+              hint={rentWarning(priceVnd) ?? undefined}
             />
           </View>
           <View className="flex-1">
@@ -166,6 +180,13 @@ export function DetailsForm({
             />
           </View>
         </View>
+
+        {/* Gói thuê linh hoạt & Chính sách cọc */}
+        <RentalPackagesForm
+          packages={formData.rentalPackages}
+          baseRentVnd={priceVnd}
+          onChange={rentalPackages => updateFormData({ rentalPackages })}
+        />
 
         {/* Bedrooms & Bathrooms */}
         <View className="flex-row gap-4">
@@ -350,6 +371,16 @@ export function DetailsForm({
             ))}
           </View>
         </View>
+
+        {/* Giấy chứng nhận quyền sở hữu */}
+        <TextField
+          label="Số giấy chứng nhận quyền sở hữu/sử dụng căn hộ (Không bắt buộc)"
+          placeholder="VD: Số vào sổ CS 12345, cấp ngày ..."
+          maxLength={200}
+          value={formData.ownershipCertificate}
+          onChangeText={text => updateFormData({ ownershipCertificate: text })}
+          hint="Thông tin này được ghi vào hợp đồng thuê để chứng minh quyền cho thuê của chủ nhà."
+        />
       </View>
 
       <View className="flex-row gap-4 mt-10">

@@ -9,6 +9,7 @@ import { DetailsForm } from '@/features/apartment-posting/details-form'
 import { MediaForm } from '@/features/apartment-posting/media-form'
 import { ReviewForm } from '@/features/apartment-posting/review-form'
 import { buildListingPayload } from '@/features/apartment-posting/build-listing-payload'
+import type { RentalPackageDraft } from '@/features/apartment-posting/rental-packages'
 import { mobileRepository } from '@/data/repository'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -34,7 +35,12 @@ export function CreateListingScreen(): React.ReactElement {
     title: editItem?.title || '',
     description: editItem?.description || '',
     category: editItem?.category || 'Căn hộ chung cư',
-    priceMonthly: editItem?.priceMonthly ? String(editItem.priceMonthly) : '',
+    // API trả giá thuê bằng VND; form giữ chuỗi chữ số VND.
+    priceMonthly: editItem?.priceMonthly
+      ? String(Math.round(Number(editItem.priceMonthly)))
+      : '',
+    ownershipCertificate: editItem?.ownershipCertificate || '',
+    rentalPackages: (editItem?.rentalPackages || []) as RentalPackageDraft[],
     area: editItem?.area ? String(editItem.area) : '',
     bedrooms: editItem?.bedrooms ? String(editItem.bedrooms) : '1',
     bathrooms: editItem?.bathrooms ? String(editItem.bathrooms) : '1',
