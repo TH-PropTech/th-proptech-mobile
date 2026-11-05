@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatMonthlyRent, maskCitizenId } from './format'
+import {
+  formatMonthlyRent,
+  formatVndDigits,
+  maskCitizenId,
+  sanitizeVndDigits,
+} from './format'
 
 describe('formatMonthlyRent', () => {
   it('shows the full amount instead of a "triệu" shorthand', () => {
@@ -29,5 +34,17 @@ describe('maskCitizenId', () => {
 
   it('leaves very short values unchanged', () => {
     expect(maskCitizenId('1234')).toBe('1234')
+  })
+})
+
+describe('VND input helpers', () => {
+  it('keeps digits only and caps the length', () => {
+    expect(sanitizeVndDigits('12.500.000 ₫')).toBe('12500000')
+    expect(sanitizeVndDigits('1234567890123456')).toBe('123456789012')
+  })
+
+  it('groups digits for display', () => {
+    expect(formatVndDigits('12500000')).toBe('12.500.000')
+    expect(formatVndDigits('')).toBe('')
   })
 })

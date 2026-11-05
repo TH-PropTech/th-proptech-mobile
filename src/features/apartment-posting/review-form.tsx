@@ -4,6 +4,7 @@ import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Badge } from '@/shared/ui/badge'
 import { Ionicons } from '@expo/vector-icons'
+import { formatVndDigits } from '@/shared/lib/format'
 
 interface ReviewFormProps {
   formData: {
@@ -86,7 +87,7 @@ export function ReviewForm({
           <View className="flex-row gap-4 border-t border-b border-border py-3">
             <View className="flex-1 items-center">
               <Text className="font-bold text-xs text-primary">
-                {formData.priceMonthly} triệu/tháng
+                {formatVndDigits(formData.priceMonthly)} ₫/tháng
               </Text>
               <Text className="font-body text-[10px] text-muted">Giá thuê</Text>
             </View>
