@@ -5,6 +5,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Ionicons } from '@expo/vector-icons'
 import type { PropertyDetail } from '@/domain/types'
+import { formatVndDigits } from '@/shared/lib/format'
 
 interface PostingStatusCardProps {
   item: PropertyDetail
@@ -22,7 +23,8 @@ export function PostingStatusCard({
   renewingId,
 }: PostingStatusCardProps): React.ReactElement {
   // Format price
-  const priceText = `${item.priceMonthly} triệu/tháng`
+  // API trả giá thuê bằng VND.
+  const priceText = `${formatVndDigits(String(Math.round(item.priceMonthly)))} ₫/tháng`
   const areaText = `${item.area} m²`
 
   const getStatusConfig = (
