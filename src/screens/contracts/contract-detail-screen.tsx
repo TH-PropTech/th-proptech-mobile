@@ -25,6 +25,8 @@ import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
 import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
+import { OccupantRequestCard } from '@/features/contracts/components/OccupantRequestCard'
+import { useOccupantRequests } from '@/features/contracts/components/use-occupant-requests'
 import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
@@ -39,6 +41,7 @@ import {
 import { DepositActionCard } from '@/features/payments/components/DepositActionCard'
 import { preferredGateway } from '@/features/payments/components/gateway-choice'
 import { HandoverCard } from '@/features/payments/components/HandoverCard'
+import type { HandoverFormInput } from '@/features/payments/components/HandoverForm'
 import { openGateway } from '@/features/payments/components/open-gateway'
 import { RentPaymentsCard } from '@/features/payments/components/RentPaymentsCard'
 import { usePaymentReturn } from '@/features/payments/components/use-payment-return'
@@ -118,6 +121,11 @@ export function ContractDetailScreen({
     void reload().catch(() => undefined)
   })
 
+  const occupantRequests = useOccupantRequests(
+    signerRole === 'tenant' ? contractId : null,
+    () => void reload().catch(() => undefined)
+  )
+
   const handleSettlementPay = async (): Promise<void> => {
     const settlementId = contract?.settlement?.id
     if (!settlementId) return
@@ -143,7 +151,9 @@ export function ContractDetailScreen({
     }
   }
 
-  const handleRecordHandover = async (): Promise<void> => {
+  const handleRecordHandover = async (
+    input: HandoverFormInput
+  ): Promise<void> => {
     const settlementId = contract?.settlement?.id
     if (!settlementId) return
     setActionBusy(true)
@@ -151,10 +161,7 @@ export function ContractDetailScreen({
     try {
       await updateMobileHandover(settlementId, {
         handedOverAt: new Date().toISOString(),
-        electricity: 0,
-        water: 0,
-        keyCount: 1,
-        notes: 'Biên bản bàn giao được ghi nhận trong ứng dụng.',
+        ...input,
       })
       setActionMessage('Đã ghi biên bản bàn giao; chờ bên thuê xác nhận.')
       await reload()
@@ -265,6 +272,12 @@ export function ContractDetailScreen({
                 onConfirm={handleConfirmHandover}
               />
             </>
+          ) : null}
+          {signerRole === 'tenant' && contract?.status === 'active' ? (
+            <OccupantRequestCard
+              state={occupantRequests}
+              currentRent={contract.monthlyRent}
+            />
           ) : null}
           {signerRole === 'tenant' && contract?.status === 'active' ? (
             <RentPaymentsCard contractId={contractId} />

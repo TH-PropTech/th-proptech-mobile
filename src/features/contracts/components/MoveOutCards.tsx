@@ -30,6 +30,11 @@ import type { MoveOutState } from './use-move-out'
 const formatDate = (iso: string | null | undefined): string =>
   iso ? new Date(iso).toLocaleDateString('vi-VN') : 'Chưa cập nhật'
 
+const meterPhotoUrls = (handover: MoveOutHandover): string[] => [
+  ...(handover.meterPhotos?.electricity ?? []),
+  ...(handover.meterPhotos?.water ?? []),
+]
+
 function HandoverDetails({
   handover,
 }: {
@@ -49,6 +54,18 @@ function HandoverDetails({
         Số điện: {handover.meterReadings.electricity} - Số nước:{' '}
         {handover.meterReadings.water} - Chìa khóa: {handover.keyCount}
       </Text>
+      {meterPhotoUrls(handover).length > 0 ? (
+        <ScrollView horizontal>
+          {meterPhotoUrls(handover).map(uri => (
+            <Image
+              key={uri}
+              source={{ uri }}
+              accessibilityLabel="Ảnh công tơ"
+              style={{ width: 64, height: 64, borderRadius: 8, marginRight: 8 }}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
       {handover.inventoryItems.map((item, index) => (
         <Text key={`${item.name}-${index}`} className="text-xs text-muted">
           {item.name} x{item.quantity}: {getConditionLabel(item.condition)}

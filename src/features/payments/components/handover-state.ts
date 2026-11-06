@@ -2,6 +2,7 @@ export interface HandoverCardModel {
   revision: number
   completedAt?: string | null
   handoverHash?: string | null
+  meterPhotos?: { electricity: string[]; water: string[] } | null
 }
 
 export function canRecordHandover(
