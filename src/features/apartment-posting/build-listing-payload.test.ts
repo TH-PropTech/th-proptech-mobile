@@ -83,6 +83,43 @@ describe('buildListingPayload', () => {
     expect(payload).not.toHaveProperty('images360')
   })
 
+  it('sends maxOccupants as a number and omits it when blank', () => {
+    expect(
+      buildListingPayload({ ...form, maxOccupants: '4' }, []).maxOccupants
+    ).toBe(4)
+    expect(
+      buildListingPayload({ ...form, maxOccupants: ' ' }, [])
+    ).not.toHaveProperty('maxOccupants')
+    expect(buildListingPayload(form, [])).not.toHaveProperty('maxOccupants')
+  })
+
+  it('passes utilityRates through on each package', () => {
+    const utilityRates = {
+      electricityPerKwh: 3500,
+      waterPerM3: 20000,
+      serviceFeeMonthly: 150000,
+      note: 'công tơ riêng',
+    }
+    const payload = buildListingPayload(
+      {
+        ...form,
+        rentalPackages: [
+          {
+            packageId: 'pkg-12m',
+            version: 1,
+            durationMonths: 12,
+            monthlyRent: 15_000_000,
+            depositPolicy: { type: 'MONTHS_OF_RENT', months: 1 },
+            status: 'active',
+            utilityRates,
+          },
+        ],
+      },
+      []
+    )
+    expect(payload.rentalPackages[0]?.utilityRates).toEqual(utilityRates)
+  })
+
   it('does not mutate the form data', () => {
     const snapshot = { ...form }
     buildListingPayload(form, [])

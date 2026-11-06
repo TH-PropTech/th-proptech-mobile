@@ -15,7 +15,7 @@ import { Button } from '@/shared/ui/button'
 import { useApp } from '@/hooks/use-app'
 import { mobileRepository } from '@/data/repository'
 import { PostingStatusCard } from '@/features/apartment-posting/posting-status-card'
-import type { PropertyDetail } from '@/domain/types'
+import type { LandlordListing } from '@/domain/landlord-listing'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 
@@ -32,7 +32,7 @@ type FilterType = (typeof STATUS_FILTERS)[number]['id']
 export function MyListingsScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
   const { showToast } = useApp()
-  const [listings, setListings] = useState<PropertyDetail[]>([])
+  const [listings, setListings] = useState<LandlordListing[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [filter, setFilter] = useState<FilterType>('all')
@@ -72,7 +72,7 @@ export function MyListingsScreen(): React.ReactElement {
     }
   }
 
-  const handleEdit = (item: PropertyDetail): void => {
+  const handleEdit = (item: LandlordListing): void => {
     // Navigate to create form in edit mode
     router.push({
       pathname: '/properties/new' as unknown as Href,

@@ -4,13 +4,17 @@ import { Card } from '@/shared/ui/card'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Ionicons } from '@expo/vector-icons'
-import type { PropertyDetail } from '@/domain/types'
-import { formatVndDigits } from '@/shared/lib/format'
+import type { LandlordListing } from '@/domain/landlord-listing'
+import {
+  formatListingArea,
+  formatListingPrice,
+  getStatusConfig,
+} from './posting-status-format'
 
 interface PostingStatusCardProps {
-  item: PropertyDetail
+  item: LandlordListing
   onRenew?: (id: string) => void
-  onEdit?: (item: PropertyDetail) => void
+  onEdit?: (item: LandlordListing) => void
   onPressDetails?: (id: string) => void
   renewingId?: string | undefined
 }
@@ -22,30 +26,8 @@ export function PostingStatusCard({
   onPressDetails,
   renewingId,
 }: PostingStatusCardProps): React.ReactElement {
-  // Format price
-  // API trả giá thuê bằng VND.
-  const priceText = `${formatVndDigits(String(Math.round(item.priceMonthly)))} ₫/tháng`
-  const areaText = `${item.area} m²`
-
-  const getStatusConfig = (
-    status: string
-  ): {
-    text: string
-    variant: 'success' | 'warning' | 'danger' | 'muted' | 'primary'
-  } => {
-    switch (status) {
-      case 'available':
-        return { text: 'Hoạt động', variant: 'success' as const }
-      case 'pending':
-        return { text: 'Chờ duyệt', variant: 'warning' as const }
-      case 'rejected':
-        return { text: 'Bị từ chối', variant: 'danger' as const }
-      case 'expired':
-        return { text: 'Hết hạn', variant: 'muted' as const }
-      default:
-        return { text: status, variant: 'primary' as const }
-    }
-  }
+  const priceText = formatListingPrice(item.priceMonthly)
+  const areaText = formatListingArea(item.area)
 
   const { text: statusText, variant: statusVariant } = getStatusConfig(
     item.status
@@ -71,7 +53,7 @@ export function PostingStatusCard({
         <Image
           source={{
             uri:
-              item.image ||
+              item.gallery?.[0] ||
               'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=300&q=80',
           }}
           className="w-20 h-20 rounded-xl bg-surface-muted object-cover"

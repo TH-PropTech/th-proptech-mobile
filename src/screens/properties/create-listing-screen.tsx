@@ -10,6 +10,14 @@ import { MediaForm } from '@/features/apartment-posting/media-form'
 import { ReviewForm } from '@/features/apartment-posting/review-form'
 import { buildListingPayload } from '@/features/apartment-posting/build-listing-payload'
 import type { RentalPackageDraft } from '@/features/apartment-posting/rental-packages'
+import {
+  toAreaString,
+  toDigitString,
+} from '@/features/apartment-posting/edit-prefill'
+import {
+  DESIGN_REQUEST_FAILED_MESSAGE,
+  sendDesignRequestAfterCreate,
+} from '@/features/apartment-posting/design-request-api'
 import { mobileRepository } from '@/data/repository'
 import { router, useLocalSearchParams, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -36,12 +44,11 @@ export function CreateListingScreen(): React.ReactElement {
     description: editItem?.description || '',
     category: editItem?.category || 'Căn hộ chung cư',
     // API trả giá thuê bằng VND; form giữ chuỗi chữ số VND.
-    priceMonthly: editItem?.priceMonthly
-      ? String(Math.round(Number(editItem.priceMonthly)))
-      : '',
+    priceMonthly: toDigitString(editItem?.priceMonthly),
     ownershipCertificate: editItem?.ownershipCertificate || '',
     rentalPackages: (editItem?.rentalPackages || []) as RentalPackageDraft[],
-    area: editItem?.area ? String(editItem.area) : '',
+    area: toAreaString(editItem?.area),
+    maxOccupants: toDigitString(editItem?.maxOccupants),
     bedrooms: editItem?.bedrooms ? String(editItem.bedrooms) : '1',
     bathrooms: editItem?.bathrooms ? String(editItem.bathrooms) : '1',
     direction: editItem?.direction || '',
@@ -72,7 +79,10 @@ export function CreateListingScreen(): React.ReactElement {
     setStep(4)
   }
 
-  const handleSubmit = async (): Promise<void> => {
+  const handleSubmit = async (design: {
+    wantsDesign: boolean
+    brief: string
+  }): Promise<void> => {
     setSubmitting(true)
     try {
       const payload = buildListingPayload(formData, uploadedUrls)
@@ -84,11 +94,17 @@ export function CreateListingScreen(): React.ReactElement {
           'success'
         )
       } else {
-        await mobileRepository.createApartment(payload)
+        const created = await mobileRepository.createApartment(payload)
         showToast(
           'Đăng tin thành công. Vui lòng chờ nhân viên phê duyệt!',
           'success'
         )
+        const { failed } = await sendDesignRequestAfterCreate(
+          created.id,
+          design.wantsDesign,
+          design.brief
+        )
+        if (failed) showToast(DESIGN_REQUEST_FAILED_MESSAGE, 'info')
       }
 
       // Navigate to landlord listings
@@ -177,6 +193,7 @@ export function CreateListingScreen(): React.ReactElement {
               removeImage={removeImage}
               onNext={handleMediaNext}
               onBack={handleBackStep}
+              initialUrls={editItem?.gallery ?? []}
             />
           )}
 
