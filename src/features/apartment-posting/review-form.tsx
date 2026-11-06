@@ -381,12 +381,12 @@ export function ReviewForm({
         </Pressable>
       </View>
 
-      <View className="flex-row gap-4 mt-10">
+      <View className="flex-row gap-3 mt-10">
         <Button
           variant="secondary"
           onPress={onBack}
           disabled={submitting}
-          className="flex-1"
+          className="flex-1 px-2"
         >
           Quay lại
         </Button>
@@ -394,7 +394,7 @@ export function ReviewForm({
           onPress={() => onSubmit({ wantsDesign, brief: designBrief })}
           loading={submitting}
           disabled={!canSubmit}
-          className="flex-1"
+          className="flex-[2] px-2"
         >
           {isEditMode ? RESUBMIT_LABEL : SUBMIT_LABEL}
         </Button>
