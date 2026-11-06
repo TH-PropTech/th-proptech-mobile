@@ -18,6 +18,7 @@ export interface MoveOutHandover {
   handedBackAt: string
   meterReadings: { electricity: number; water: number }
   keyCount: number
+  meterPhotos?: { electricity: string[]; water: string[] } | null
   inventoryItems: MoveOutInventoryItem[]
   notes?: string | null
   discrepancies: { revision: number; note: string; at: string }[]
