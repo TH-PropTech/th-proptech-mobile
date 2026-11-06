@@ -37,6 +37,7 @@ import {
   type PrepaidMode,
   type RentalPackageDraft,
 } from './rental-packages'
+import { UtilityRatesFields } from './utility-rates-fields'
 
 interface RentalPackagesFormProps {
   packages: RentalPackageDraft[]
@@ -617,6 +618,11 @@ function PackageDetails({
           onChangeText={text =>
             patch({ terminationNoticeDays: parseOptionalNumber(text) })
           }
+        />
+        <UtilityRatesFields
+          duration={duration}
+          rates={pkg.utilityRates}
+          onChange={utilityRates => patch({ utilityRates })}
         />
         <TextField
           label="Điều khoản riêng của chủ nhà"

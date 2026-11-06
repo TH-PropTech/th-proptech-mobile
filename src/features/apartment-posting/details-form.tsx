@@ -8,6 +8,8 @@ import { APARTMENT_CATEGORIES } from './apartment-categories'
 import { formatVndDigits, sanitizeVndDigits } from '@/shared/lib/format'
 import { rentError, rentWarning } from './rent-limits'
 import { RentalPackagesForm } from './rental-packages-form'
+import { MaxOccupantsField } from './max-occupants-field'
+import { maxOccupantsError } from './occupancy'
 import { firstPackageError, type RentalPackageDraft } from './rental-packages'
 
 const DIRECTIONS = [
@@ -50,6 +52,7 @@ interface DetailsFormProps {
     area: string
     bedrooms: string
     bathrooms: string
+    maxOccupants: string
     direction: string
     balconyDirection: string
     furniture: string
@@ -92,6 +95,7 @@ export function DetailsForm({
     Number(formData.priceMonthly) > 0 &&
     !rentError(Number(formData.priceMonthly)) &&
     Number(formData.area) > 0 &&
+    !maxOccupantsError(formData.maxOccupants) &&
     !firstPackageError(formData.rentalPackages)
 
   return (
@@ -186,6 +190,13 @@ export function DetailsForm({
           packages={formData.rentalPackages}
           baseRentVnd={priceVnd}
           onChange={rentalPackages => updateFormData({ rentalPackages })}
+        />
+
+        <MaxOccupantsField
+          value={formData.maxOccupants}
+          area={formData.area}
+          bedrooms={formData.bedrooms}
+          onChange={maxOccupants => updateFormData({ maxOccupants })}
         />
 
         {/* Bedrooms & Bathrooms */}

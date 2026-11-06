@@ -3,6 +3,8 @@
  * (frontend/src/features/apartment-posting): cùng giá trị mặc định, cùng giới hạn, cùng payload.
  * Mọi hàm là thuần: nhận mảng gói, trả mảng mới.
  */
+import type { UtilityRates } from './utility-rates'
+import { utilityRatesProblem } from './utility-rates'
 import { fixedDepositError, MAX_DEPOSIT_MONTHS, rentError } from './rent-limits'
 
 export type PackageDuration = 3 | 6 | 12 | 24
@@ -40,6 +42,7 @@ export interface RentalPackageDraft {
   latePenaltyRate?: number | undefined
   terminationNoticeDays?: number | undefined
   customClauses?: string | undefined
+  utilityRates?: UtilityRates | undefined
   status: 'active' | 'inactive'
 }
 
@@ -297,7 +300,7 @@ export function leaseTermsProblem(pkg: RentalPackageDraft): string | null {
   if (customClauses && customClauses.length > CUSTOM_CLAUSES_MAX_LENGTH) {
     return `Điều khoản riêng tối đa ${CUSTOM_CLAUSES_MAX_LENGTH} ký tự`
   }
-  return null
+  return utilityRatesProblem(pkg.utilityRates)
 }
 
 /** Thông điệp lỗi đầu tiên của các gói đang bật, hoặc null nếu hợp lệ. */

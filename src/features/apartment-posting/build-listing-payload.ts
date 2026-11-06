@@ -16,6 +16,7 @@ interface ListingFormFields {
   area: string
   bedrooms: string
   bathrooms: string
+  maxOccupants?: string
   ownershipCertificate?: string
   rentalPackages?: RentalPackageDraft[]
 }
@@ -26,10 +27,12 @@ type ListingPayload<T> = Omit<
   | 'area'
   | 'bedrooms'
   | 'bathrooms'
+  | 'maxOccupants'
   | 'rentalPackages'
   | 'ownershipCertificate'
 > & {
   ownershipCertificate?: string
+  maxOccupants?: number
   priceMonthly: number
   area: number
   bedrooms: number
@@ -43,8 +46,11 @@ export function buildListingPayload<T extends ListingFormFields>(
   uploadedUrls: string[]
 ): ListingPayload<T> {
   const priceMonthly = Number(formData.priceMonthly)
-  const { ownershipCertificate, rentalPackages, ...rest } = formData
+  const { ownershipCertificate, rentalPackages, maxOccupants, ...rest } =
+    formData
   const certificate = ownershipCertificate?.trim()
+  // Để trống thì không gửi (theo cấu hình luồng thuê của chủ nhà), như web.
+  const occupants = maxOccupants?.trim() ? Number(maxOccupants) : undefined
   return {
     ...rest,
     address: formData.address || formData.street,
@@ -53,6 +59,7 @@ export function buildListingPayload<T extends ListingFormFields>(
       `${formData.street}, ${formData.ward}, ${formData.district}, ${formData.city}`,
     priceMonthly,
     ...(certificate ? { ownershipCertificate: certificate } : {}),
+    ...(occupants !== undefined ? { maxOccupants: occupants } : {}),
     area: Number(formData.area),
     bedrooms: Number(formData.bedrooms),
     bathrooms: Number(formData.bathrooms),

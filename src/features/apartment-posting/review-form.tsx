@@ -1,11 +1,18 @@
-import React from 'react'
-import { ScrollView, Text, View, Image } from 'react-native'
+import React, { useState } from 'react'
+import { Pressable, ScrollView, Text, View, Image } from 'react-native'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Badge } from '@/shared/ui/badge'
 import { Ionicons } from '@expo/vector-icons'
 import { formatVndDigits } from '@/shared/lib/format'
 import { formatVndAmount } from './rent-limits'
+import { DesignRequestOption } from './design-request-option'
+import {
+  canSubmitListing,
+  COMMITMENT_TEXT,
+  RESUBMIT_LABEL,
+  SUBMIT_LABEL,
+} from './review-gating'
 import {
   ensureRentalPackagesFallback,
   LEASE_TERM_DEFAULTS,
@@ -29,6 +36,7 @@ interface ReviewFormProps {
     area: string
     bedrooms: string
     bathrooms: string
+    maxOccupants: string
     direction: string
     balconyDirection: string
     furniture: string
@@ -41,7 +49,7 @@ interface ReviewFormProps {
     rentalPackages: RentalPackageDraft[]
   }
   uploadedUrls: string[]
-  onSubmit: () => Promise<void>
+  onSubmit: (design: { wantsDesign: boolean; brief: string }) => Promise<void>
   onBack: () => void
   submitting: boolean
   isEditMode?: boolean
@@ -55,6 +63,18 @@ export function ReviewForm({
   submitting,
   isEditMode = false,
 }: ReviewFormProps): React.ReactElement {
+  const [agreed, setAgreed] = useState(false)
+  const [wantsDesign, setWantsDesign] = useState(false)
+  const [designBrief, setDesignBrief] = useState('')
+  // Yêu cầu thiết kế chỉ gửi khi tạo tin mới, như web.
+  const showDesignOption = !isEditMode
+  const canSubmit = canSubmitListing({
+    agreed,
+    submitting,
+    title: formData.title,
+    address: formData.street,
+    priceMonthly: formData.priceMonthly,
+  })
   const fullAddress = `${formData.street}, ${formData.ward}, ${formData.district}, ${formData.city}`
 
   return (
@@ -326,24 +346,57 @@ export function ReviewForm({
             </View>
           </Card>
         )}
+
+        {formData.maxOccupants ? (
+          <Text className="font-body text-xs text-fg">
+            Số người ở tối đa: {formData.maxOccupants} người
+          </Text>
+        ) : null}
+
+        {showDesignOption ? (
+          <DesignRequestOption
+            enabled={wantsDesign}
+            brief={designBrief}
+            onEnabledChange={setWantsDesign}
+            onBriefChange={setDesignBrief}
+            disabled={submitting}
+          />
+        ) : null}
+
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: agreed, disabled: submitting }}
+          disabled={submitting}
+          onPress={() => setAgreed(prev => !prev)}
+          className="min-h-11 flex-row items-center gap-2"
+        >
+          <Ionicons
+            name={agreed ? 'checkbox' : 'square-outline'}
+            size={22}
+            color={agreed ? '#C65A3A' : '#A49389'}
+          />
+          <Text className="flex-1 font-body text-xs text-fg">
+            {COMMITMENT_TEXT}
+          </Text>
+        </Pressable>
       </View>
 
-      <View className="flex-row gap-4 mt-10">
+      <View className="flex-row gap-3 mt-10">
         <Button
           variant="secondary"
           onPress={onBack}
           disabled={submitting}
-          className="flex-1"
+          className="flex-1 px-2"
         >
           Quay lại
         </Button>
         <Button
-          onPress={onSubmit}
+          onPress={() => onSubmit({ wantsDesign, brief: designBrief })}
           loading={submitting}
-          disabled={submitting}
-          className="flex-1"
+          disabled={!canSubmit}
+          className="flex-[2] px-2"
         >
-          {isEditMode ? 'Nộp lại bài đăng' : 'Đăng tin ngay'}
+          {isEditMode ? RESUBMIT_LABEL : SUBMIT_LABEL}
         </Button>
       </View>
     </ScrollView>

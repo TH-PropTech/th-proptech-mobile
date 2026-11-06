@@ -5,8 +5,11 @@ import { Ionicons } from '@expo/vector-icons'
 import type { SelectedImage } from '@/hooks/use-image-picker'
 import { useUploadImages } from '@/hooks/use-upload-images'
 import { useApp } from '@/hooks/use-app'
+import { mergeImageUrls } from './media-urls'
 
 interface MediaFormProps {
+  /** Existing gallery URLs when editing a listing. */
+  initialUrls?: string[]
   images: SelectedImage[]
   pickImage: () => Promise<void>
   takePhoto: () => Promise<void>
@@ -16,6 +19,7 @@ interface MediaFormProps {
 }
 
 export function MediaForm({
+  initialUrls,
   images,
   pickImage,
   takePhoto,
@@ -26,16 +30,18 @@ export function MediaForm({
   const { showToast } = useApp()
   const { uploading, progress, uploadImages } = useUploadImages()
   const [showOptions, setShowOptions] = useState(false)
+  const [keptUrls, setKeptUrls] = useState<string[]>(initialUrls ?? [])
+  const totalImages = keptUrls.length + images.length
 
   const handleUploadAndNext = async (): Promise<void> => {
-    if (images.length === 0) {
+    if (totalImages === 0) {
       showToast('Vui lòng chọn hoặc chụp tối thiểu 1 ảnh căn hộ', 'error')
       return
     }
 
     try {
-      const urls = await uploadImages(images)
-      onNext(urls)
+      const uploaded = await uploadImages(images)
+      onNext(mergeImageUrls(keptUrls, uploaded))
     } catch {
       showToast('Có lỗi xảy ra khi tải ảnh lên. Vui lòng thử lại.', 'error')
     }
@@ -51,11 +57,31 @@ export function MediaForm({
         Hình ảnh & Media
       </Text>
       <Text className="font-body text-xs text-muted mb-6">
-        Đăng tải tối thiểu 1 hình ảnh căn hộ của bạn. Thêm link VR tour nếu có.
+        Đăng tải tối thiểu 1 hình ảnh căn hộ của bạn.
       </Text>
 
       {/* Image Grid */}
       <View className="flex-row flex-wrap gap-3 mb-6">
+        {keptUrls.map((url, index) => (
+          <View
+            key={`existing-${url}`}
+            className="w-[30%] aspect-square rounded-2xl overflow-hidden border border-border relative bg-surface-muted"
+          >
+            <Image
+              source={{ uri: url }}
+              className="w-full h-full object-cover"
+            />
+            <Pressable
+              accessibilityLabel="Xóa ảnh"
+              onPress={() =>
+                setKeptUrls(prev => prev.filter((_, i) => i !== index))
+              }
+              className="absolute top-1 right-1 bg-black/60 w-6 h-6 rounded-full items-center justify-center"
+            >
+              <Ionicons name="close" size={14} color="white" />
+            </Pressable>
+          </View>
+        ))}
         {images.map((img, index) => (
           <View
             key={index}
@@ -149,11 +175,11 @@ export function MediaForm({
         </Button>
         <Button
           onPress={handleUploadAndNext}
-          disabled={images.length === 0 || uploading}
+          disabled={totalImages === 0 || uploading}
           loading={uploading}
           className="flex-1"
         >
-          Tải ảnh & Tiếp tục
+          {images.length > 0 ? 'Tải ảnh & Tiếp tục' : 'Tiếp tục'}
         </Button>
       </View>
     </ScrollView>

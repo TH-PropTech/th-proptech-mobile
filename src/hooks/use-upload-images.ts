@@ -1,6 +1,20 @@
+import { File } from 'expo-file-system'
 import { useState } from 'react'
 import { mobileRepository } from '@/data/repository'
 import type { SelectedImage } from './use-image-picker'
+
+/**
+ * Expo's fetch (global fetch) cannot send React Native's `{ uri, name, type }`
+ * parts ("Unsupported FormDataPart implementation", expo/src/winter/fetch/
+ * convertFormData.ts), so each local file is passed as a Blob-like `File`.
+ */
+export function buildImagesFormData(images: SelectedImage[]): FormData {
+  const formData = new FormData()
+  images.forEach(img => {
+    formData.append('images', new File(img.uri) as unknown as Blob)
+  })
+  return formData
+}
 
 export function useUploadImages(): {
   uploading: boolean
@@ -18,15 +32,7 @@ export function useUploadImages(): {
     setProgress(0)
 
     try {
-      const formData = new FormData()
-      selectedImages.forEach(img => {
-        // React Native FormData requires an object with uri, name, and type properties
-        formData.append('images', {
-          uri: img.uri,
-          name: img.name,
-          type: img.type,
-        } as unknown as Blob)
-      })
+      const formData = buildImagesFormData(selectedImages)
 
       // Simulate step-by-step upload progress for UX
       const interval = setInterval(() => {

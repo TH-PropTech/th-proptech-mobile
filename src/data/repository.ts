@@ -12,6 +12,7 @@ import type {
   RecommendationResult,
   FeedbackResponse,
 } from '@/domain/types'
+import type { LandlordListing } from '@/domain/landlord-listing'
 import { normalizeFloorplanDesigns } from '@/features/apartment-floorplan/floorplan-design'
 import type { FloorplanDesign } from '@/features/apartment-floorplan/floorplan-design'
 import { getProjectById, projects } from './projects'
@@ -196,19 +197,12 @@ export const mobileRepository = {
       blockchainRecords: landlordBlockchainRecords,
     }),
   getProfile: (): Promise<UserProfile> => resolveAfter(profile),
-  getMyListings: async (): Promise<PropertyDetail[]> => {
-    try {
-      const data = await apiClient.get<PropertyDetail[]>(
-        '/apartments/my-listings'
-      )
-      return data || []
-    } catch (err) {
-      console.warn(
-        'Failed to fetch landlord listings, returning empty mock:',
-        err
-      )
-      return []
-    }
+  /** Lỗi request được ném ra để màn hình hiển thị thông báo lỗi. */
+  getMyListings: async (): Promise<LandlordListing[]> => {
+    const data = await apiClient.get<LandlordListing[]>(
+      '/apartments/my-listings?format=landlord'
+    )
+    return data || []
   },
   createApartment: async (
     data: Record<string, unknown>
