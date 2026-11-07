@@ -8,6 +8,7 @@ import { RentalApplicationSheet } from '@/features/rental-application/components
 import type { PropertyDetail, UserProfile } from '@/domain/types'
 import { themeColors } from '@/shared/config/theme'
 import { getAvailabilityBadge } from '@/features/properties/availability-badge'
+import { isListingOwner } from './is-listing-owner'
 
 interface PropertyP1FeaturesProps {
   property: PropertyDetail
@@ -26,6 +27,7 @@ export function PropertyP1Features({
     [user.role, user.roles]
   )
   const availability = getAvailabilityBadge(property)
+  const isOwner = isListingOwner(property, user)
 
   return (
     <View className="gap-6">
@@ -48,15 +50,12 @@ export function PropertyP1Features({
       <ListingQualitySection
         apartmentId={property.id}
         enabled={Boolean(
-          authenticated &&
-          viewerRoles.includes('landlord') &&
-          user.id &&
-          property.landlord?.id === user.id
+          authenticated && viewerRoles.includes('landlord') && isOwner
         )}
       />
       {authenticated ? (
         <View className="gap-3">
-          {viewerRoles.includes('tenant') ? (
+          {viewerRoles.includes('tenant') && !isOwner ? (
             <FeatureButton
               icon="document-attach-outline"
               label={
