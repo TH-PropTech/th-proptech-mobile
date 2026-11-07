@@ -5,6 +5,8 @@ import {
   confirmMoveOutHandover,
   getDepositStatement,
   getMoveOutHandover,
+  isMeterRegressionError,
+  recordMoveOutHandover,
   respondToDepositStatement,
 } from './move-out-api'
 
@@ -73,5 +75,43 @@ describe('move-out api', () => {
       '/deposit-settlement-statements/contract/c1/refunds/r1/acknowledge',
       {}
     )
+  })
+
+  it('records the move-out handover with meter photos', async () => {
+    post.mockResolvedValue({ _id: 'h1' })
+    const input = {
+      handedBackAt: '2030-02-01T09:00:00.000Z',
+      electricity: 120,
+      water: 30,
+      keyCount: 2,
+      meterPhotos: {
+        electricity: ['https://x/e.jpg'],
+        water: ['https://x/w.jpg'],
+      },
+    }
+    await recordMoveOutHandover('c 1', input)
+    expect(post).toHaveBeenCalledWith(
+      '/move-out-handovers/contract/c%201',
+      input
+    )
+  })
+
+  it('recognises the meter regression conflict only from details.code', () => {
+    const regression = new ApiClientError('x', 409, {
+      code: 'HTTP_409',
+      message: 'x',
+      details: { code: 'METER_READING_REGRESSION' },
+    })
+    expect(isMeterRegressionError(regression)).toBe(true)
+    expect(
+      isMeterRegressionError(
+        new ApiClientError('x', 409, {
+          code: 'HTTP_409',
+          message: 'x',
+          details: {},
+        })
+      )
+    ).toBe(false)
+    expect(isMeterRegressionError(new Error('x'))).toBe(false)
   })
 })

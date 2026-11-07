@@ -23,5 +23,17 @@ export function settlementStatusLabel(status: string): string {
     overdue: 'Quá hạn',
     cancelled: 'Đã hủy',
   }
-  return labels[status] ?? status
+  return labels[status] ?? 'Đang cập nhật'
+}
+
+// Giữ đồng bộ với frontend/src/features/move-in-settlement/lib/move-in-labels.ts.
+const LINE_KIND_LABELS: Record<string, string> = {
+  FIRST_RENT: 'Tiền thuê kỳ đầu',
+  DEPOSIT_TOPUP: 'Tiền cọc bổ sung',
+  TENANT_SERVICE_FEE: 'Phí dịch vụ',
+}
+
+/** Mã lạ không bao giờ hiện thô. */
+export function settlementLineLabel(kind: string): string {
+  return LINE_KIND_LABELS[kind] ?? 'Khoản khác'
 }

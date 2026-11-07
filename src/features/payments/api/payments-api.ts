@@ -210,7 +210,7 @@ export async function updateMobileHandover(
     electricity: number
     water: number
     keyCount: number
-    meterPhotos?: { electricity: string[]; water: string[] }
+    meterPhotos: { electricity: string[]; water: string[] }
     inventoryReference?: string
     notes?: string
   }

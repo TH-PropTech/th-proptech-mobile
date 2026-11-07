@@ -5,27 +5,25 @@ import { useUploadImages } from '@/hooks/use-upload-images'
 import { Button } from '@/shared/ui/button'
 import { TextField } from '@/shared/ui/text-field'
 import {
-  parseWholeNumber,
+  buildHandoverInput,
   validateHandoverForm,
   type HandoverFormErrors,
+  type HandoverFormInput,
+  type MeterPhotoUrls,
 } from './handover-form-state'
 import { MeterPhotoPicker } from './MeterPhotoPicker'
 
-export interface HandoverFormInput {
-  electricity: number
-  water: number
-  keyCount: number
-  notes?: string
-  meterPhotos?: { electricity: string[]; water: string[] }
-}
+export type { HandoverFormInput } from './handover-form-state'
 
 interface HandoverFormProps {
   busy: boolean
+  submitLabel?: string
   onSubmit: (input: HandoverFormInput) => Promise<void>
 }
 
 export function HandoverForm({
   busy,
+  submitLabel = 'Ghi biên bản bàn giao',
   onSubmit,
 }: HandoverFormProps): React.ReactElement {
   const [electricity, setElectricity] = useState('')
@@ -38,30 +36,34 @@ export function HandoverForm({
   const waterPhotos = useImagePicker()
   const { uploading, uploadImages } = useUploadImages()
 
+  const uploadMeterPhotos = async (): Promise<MeterPhotoUrls | null> => {
+    try {
+      return {
+        electricity: await uploadImages(electricPhotos.images),
+        water: await uploadImages(waterPhotos.images),
+      }
+    } catch {
+      setUploadError('Không thể tải ảnh công tơ. Vui lòng thử lại.')
+      return null
+    }
+  }
+
   const submit = async (): Promise<void> => {
     const found = validateHandoverForm({
       electricity,
       water,
       keyCount,
+      electricityPhotoCount: electricPhotos.images.length,
+      waterPhotoCount: waterPhotos.images.length,
     })
     setErrors(found)
     setUploadError(null)
     if (Object.keys(found).length > 0) return
-    try {
-      const electricityUrls = await uploadImages(electricPhotos.images)
-      const waterUrls = await uploadImages(waterPhotos.images)
-      await onSubmit({
-        electricity: parseWholeNumber(electricity) ?? 0,
-        water: parseWholeNumber(water) ?? 0,
-        keyCount: parseWholeNumber(keyCount) ?? 0,
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
-        ...(electricityUrls.length + waterUrls.length > 0
-          ? { meterPhotos: { electricity: electricityUrls, water: waterUrls } }
-          : {}),
-      })
-    } catch {
-      setUploadError('Không thể tải ảnh công tơ. Vui lòng thử lại.')
-    }
+    const meterPhotos = await uploadMeterPhotos()
+    if (!meterPhotos) return
+    await onSubmit(
+      buildHandoverInput({ electricity, water, keyCount, notes }, meterPhotos)
+    )
   }
 
   return (
@@ -74,8 +76,9 @@ export function HandoverForm({
         error={errors.electricity}
       />
       <MeterPhotoPicker
-        label="Ảnh công tơ điện (không bắt buộc)"
+        label="Ảnh công tơ điện"
         images={electricPhotos.images}
+        error={errors.electricityPhotos}
         onTake={() => void electricPhotos.takePhoto()}
         onPick={() => void electricPhotos.pickImage()}
         onRemove={electricPhotos.removeImage}
@@ -88,8 +91,9 @@ export function HandoverForm({
         error={errors.water}
       />
       <MeterPhotoPicker
-        label="Ảnh công tơ nước (không bắt buộc)"
+        label="Ảnh công tơ nước"
         images={waterPhotos.images}
+        error={errors.waterPhotos}
         onTake={() => void waterPhotos.takePhoto()}
         onPick={() => void waterPhotos.pickImage()}
         onRemove={waterPhotos.removeImage}
@@ -116,7 +120,7 @@ export function HandoverForm({
         loading={uploading}
         onPress={() => void submit()}
       >
-        Ghi biên bản bàn giao
+        {submitLabel}
       </Button>
     </View>
   )
