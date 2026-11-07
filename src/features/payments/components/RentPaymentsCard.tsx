@@ -9,6 +9,7 @@ import {
   type MobilePaymentInit,
 } from '../api/payments-api'
 import { preferredGateway } from './gateway-choice'
+import { usesRentEndpoint } from './late-penalty-state'
 import { openGateway } from './open-gateway'
 import { PaymentIntentCard } from './PaymentIntentCard'
 import { usePaymentReturn } from './use-payment-return'
@@ -52,10 +53,9 @@ export function RentPaymentsCard({
     try {
       const provider = preferredGateway(await getMobilePaymentProviders())
       const choice = provider ? { provider } : {}
-      const intent =
-        payment.type === 'rent'
-          ? await initMobileRent(payment._id, choice)
-          : await initMobileInvoice(payment._id, choice)
+      const intent = usesRentEndpoint(payment)
+        ? await initMobileRent(payment._id, choice)
+        : await initMobileInvoice(payment._id, choice)
       setIntents(current => ({ ...current, [payment._id]: intent }))
       await openGateway(intent)
     } catch (cause: unknown) {

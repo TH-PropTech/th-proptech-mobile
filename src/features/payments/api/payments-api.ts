@@ -16,10 +16,23 @@ export interface MobilePayment {
   amount: number
   description: string
   dueDate: string
-  status: 'unpaid' | 'paid' | 'overdue'
+  status: 'unpaid' | 'paid' | 'overdue' | 'waived'
   txRef: string | null
   txHash: string | null
   ledgerStatus: 'not-required' | 'pending' | 'confirmed' | 'failed'
+  /** Hóa đơn `rent` đang quá hạn: số ngày trễ tính đến hôm nay; còn lại `null`. */
+  daysLate?: number | null
+  /** Lãi tạm tính, chỉ để hiển thị; số chốt tính khi thanh toán. */
+  accruedLateInterest?: number | null
+  /** Hóa đơn `penalty`: dữ liệu lãi chậm trả đã chốt. */
+  latePenalty?: {
+    baseAmount: number
+    ratePerYear: number
+    daysLate: number
+    dueDateKey: string
+    paidDateKey: string
+  } | null
+  waiveReason?: string | null
 }
 
 export interface MobilePaymentInit {

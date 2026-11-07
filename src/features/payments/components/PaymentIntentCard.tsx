@@ -2,6 +2,13 @@ import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import type { MobilePayment, MobilePaymentInit } from '../api/payments-api'
 import { themeColors } from '@/shared/config/theme'
+import {
+  accruedInterestNote,
+  canPayPayment,
+  paymentTypeLabel,
+  penaltyBreakdown,
+  waivedNote,
+} from './late-penalty-state'
 
 interface PaymentIntentCardProps {
   payment: MobilePayment
@@ -21,12 +28,20 @@ export function PaymentIntentCard({
   const expired = intent
     ? new Date(intent.expiresAt).getTime() <= Date.now()
     : false
-  const canPay = payment.status !== 'paid' && !expired
+  const canPay = canPayPayment(payment) && !expired
+  const interestNote = accruedInterestNote(payment)
+  const breakdown = penaltyBreakdown(payment)
+  const waived = waivedNote(payment)
 
   return (
     <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-1">
+          {payment.type === 'penalty' ? (
+            <Text className="self-start rounded-full bg-warning-soft px-2 py-0.5 text-[10px] font-bold text-warning">
+              {paymentTypeLabel(payment.type)}
+            </Text>
+          ) : null}
           <Text className="text-sm font-bold text-fg">
             {payment.description}
           </Text>
@@ -40,6 +55,13 @@ export function PaymentIntentCard({
           </Text>
         ) : null}
       </View>
+      {interestNote ? (
+        <Text className="text-xs text-warning">{interestNote}</Text>
+      ) : null}
+      {breakdown ? (
+        <Text className="text-xs text-muted">{breakdown}</Text>
+      ) : null}
+      {waived ? <Text className="text-xs text-muted">{waived}</Text> : null}
       {intent && !expired ? (
         <Text className="text-xs text-info">
           Đang chờ callback nhà cung cấp · mã {intent.txRef}
@@ -59,7 +81,7 @@ export function PaymentIntentCard({
           />{' '}
           Đã ghi nhận
         </Text>
-      ) : (
+      ) : payment.status === 'waived' ? null : (
         <Pressable
           accessibilityRole="button"
           disabled={!canPay || busy}
