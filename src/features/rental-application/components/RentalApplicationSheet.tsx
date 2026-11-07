@@ -13,6 +13,7 @@ import {
 import { themeColors } from '@/shared/config/theme'
 import {
   createRentalApplicationMobile,
+  getAcceptedTermsFields,
   getDefaultRentalExecutionPolicy,
   getLegacyRentalPackages,
   getMobileRentalApplicationContextMessage,
@@ -25,6 +26,9 @@ import {
   type MobileRentalExecutionPolicyRef,
   type MobileRentalApplicationContext,
 } from '../api/rental-application-api'
+import { getRentalApplicationErrorMessage } from '../api/rental-application-errors'
+import { ExecutionPolicySummary } from './execution-policy-summary'
+import { TermsConsentCheckbox } from './terms-consent-checkbox'
 import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
@@ -55,6 +59,7 @@ export function RentalApplicationSheet({
     useState<MobileRentalExecutionPolicyRef | null>(null)
   const [acknowledged, setAcknowledged] = useState<string[]>([])
   const [executionPolicyAccepted, setExecutionPolicyAccepted] = useState(false)
+  const [termsAccepted, setTermsAccepted] = useState(false)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -75,6 +80,7 @@ export function RentalApplicationSheet({
     setSelectedPackageId(first?.packageId ?? '')
     setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(first))
     setExecutionPolicyAccepted(false)
+    setTermsAccepted(false)
   }, [apartmentId])
 
   const refreshContext = useCallback((): void => {
@@ -136,6 +142,7 @@ export function RentalApplicationSheet({
       .filter(item => item.required)
       .map(item => item.id) ?? []
   const allAcknowledged = requiredIds.every(id => acknowledged.includes(id))
+  const termsReady = !context?.terms || termsAccepted
   const canContinue = Boolean(
     context?.enabled &&
     context?.eligible &&
@@ -162,6 +169,7 @@ export function RentalApplicationSheet({
       !selectedPackage ||
       !canContinue ||
       !allAcknowledged ||
+      !termsReady ||
       !policySelectionReady ||
       (selectedExecutionPolicy !== null && !executionPolicyAccepted)
     )
@@ -215,15 +223,12 @@ export function RentalApplicationSheet({
         disclosureVersion: latestContext.disclosure.version,
         acknowledgedDisclosureIds: acknowledged,
         ...(selectedExecutionPolicy ? { selectedExecutionPolicy } : {}),
+        ...getAcceptedTermsFields(latestContext),
       })
       setSubmitted(true)
       setSubmittedExecutionPolicy(selectedExecutionPolicy)
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : 'Không thể gửi yêu cầu thuê'
-      )
+      setError(getRentalApplicationErrorMessage(submitError))
     } finally {
       setSaving(false)
     }
@@ -421,7 +426,7 @@ export function RentalApplicationSheet({
                   {selectedExecutionPolicy ? (
                     <Pressable
                       accessibilityRole="checkbox"
-                      accessibilityLabel="Xác nhận policy thực hiện hợp đồng"
+                      accessibilityLabel="Xác nhận thứ tự ký và đặt cọc"
                       accessibilityState={{ checked: executionPolicyAccepted }}
                       onPress={() =>
                         setExecutionPolicyAccepted(current => !current)
@@ -439,7 +444,7 @@ export function RentalApplicationSheet({
                       />
                       <Text className="flex-1 text-sm text-fg">
                         Tôi xác nhận thứ tự cọc/ký, điều kiện hiệu lực và quy
-                        tắc hoàn/hủy theo policy đã chọn.
+                        tắc hoàn/hủy theo phương án đã chọn.
                       </Text>
                     </Pressable>
                   ) : null}
@@ -473,6 +478,13 @@ export function RentalApplicationSheet({
                       </Text>
                     </Pressable>
                   ))}
+                  {context.terms ? (
+                    <TermsConsentCheckbox
+                      terms={context.terms}
+                      checked={termsAccepted}
+                      onToggle={() => setTermsAccepted(current => !current)}
+                    />
+                  ) : null}
                   {error ? (
                     <Text className="text-sm text-danger">{error}</Text>
                   ) : null}
@@ -488,6 +500,7 @@ export function RentalApplicationSheet({
                       accessibilityRole="button"
                       disabled={
                         !allAcknowledged ||
+                        !termsReady ||
                         !policySelectionReady ||
                         (selectedExecutionPolicy !== null &&
                           !executionPolicyAccepted) ||
@@ -597,7 +610,7 @@ function RentalExecutionPolicySelector({
     return (
       <View className="rounded-xl border border-border bg-surface-muted p-3">
         <Text className="text-xs text-muted">
-          Policy thực hiện hợp đồng sẽ theo cấu hình đã công bố của gói thuê.
+          Thứ tự ký và đặt cọc sẽ theo cấu hình đã công bố của gói thuê.
         </Text>
       </View>
     )
@@ -637,45 +650,11 @@ function RentalExecutionPolicySelector({
               </Text>
             </View>
             <Text className="mt-1 text-xs text-muted">
-              Phiên bản {policy.version} · Mã policy {policy.policyId}
+              Phiên bản {policy.version}
             </Text>
           </Pressable>
         )
       })}
-    </View>
-  )
-}
-
-function ExecutionPolicySummary({
-  policy,
-}: {
-  policy: MobileRentalExecutionPolicyRef | null
-}): React.ReactElement {
-  return (
-    <View
-      accessibilityLabel="Tóm tắt policy thực hiện hợp đồng chỉ đọc"
-      className="rounded-xl border border-primary/30 bg-primary-soft p-3 gap-1"
-    >
-      <View className="flex-row items-center gap-2">
-        <Ionicons
-          name="shield-checkmark-outline"
-          size={17}
-          color={themeColors.primary}
-        />
-        <Text className="flex-1 text-sm font-bold text-fg">
-          Policy thực hiện hợp đồng
-        </Text>
-      </View>
-      <Text className="text-xs text-muted">
-        {policy
-          ? `${getRentalExecutionStrategyLabel(policy.strategy)} · phiên bản ${policy.version}`
-          : 'Theo cấu hình đã công bố của gói thuê'}
-      </Text>
-      {policy ? (
-        <Text selectable className="font-mono text-[10px] text-muted">
-          Policy: {policy.policyId} · Hash: {policy.contentHash}
-        </Text>
-      ) : null}
     </View>
   )
 }

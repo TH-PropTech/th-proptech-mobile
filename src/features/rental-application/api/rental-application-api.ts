@@ -12,6 +12,15 @@ export interface MobileRentalApplicationInput {
   disclosureVersion: string
   acknowledgedDisclosureIds: string[]
   selectedExecutionPolicy?: MobileRentalExecutionPolicyRef
+  acceptedTermsVersion?: number
+  acceptedTermsHash?: string
+}
+
+export interface MobileRentalTermsRef {
+  key: string
+  version: number
+  hash: string
+  url: string
 }
 
 export type SelectableRentalPackageDuration = 3 | 6 | 12 | 24
@@ -61,6 +70,21 @@ export interface MobileRentalApplicationContext {
     hash: string
     items: { id: string; title: string; body: string; required: boolean }[]
   }
+  terms?: MobileRentalTermsRef | null
+}
+
+export function getAcceptedTermsFields(
+  context: Pick<MobileRentalApplicationContext, 'terms'>
+): Pick<
+  MobileRentalApplicationInput,
+  'acceptedTermsVersion' | 'acceptedTermsHash'
+> {
+  return context.terms
+    ? {
+        acceptedTermsVersion: context.terms.version,
+        acceptedTermsHash: context.terms.hash,
+      }
+    : {}
 }
 
 export interface MobileRentalApplication {

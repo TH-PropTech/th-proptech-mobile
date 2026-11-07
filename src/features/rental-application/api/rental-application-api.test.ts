@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '@/shared/api/api-client'
 import {
   createRentalApplicationMobile,
+  getAcceptedTermsFields,
   getLegacyRentalPackages,
   getDefaultRentalExecutionPolicy,
   getMobileRentalApplicationContextMessage,
@@ -55,6 +56,42 @@ describe('mobile rental application API', () => {
         'future-payment-and-signing',
       ],
     })
+  })
+
+  it('builds accepted terms fields from the context terms reference', () => {
+    expect(
+      getAcceptedTermsFields({
+        terms: { key: 'rental', version: 3, hash: 'abc', url: '/terms' },
+      })
+    ).toEqual({ acceptedTermsVersion: 3, acceptedTermsHash: 'abc' })
+    expect(getAcceptedTermsFields({ terms: null })).toEqual({})
+    expect(getAcceptedTermsFields({})).toEqual({})
+  })
+
+  it('sends accepted terms version and hash to the backend', async () => {
+    vi.mocked(apiClient.post).mockResolvedValue({ _id: 'application-1' })
+
+    await createRentalApplicationMobile({
+      apartmentId: 'apartment-1',
+      packageId: 'pkg-12',
+      packageVersion: 3,
+      occupants: 2,
+      moveInDate: '2030-01-01',
+      occupation: 'Engineer',
+      hasPets: false,
+      disclosureVersion: 'rental-review-v1',
+      acknowledgedDisclosureIds: [],
+      acceptedTermsVersion: 3,
+      acceptedTermsHash: 'abc',
+    })
+
+    expect(apiClient.post).toHaveBeenCalledWith(
+      '/rental-applications',
+      expect.objectContaining({
+        acceptedTermsVersion: 3,
+        acceptedTermsHash: 'abc',
+      })
+    )
   })
 
   it('loads server-owned context before opening the review sheet', async () => {
