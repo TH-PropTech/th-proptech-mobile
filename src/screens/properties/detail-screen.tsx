@@ -31,6 +31,7 @@ import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNot
 import { PropertyP1Features } from './components/property-p1-features'
 import { themeColors } from '@/shared/config/theme'
 import { getAvailabilityBadge } from '@/features/properties/availability-badge'
+import { isOwnListing } from '@/features/properties/own-listing'
 
 interface DetailScreenProps {
   id: string
@@ -202,16 +203,18 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         >
           <Ionicons name="arrow-back" size={20} color={themeColors.onPrimary} />
         </Pressable>
-        <Pressable
-          onPress={() => toggleFavorite(property.id, property.title)}
-          className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
-        >
-          <Ionicons
-            name={favorite ? 'heart' : 'heart-outline'}
-            size={20}
-            color={favorite ? themeColors.danger : themeColors.onPrimary}
-          />
-        </Pressable>
+        {!isOwnListing(property, user) && (
+          <Pressable
+            onPress={() => toggleFavorite(property.id, property.title)}
+            className="h-10 w-10 items-center justify-center rounded-full bg-black/45 active:bg-black/60 shadow-md"
+          >
+            <Ionicons
+              name={favorite ? 'heart' : 'heart-outline'}
+              size={20}
+              color={favorite ? themeColors.danger : themeColors.onPrimary}
+            />
+          </Pressable>
+        )}
       </View>
 
       <ScrollView
