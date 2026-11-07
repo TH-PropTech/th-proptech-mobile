@@ -4,11 +4,31 @@ export interface HandoverFormValues {
   electricity: string
   water: string
   keyCount: string
+  /** Số ảnh công tơ đã chọn cho từng loại. */
+  electricityPhotoCount: number
+  waterPhotoCount: number
 }
 
 export type HandoverFormErrors = Partial<
-  Record<'electricity' | 'water' | 'keyCount', string>
+  Record<
+    'electricity' | 'water' | 'keyCount' | 'electricityPhotos' | 'waterPhotos',
+    string
+  >
 >
+
+export interface MeterPhotoUrls {
+  electricity: string[]
+  water: string[]
+}
+
+/** Dữ liệu ghi biên bản (nhận nhà hoặc trả nhà); ảnh công tơ bắt buộc. */
+export interface HandoverFormInput {
+  electricity: number
+  water: number
+  keyCount: number
+  notes?: string
+  meterPhotos: MeterPhotoUrls
+}
 
 const toWholeNumber = (value: string): number | null => {
   const text = value.trim()
@@ -19,7 +39,7 @@ export function parseWholeNumber(value: string): number | null {
   return toWholeNumber(value)
 }
 
-/** Kiểm biên bản nhận nhà trước khi gửi: chỉ số nguyên không âm, ảnh công tơ là tùy chọn. */
+/** Kiểm biên bản trước khi gửi: chỉ số nguyên không âm, mỗi loại công tơ 1–3 ảnh. */
 export function validateHandoverForm(
   values: HandoverFormValues
 ): HandoverFormErrors {
@@ -30,5 +50,26 @@ export function validateHandoverForm(
     errors.water = 'Vui lòng nhập chỉ số nước (số nguyên).'
   if (toWholeNumber(values.keyCount) === null)
     errors.keyCount = 'Vui lòng nhập số chìa khóa.'
+  if (values.electricityPhotoCount < 1)
+    errors.electricityPhotos = 'Vui lòng tải ít nhất một ảnh công tơ điện.'
+  if (values.waterPhotoCount < 1)
+    errors.waterPhotos = 'Vui lòng tải ít nhất một ảnh công tơ nước.'
   return errors
+}
+
+/** Gộp giá trị đã kiểm với URL ảnh đã tải thành payload gửi máy chủ. */
+export function buildHandoverInput(
+  values: Pick<HandoverFormValues, 'electricity' | 'water' | 'keyCount'> & {
+    notes: string
+  },
+  meterPhotos: MeterPhotoUrls
+): HandoverFormInput {
+  const notes = values.notes.trim()
+  return {
+    electricity: parseWholeNumber(values.electricity) ?? 0,
+    water: parseWholeNumber(values.water) ?? 0,
+    keyCount: parseWholeNumber(values.keyCount) ?? 0,
+    ...(notes ? { notes } : {}),
+    meterPhotos,
+  }
 }

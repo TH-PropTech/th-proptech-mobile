@@ -115,6 +115,34 @@ export const getDepositStatement = (
 ): Promise<DepositStatement | null> =>
   getOrNull<DepositStatement>(statementPath(id))
 
+export interface RecordMoveOutInput {
+  handedBackAt: string
+  electricity: number
+  water: number
+  keyCount: number
+  meterPhotos: { electricity: string[]; water: string[] }
+  notes?: string
+  acknowledgeMeterRegression?: boolean
+}
+
+/** Chủ nhà ghi biên bản trả nhà (`POST /move-out-handovers/contract/:id`). */
+export const recordMoveOutHandover = (
+  id: string,
+  input: RecordMoveOutInput
+): Promise<MoveOutHandover> => apiClient.post(handoverPath(id), input)
+
+/** Máy chủ bọc mã miền ở `details.code` (409 khi chỉ số trả nhà nhỏ hơn lúc nhận nhà). */
+export function isMeterRegressionError(error: unknown): boolean {
+  if (!(error instanceof ApiClientError) || error.status !== 409) return false
+  const details: unknown = error.body?.details
+  return (
+    typeof details === 'object' &&
+    details !== null &&
+    'code' in details &&
+    details.code === 'METER_READING_REGRESSION'
+  )
+}
+
 export const confirmMoveOutHandover = (
   id: string,
   handoverHash: string

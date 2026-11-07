@@ -22,6 +22,11 @@ import {
   NextActionCard,
 } from '@/features/contracts/components/contract-overview-cards'
 import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
+import { LandlordMoveOutCard } from '@/features/contracts/components/LandlordMoveOutCard'
+import {
+  canRecordMoveOut,
+  resolveContractViewerRole,
+} from '@/features/contracts/components/contract-viewer'
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
 import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
@@ -100,8 +105,9 @@ export function ContractDetailScreen({
     }
   }, [contractId])
 
-  const signerRole = user.roles?.includes('landlord') ? 'landlord' : 'tenant'
-  const moveOut = useMoveOut(signerRole === 'tenant' ? contractId : null)
+  const signerRole = resolveContractViewerRole(contract, user.id)
+  const settlement = view?.settlement ?? null
+  const moveOut = useMoveOut(signerRole ? contractId : null)
 
   const reload = async (): Promise<void> => {
     const [nextView, nextContract] = await Promise.all([
@@ -127,7 +133,7 @@ export function ContractDetailScreen({
   )
 
   const handleSettlementPay = async (): Promise<void> => {
-    const settlementId = contract?.settlement?.id
+    const settlementId = settlement?.id
     if (!settlementId) return
     setActionBusy(true)
     setActionMessage(null)
@@ -154,7 +160,7 @@ export function ContractDetailScreen({
   const handleRecordHandover = async (
     input: HandoverFormInput
   ): Promise<void> => {
-    const settlementId = contract?.settlement?.id
+    const settlementId = settlement?.id
     if (!settlementId) return
     setActionBusy(true)
     setActionMessage(null)
@@ -177,7 +183,6 @@ export function ContractDetailScreen({
   }
 
   const handleConfirmHandover = async (): Promise<void> => {
-    const settlement = contract?.settlement
     if (!settlement?.id || !settlement.handover?.handoverHash) return
     setActionBusy(true)
     setActionMessage(null)
@@ -233,11 +238,13 @@ export function ContractDetailScreen({
             landlord={view.parties.landlord}
             currentUserId={user.id}
           />
-          <MobileContractTrustPanel
-            contractId={contractId}
-            signerRole={signerRole}
-            onSigned={() => void reload().catch(() => undefined)}
-          />
+          {signerRole ? (
+            <MobileContractTrustPanel
+              contractId={contractId}
+              signerRole={signerRole}
+              onSigned={() => void reload().catch(() => undefined)}
+            />
+          ) : null}
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
           ) : null}
@@ -245,17 +252,28 @@ export function ContractDetailScreen({
           {signerRole === 'tenant' && moveOut.stage !== 'not-started' ? (
             <MoveOutCards state={moveOut} />
           ) : null}
+          {signerRole === 'landlord' ? (
+            <LandlordMoveOutCard
+              contractId={contractId}
+              state={moveOut}
+              canRecord={canRecordMoveOut(
+                signerRole,
+                contract?.status,
+                settlement
+              )}
+            />
+          ) : null}
           {depositAgreement ? (
             <DepositActionCard
               agreement={depositAgreement}
               onRefresh={setDepositAgreement}
             />
           ) : null}
-          {contract?.settlement ? (
+          {settlement && signerRole ? (
             <>
               <SettlementCard
                 role={signerRole}
-                settlement={contract.settlement}
+                settlement={settlement}
                 busy={actionBusy}
                 onPay={handleSettlementPay}
                 onRefresh={() => void reload()}
@@ -263,10 +281,10 @@ export function ContractDetailScreen({
               <HandoverCard
                 role={signerRole}
                 enabled={
-                  contract.status === 'active' ||
+                  contract?.status === 'active' ||
                   view.contract.executionPolicy.activationReady
                 }
-                handover={contract.settlement.handover}
+                handover={settlement.handover}
                 busy={actionBusy}
                 onRecord={handleRecordHandover}
                 onConfirm={handleConfirmHandover}

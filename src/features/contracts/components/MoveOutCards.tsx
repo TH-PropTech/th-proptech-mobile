@@ -35,7 +35,7 @@ const meterPhotoUrls = (handover: MoveOutHandover): string[] => [
   ...(handover.meterPhotos?.water ?? []),
 ]
 
-function HandoverDetails({
+export function HandoverDetails({
   handover,
 }: {
   handover: MoveOutHandover

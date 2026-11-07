@@ -16,6 +16,8 @@ export interface MobileContract {
   contractCode: string
   propertyTitle: string
   status: MobileContractStatus
+  tenantId: string
+  landlordId: string
   monthlyRent: number
   deposit: number
   signedByTenant: boolean
@@ -28,7 +30,6 @@ export interface MobileContract {
   flow?: MobileContractFlow | null
   depositDetails?: MobileContractDeposit | null
   financialSummary?: MobileFinancialSummary | null
-  settlement?: MobileContractSettlement | null
 }
 
 export interface MobileContractFlow {
@@ -105,6 +106,7 @@ export interface MobileContractSettlement {
     revision: number
     completedAt?: string | null
     handoverHash?: string | null
+    meterPhotos?: { electricity: string[]; water: string[] } | null
   } | null
 }
 
@@ -195,6 +197,8 @@ export interface MobileContractView {
     status: string
     txHash: string | null
   }
+  /** Quyết toán nhận nhà kèm biên bản; `GET /contracts/:id` không trả trường này. */
+  settlement?: MobileContractSettlement | null
 }
 
 export type MobileSmartCaStatus =
