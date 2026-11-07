@@ -1,9 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import {
   canTenantPaySettlement,
+  settlementLineLabel,
   settlementStatusLabel,
 } from './settlement-state'
 import { canConfirmHandover, canRecordHandover } from './handover-state'
+
+describe('settlement labels never expose backend codes', () => {
+  it('maps known line kinds to Vietnamese', () => {
+    expect(settlementLineLabel('FIRST_RENT')).toBe('Tiền thuê kỳ đầu')
+    expect(settlementLineLabel('DEPOSIT_TOPUP')).toBe('Tiền cọc bổ sung')
+    expect(settlementLineLabel('TENANT_SERVICE_FEE')).toBe('Phí dịch vụ')
+  })
+
+  it('humanizes unknown or empty line kinds', () => {
+    expect(settlementLineLabel('SOMETHING_NEW')).toBe('Khoản khác')
+    expect(settlementLineLabel('')).toBe('Khoản khác')
+  })
+
+  it('humanizes unknown statuses', () => {
+    expect(settlementStatusLabel('weird-status')).toBe('Đang cập nhật')
+  })
+})
 
 describe('settlement and handover role gates', () => {
   it('only allows tenants to pay open settlements', () => {

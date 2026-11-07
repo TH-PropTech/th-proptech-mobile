@@ -36,12 +36,12 @@ export function HandoverCard({
         </Text>
       </View>
       <Text className="text-xs text-muted">
-        Phiên bản {handover?.revision ?? 0}. Hai bên xác nhận cùng một mã băm
-        biên bản.
+        Phiên bản {handover?.revision ?? 0}. Hai bên xác nhận cùng một mã xác
+        thực nội dung biên bản.
       </Text>
       {handover?.handoverHash ? (
         <Text selectable className="font-mono text-[10px] text-muted">
-          Hash: {handover.handoverHash}
+          Mã xác thực nội dung: {handover.handoverHash}
         </Text>
       ) : null}
       {photos.length > 0 ? (

@@ -5,6 +5,7 @@ import type {
 } from './settlement-state'
 import {
   canTenantPaySettlement,
+  settlementLineLabel,
   settlementStatusLabel,
 } from './settlement-state'
 
@@ -43,7 +44,8 @@ export function SettlementCard({
       <View className="gap-1">
         {settlement.lines.map(line => (
           <Text key={line.kind} className="text-xs text-muted">
-            {line.kind}: {line.amount.toLocaleString('vi-VN')} VND
+            {settlementLineLabel(line.kind)}:{' '}
+            {line.amount.toLocaleString('vi-VN')} VND
           </Text>
         ))}
       </View>
