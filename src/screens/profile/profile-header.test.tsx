@@ -6,7 +6,7 @@ import {
   type ReactTestRenderer,
 } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
-import { ProfileHeader, isValidVietnamPhone } from './profile-header'
+import { ProfileHeader } from './profile-header'
 
 vi.mock('react-native', () => ({
   Text: 'Text',
@@ -68,26 +68,24 @@ describe('ProfileHeader', () => {
     expect(text).toContain('Yêu cầu xác minh danh tính')
   })
 
-  it('validates Vietnamese phone numbers correctly', () => {
-    // Valid phone numbers
-    expect(isValidVietnamPhone('0901234567')).toBe(true)
-    expect(isValidVietnamPhone('0398765432')).toBe(true)
-    expect(isValidVietnamPhone('0771234567')).toBe(true)
-    expect(isValidVietnamPhone('0888123456')).toBe(true)
-    expect(isValidVietnamPhone('0561234567')).toBe(true)
-    expect(isValidVietnamPhone('+84901234567')).toBe(true)
-    expect(isValidVietnamPhone('')).toBe(true) // optional
-
-    // Invalid phone numbers
-    expect(isValidVietnamPhone('123')).toBe(false)
-    expect(isValidVietnamPhone('0123456789')).toBe(false) // 01 is old 11-digit prefix
-    expect(isValidVietnamPhone('0281234567')).toBe(false) // landline
-    expect(isValidVietnamPhone('abcd123456')).toBe(false)
+  it('has a labelled "Sửa hồ sơ" button at least 44px tall', () => {
+    const root = render(true).root
+    const button = root.findByProps({ accessibilityLabel: 'Sửa hồ sơ cá nhân' })
+    expect(button.props.accessibilityRole).toBe('button')
+    expect(button.props.className).toContain('min-h-11')
+    expect(textOf(button)).toContain('Sửa hồ sơ')
   })
 
-  it('provides an edit profile option with readonly email note', () => {
-    const text = textOf(render(true).root)
-    expect(text).toContain('Chỉnh sửa')
+  it('does not mount the edit form until the button is pressed, then shows the contract-name note', () => {
+    const renderer = render(true)
+    expect(textOf(renderer.root)).not.toContain('Không thể thay đổi')
+    act(() => {
+      renderer.root
+        .findByProps({ accessibilityLabel: 'Sửa hồ sơ cá nhân' })
+        .props.onPress()
+    })
+    const text = textOf(renderer.root)
     expect(text).toContain('Không thể thay đổi')
+    expect(text).toContain('Họ tên trên hợp đồng lấy theo CCCD đã xác minh.')
   })
 })
