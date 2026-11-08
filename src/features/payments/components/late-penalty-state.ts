@@ -14,6 +14,18 @@ export function paymentTypeLabel(type: string | undefined): string {
   return TYPE_LABELS[type ?? 'rent'] ?? 'Khoản thanh toán'
 }
 
+const STATUS_LABELS: Record<string, string> = {
+  unpaid: 'Chưa thanh toán',
+  paid: 'Đã thanh toán',
+  overdue: 'Quá hạn',
+  waived: 'Đã miễn',
+}
+
+/** Nhãn trạng thái hóa đơn; không bao giờ trả mã thô của backend. */
+export function paymentStatusLabel(status: string | undefined): string {
+  return STATUS_LABELS[status ?? ''] ?? 'Không xác định'
+}
+
 /** Hóa đơn lãi chậm trả đi cùng endpoint thanh toán tiền thuê; chỉ phí nền tảng dùng endpoint hóa đơn. */
 export function usesRentEndpoint(
   payment: Pick<MobilePayment, 'type'>

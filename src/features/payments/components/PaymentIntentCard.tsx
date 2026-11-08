@@ -5,6 +5,7 @@ import { themeColors } from '@/shared/config/theme'
 import {
   accruedInterestNote,
   canPayPayment,
+  paymentStatusLabel,
   paymentTypeLabel,
   penaltyBreakdown,
   waivedNote,
@@ -46,7 +47,8 @@ export function PaymentIntentCard({
             {payment.description}
           </Text>
           <Text className="text-xs text-muted">
-            {payment.amount.toLocaleString('vi-VN')} đ · {payment.status}
+            {payment.amount.toLocaleString('vi-VN')} đ ·{' '}
+            {paymentStatusLabel(payment.status)}
           </Text>
         </View>
         {simulation ? (
