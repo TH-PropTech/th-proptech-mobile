@@ -2,11 +2,28 @@ import { describe, expect, it } from 'vitest'
 import {
   accruedInterestNote,
   canPayPayment,
+  paymentStatusLabel,
   paymentTypeLabel,
   penaltyBreakdown,
   usesRentEndpoint,
   waivedNote,
 } from './late-penalty-state'
+
+describe('paymentStatusLabel', () => {
+  it.each([
+    ['unpaid', 'Chưa thanh toán'],
+    ['paid', 'Đã thanh toán'],
+    ['overdue', 'Quá hạn'],
+    ['waived', 'Đã miễn'],
+  ])('maps %s to a Vietnamese label', (status, label) => {
+    expect(paymentStatusLabel(status)).toBe(label)
+  })
+
+  it('never returns the raw code for an unknown or missing status', () => {
+    expect(paymentStatusLabel('PENDING_REVIEW')).toBe('Không xác định')
+    expect(paymentStatusLabel(undefined)).toBe('Không xác định')
+  })
+})
 
 describe('late penalty helpers for the rent card', () => {
   it('shows days late and provisional interest for an overdue rent invoice', () => {
