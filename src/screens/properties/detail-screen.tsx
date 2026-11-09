@@ -29,6 +29,10 @@ import { PropertyReviews } from './components/property-reviews'
 import { ReportFormModal } from '@/features/safety-reports/components/ReportFormModal'
 import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNoteSheet'
 import { PropertyP1Features } from './components/property-p1-features'
+import {
+  RentalApplyCta,
+  canApplyForRental,
+} from './components/rental-apply-cta'
 import { themeColors } from '@/shared/config/theme'
 import { getAvailabilityBadge } from '@/features/properties/availability-badge'
 import { isOwnListing } from '@/features/properties/own-listing'
@@ -184,6 +188,8 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
 
   const images360 = property.images360 ?? []
   const has360 = images360.length > 0
+  const availability = getAvailabilityBadge(property)
+  const canApply = canApplyForRental(property, authenticated, user)
   const openVrTour = (): void =>
     router.push({
       pathname: '/properties/vr-tour',
@@ -561,47 +567,75 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
       {/* Pinned Bottom CTAs Bar */}
       <View
         style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-3 flex-row gap-2.5 items-center"
+        className="absolute bottom-0 left-0 right-0 border-t border-border bg-surface px-5 pt-3"
       >
-        <Pressable
-          onPress={() => setShowChat(true)}
-          className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
-        >
-          <Ionicons
-            name="chatbubble-ellipses-outline"
-            size={22}
-            color={themeColors.primary}
-          />
-        </Pressable>
+        {canApply &&
+        !availability.isApplicationAllowed &&
+        availability.label ? (
+          <Text className="text-center text-xs text-muted mb-2 font-medium">
+            {availability.label}
+          </Text>
+        ) : null}
 
-        {has360 ? (
-          <Button
-            className="flex-1 bg-surface border border-primary"
-            variant="secondary"
-            onPress={openVrTour}
+        <View className="flex-row gap-2.5 items-center">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Nhắn tin với chủ nhà"
+            onPress={() => setShowChat(true)}
+            className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
           >
-            <View className="flex-row items-center justify-center gap-1.5">
+            <Ionicons
+              name="chatbubble-ellipses-outline"
+              size={22}
+              color={themeColors.primary}
+            />
+          </Pressable>
+
+          {has360 ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Xem VR"
+              onPress={openVrTour}
+              className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
+            >
               <Ionicons
                 name="videocam-outline"
-                size={16}
+                size={22}
                 color={themeColors.primary}
               />
-              <Text className="text-primary font-semibold text-xs">Xem VR</Text>
-            </View>
+            </Pressable>
+          ) : null}
+
+          <Button
+            className="flex-1"
+            variant={canApply ? 'secondary' : 'primary'}
+            onPress={() =>
+              router.push({
+                // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                pathname: '/properties/booking' as any,
+                params: { id: property.id, title: property.title },
+              })
+            }
+          >
+            <Text
+              className={
+                canApply
+                  ? 'text-primary font-semibold text-xs'
+                  : 'text-white font-semibold text-xs'
+              }
+            >
+              Đặt lịch xem
+            </Text>
           </Button>
-        ) : null}
-        <Button
-          className="flex-1"
-          onPress={() =>
-            router.push({
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              pathname: '/properties/booking' as any,
-              params: { id: property.id, title: property.title },
-            })
-          }
-        >
-          <Text className="text-white font-semibold text-xs">Đặt lịch xem</Text>
-        </Button>
+
+          {canApply ? (
+            <RentalApplyCta
+              property={property}
+              authenticated={authenticated}
+              user={user}
+            />
+          ) : null}
+        </View>
       </View>
       {/* Landlord Chat Modal */}
       <LandlordChatModal

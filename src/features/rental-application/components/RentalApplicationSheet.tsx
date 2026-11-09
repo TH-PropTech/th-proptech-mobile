@@ -245,11 +245,11 @@ export function RentalApplicationSheet({
         <View className="max-h-[90%] rounded-t-3xl bg-surface p-5">
           <View className="mb-4 flex-row items-center justify-between">
             <Text className="font-display text-lg font-bold text-fg">
-              Đặt thuê căn hộ
+              Gửi hồ sơ thuê căn hộ
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Đóng đặt thuê"
+              accessibilityLabel="Đóng đăng ký thuê"
               onPress={onClose}
               className="h-11 w-11 items-center justify-center rounded-full bg-surface-muted"
             >
@@ -277,7 +277,7 @@ export function RentalApplicationSheet({
             activePackages.length === 0) ? (
             <Text className="text-sm text-muted">
               {!context.enabled
-                ? 'Luồng đặt thuê đang tạm bảo trì.'
+                ? 'Luồng đăng ký thuê đang tạm bảo trì.'
                 : 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'}
             </Text>
           ) : null}

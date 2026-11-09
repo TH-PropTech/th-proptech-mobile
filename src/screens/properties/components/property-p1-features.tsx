@@ -1,13 +1,9 @@
-import { Ionicons } from '@expo/vector-icons'
-import { useMemo, useState } from 'react'
-import { Pressable, Text, View } from 'react-native'
+import { useMemo } from 'react'
+import { Text, View } from 'react-native'
 import { FreshnessCard } from '@/features/listing-freshness/components/FreshnessCard'
 import { ListingQualitySection } from '@/features/listing-quality/components/ListingQualitySection'
 import { PriceBenchmarkCard } from '@/features/price-benchmark/components/PriceBenchmarkCard'
-import { RentalApplicationSheet } from '@/features/rental-application/components/RentalApplicationSheet'
 import type { PropertyDetail, UserProfile } from '@/domain/types'
-import { themeColors } from '@/shared/config/theme'
-import { getAvailabilityBadge } from '@/features/properties/availability-badge'
 import { isListingOwner } from './is-listing-owner'
 
 interface PropertyP1FeaturesProps {
@@ -21,12 +17,10 @@ export function PropertyP1Features({
   authenticated,
   user,
 }: PropertyP1FeaturesProps): React.ReactElement {
-  const [showRentalApplication, setShowRentalApplication] = useState(false)
   const viewerRoles = useMemo(
     () => user.roles ?? (user.role ? [user.role] : []),
     [user.role, user.roles]
   )
-  const availability = getAvailabilityBadge(property)
   const isOwner = isListingOwner(property, user)
 
   return (
@@ -53,69 +47,11 @@ export function PropertyP1Features({
           authenticated && viewerRoles.includes('landlord') && isOwner
         )}
       />
-      {authenticated ? (
-        <View className="gap-3">
-          {viewerRoles.includes('tenant') && !isOwner ? (
-            <FeatureButton
-              icon="document-attach-outline"
-              label={
-                availability.isApplicationAllowed
-                  ? 'Đặt thuê căn hộ'
-                  : `Không thể đặt thuê · ${availability.label}`
-              }
-              primary
-              disabled={!availability.isApplicationAllowed}
-              onPress={() => setShowRentalApplication(true)}
-            />
-          ) : null}
-        </View>
-      ) : (
+      {!authenticated ? (
         <Text className="text-xs text-muted">
           Đăng nhập để ghi chú hoặc đăng ký thuê.
         </Text>
-      )}
-      <RentalApplicationSheet
-        visible={showRentalApplication}
-        apartmentId={property.id}
-        onClose={() => setShowRentalApplication(false)}
-      />
+      ) : null}
     </View>
-  )
-}
-
-function FeatureButton({
-  icon,
-  label,
-  primary = false,
-  disabled = false,
-  onPress,
-}: {
-  icon: React.ComponentProps<typeof Ionicons>['name']
-  label: string
-  primary?: boolean
-  disabled?: boolean
-  onPress: () => void
-}): React.ReactElement {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      className={`min-h-12 flex-row items-center justify-center gap-2 rounded-xl px-3 ${
-        primary ? 'bg-primary' : 'border border-border bg-surface-muted'
-      } ${disabled ? 'opacity-50' : ''}`}
-    >
-      <Ionicons
-        name={icon}
-        size={17}
-        color={primary ? themeColors.onPrimary : themeColors.primary}
-      />
-      <Text
-        className={`text-xs font-bold ${primary ? 'text-on-primary' : 'text-fg'}`}
-      >
-        {label}
-      </Text>
-    </Pressable>
   )
 }

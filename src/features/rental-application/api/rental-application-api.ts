@@ -209,7 +209,7 @@ export function getMobileRentalApplicationContextMessage(
   selectablePackageCount: number,
   legacyPackageCount: number
 ): string {
-  if (!context.enabled) return 'Luồng đặt thuê đang tạm bảo trì.'
+  if (!context.enabled) return 'Luồng đăng ký thuê đang tạm bảo trì.'
   if (!context.eligible) return 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'
   if (selectablePackageCount === 0 && legacyPackageCount > 0) {
     return 'Căn hộ chỉ còn gói 1 tháng legacy để xem; không thể tạo đơn thuê mới.'
