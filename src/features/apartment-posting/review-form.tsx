@@ -28,7 +28,6 @@ interface ReviewFormProps {
     ward: string
     street: string
     projectName: string
-    projectId: string
     title: string
     description: string
     category: string
