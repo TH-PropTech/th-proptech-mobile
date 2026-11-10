@@ -99,6 +99,11 @@ interface HistoryChat {
   messages?: { role: string; content: string; metadata?: ChatMetadata }[]
 }
 
+function formatCardPrice(price: number): string {
+  const inMillions = price >= 1_000 ? price / 1_000_000 : price
+  return formatMonthlyRent(inMillions)
+}
+
 export function AssistantScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
@@ -416,17 +421,14 @@ export function AssistantScreen(): React.ReactElement {
                             <Text className="font-body text-[10px] text-muted">
                               {card.location}
                             </Text>
-                            {(card.landlordName || card.landlordPhone) && (
+                            {card.landlordName && (
                               <Text className="font-body text-[9px] text-primary">
-                                Chủ: {card.landlordName || 'Chưa rõ'}{' '}
-                                {card.landlordPhone
-                                  ? `(${card.landlordPhone})`
-                                  : ''}
+                                Chủ: {card.landlordName}
                               </Text>
                             )}
                             <View className="flex-row items-center justify-between mt-2 pt-1 border-t border-border/30">
                               <Text className="font-bold text-xs text-primary">
-                                {formatMonthlyRent(card.price)}
+                                {formatCardPrice(card.price)}
                               </Text>
                               <View className="flex-row gap-1.5">
                                 <Pressable
@@ -484,17 +486,13 @@ export function AssistantScreen(): React.ReactElement {
                           <Text className="font-body text-[10px] text-muted">
                             {item.propertyCard.location}
                           </Text>
-                          {(item.propertyCard.landlordName ||
-                            item.propertyCard.landlordPhone) && (
+                          {item.propertyCard.landlordName && (
                             <Text className="font-body text-[9px] text-primary">
-                              Chủ: {item.propertyCard.landlordName || 'Chưa rõ'}{' '}
-                              {item.propertyCard.landlordPhone
-                                ? `(${item.propertyCard.landlordPhone})`
-                                : ''}
+                              Chủ: {item.propertyCard.landlordName}
                             </Text>
                           )}
                           <Text className="font-bold text-xs text-primary mt-1">
-                            {formatMonthlyRent(item.propertyCard.price)}
+                            {formatCardPrice(item.propertyCard.price)}
                           </Text>
                         </View>
                       </Pressable>
@@ -529,11 +527,11 @@ export function AssistantScreen(): React.ReactElement {
         />
 
         {/* Suggestion Chips */}
-        <View className="px-5 py-2">
+        <View className="py-2">
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: 8 }}
+            contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
           >
             {quickPrompts.map(prompt => (
               <Pressable
