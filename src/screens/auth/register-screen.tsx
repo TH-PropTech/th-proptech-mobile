@@ -72,7 +72,7 @@ export function RegisterScreen(): React.ReactElement {
         phone: form.phone,
         password: form.password,
         fullName: form.fullName,
-        role: form.role,
+        userType: form.role,
         otp,
       })
 

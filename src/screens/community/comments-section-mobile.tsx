@@ -80,7 +80,7 @@ export function CommentsSectionMobile({
   const isStaffOrAdmin = React.useMemo(() => {
     if (!currentUser) return false
     const r =
-      currentUser.role || (currentUser.roles && currentUser.roles[0]) || ''
+      currentUser.userType || (currentUser.roles && currentUser.roles[0]) || ''
     return r.toLowerCase() === 'staff' || r.toLowerCase() === 'admin'
   }, [currentUser])
 
