@@ -43,6 +43,5 @@ export interface LandlordListing {
   approvedAt?: string | null
   expiresAt: string | null
   projectName?: string
-  projectId?: string | null
   rentalPackages?: Record<string, unknown>[]
 }
