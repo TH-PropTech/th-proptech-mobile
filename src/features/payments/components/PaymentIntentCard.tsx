@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import type { MobilePayment, MobilePaymentInit } from '../api/payments-api'
 import { themeColors } from '@/shared/config/theme'
+import { formatPaymentDescription } from '../lib/payment-labels'
 import {
   accruedInterestNote,
   canPayPayment,
@@ -44,7 +45,7 @@ export function PaymentIntentCard({
             </Text>
           ) : null}
           <Text className="text-sm font-bold text-fg">
-            {payment.description}
+            {formatPaymentDescription(payment.description)}
           </Text>
           <Text className="text-xs text-muted">
             {payment.amount.toLocaleString('vi-VN')} đ ·{' '}

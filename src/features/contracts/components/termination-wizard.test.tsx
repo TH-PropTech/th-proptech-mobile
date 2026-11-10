@@ -1,0 +1,264 @@
+import { createElement } from 'react'
+import {
+  act,
+  create,
+  type ReactTestInstance,
+  type ReactTestRenderer,
+} from 'react-test-renderer'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type {
+  CreateTerminationInput,
+  TerminationGround,
+} from '../api/termination-api'
+import { TerminationWizard } from './termination-wizard'
+
+vi.mock('react-native', () => ({
+  ActivityIndicator: 'ActivityIndicator',
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Modal: 'Modal',
+  Platform: {
+    OS: 'ios',
+    select: vi.fn((x: Record<string, string>) => x?.default ?? ''),
+  },
+  Pressable: 'Pressable',
+  ScrollView: 'ScrollView',
+  Text: 'Text',
+  TextInput: 'TextInput',
+  View: 'View',
+}))
+
+vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
+;(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true
+
+const sampleGrounds: TerminationGround[] = [
+  {
+    code: 'LNO_172_3_A',
+    citation: 'Điểm a khoản 3 Điều 172 Luật Nhà ở 2023',
+    description: 'Chủ nhà không sửa nhà',
+  },
+]
+
+function getTextContent(node: ReactTestInstance): string {
+  if (typeof node.props.children === 'string') return node.props.children
+  if (typeof node.props.children === 'number')
+    return String(node.props.children)
+  if (Array.isArray(node.props.children)) {
+    return node.props.children
+      .map((c: unknown) => {
+        if (typeof c === 'string' || typeof c === 'number') return String(c)
+        if (c && typeof c === 'object' && 'props' in c)
+          return getTextContent(c as ReactTestInstance)
+        return ''
+      })
+      .join('')
+  }
+  return ''
+}
+
+function findByText(
+  root: ReactTestInstance,
+  text: string
+): ReactTestInstance | undefined {
+  return root.findAll(node => {
+    if (String(node.type) !== 'Text') return false
+    return getTextContent(node).includes(text)
+  })[0]
+}
+
+function findByLabel(
+  root: ReactTestInstance,
+  label: string
+): ReactTestInstance | undefined {
+  return root.findAll(node => node.props.accessibilityLabel === label)[0]
+}
+
+describe('TerminationWizard', () => {
+  let onSubmit: (input: CreateTerminationInput) => Promise<boolean>
+  let onClose: () => void
+
+  beforeEach(() => {
+    onSubmit = vi.fn().mockResolvedValue(true) as never
+    onClose = vi.fn() as never
+  })
+
+  it('renders nothing when visible is false', () => {
+    let renderer!: ReactTestRenderer
+    act(() => {
+      renderer = create(
+        createElement(TerminationWizard, {
+          visible: false,
+          onClose,
+          contractId: 'c1',
+          grounds: sampleGrounds,
+          onSubmit,
+        })
+      )
+    })
+    expect(renderer.toJSON()).toBeNull()
+  })
+
+  it('steps through agreement flow and submits', async () => {
+    let renderer!: ReactTestRenderer
+    await act(async () => {
+      renderer = create(
+        createElement(TerminationWizard, {
+          visible: true,
+          onClose,
+          contractId: 'c1',
+          grounds: sampleGrounds,
+          onSubmit,
+        })
+      )
+    })
+
+    // Step 1: Default agreement is selected. Click Tiếp tục
+    const nextBtn1 = findByLabel(renderer.root, 'Tiếp tục')
+    expect(nextBtn1).toBeDefined()
+    await act(async () => {
+      nextBtn1?.props.onPress()
+    })
+
+    // Step 2: Try click Tiếp tục without reason -> validation error
+    const nextBtn2 = findByLabel(renderer.root, 'Tiếp tục')
+    await act(async () => {
+      nextBtn2?.props.onPress()
+    })
+    expect(findByText(renderer.root, 'Vui lòng nhập lý do')).toBeDefined()
+
+    // Enter reason
+    const reasonInput = renderer.root.findAll(
+      node =>
+        String(node.type) === 'TextInput' &&
+        node.props.placeholder?.includes('lý do')
+    )[0]
+    expect(reasonInput).toBeDefined()
+    await act(async () => {
+      reasonInput?.props.onChangeText('Hai bên thỏa thuận chấm dứt sớm.')
+    })
+
+    // Click Tiếp tục -> advances to step 3
+    const nextBtn2Fresh = findByLabel(renderer.root, 'Tiếp tục')
+    await act(async () => {
+      nextBtn2Fresh?.props.onPress()
+    })
+
+    expect(findByText(renderer.root, 'Bước 3 / 3')).toBeDefined()
+    expect(
+      findByText(renderer.root, 'Hai bên thỏa thuận chấm dứt sớm.')
+    ).toBeDefined()
+
+    // Consent checkbox
+    const consent = findByLabel(
+      renderer.root,
+      'Xác nhận gửi thông báo chấm dứt'
+    )
+    expect(consent).toBeDefined()
+    await act(async () => {
+      consent?.props.onPress()
+    })
+
+    // Submit
+    const submitBtn = findByLabel(renderer.root, 'Xác nhận và gửi')
+    expect(submitBtn).toBeDefined()
+    await act(async () => {
+      submitBtn?.props.onPress()
+    })
+
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+    const callArg = vi.mocked(onSubmit).mock.calls[0]?.[0]
+    expect(callArg?.mode).toBe('agreement')
+    expect(callArg?.groundCode).toBe('MUTUAL')
+    expect(callArg?.reason).toBe('Hai bên thỏa thuận chấm dứt sớm.')
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('enforces 30 days notice for unilateral and shows warning for NO_STATED_GROUND', async () => {
+    let renderer!: ReactTestRenderer
+    await act(async () => {
+      renderer = create(
+        createElement(TerminationWizard, {
+          visible: true,
+          onClose,
+          contractId: 'c1',
+          grounds: sampleGrounds,
+          noticeDays: 30,
+          onSubmit,
+        })
+      )
+    })
+
+    // Select unilateral
+    const unilateralRadio = findByLabel(
+      renderer.root,
+      'Thông báo đơn phương chấm dứt'
+    )
+    expect(unilateralRadio).toBeDefined()
+    await act(async () => {
+      unilateralRadio?.props.onPress()
+    })
+
+    // Next to Step 2
+    const nextBtn1 = findByLabel(renderer.root, 'Tiếp tục')
+    await act(async () => {
+      nextBtn1?.props.onPress()
+    })
+
+    // Select NO_STATED_GROUND
+    const noGroundRadio = findByLabel(
+      renderer.root,
+      'Không nêu căn cứ (tự nguyện đơn phương)'
+    )
+    expect(noGroundRadio).toBeDefined()
+    await act(async () => {
+      noGroundRadio?.props.onPress()
+    })
+
+    // Input too early effective date
+    const dateInput = renderer.root.findAll(
+      node =>
+        String(node.type) === 'TextInput' &&
+        node.props.accessibilityLabel?.includes('Ngày hiệu lực')
+    )[0]
+    expect(dateInput).toBeDefined()
+    await act(async () => {
+      dateInput?.props.onChangeText('2020-01-01')
+    })
+
+    const reasonInput = renderer.root.findAll(
+      node =>
+        String(node.type) === 'TextInput' &&
+        node.props.placeholder?.includes('lý do')
+    )[0]
+    await act(async () => {
+      reasonInput?.props.onChangeText('Đơn phương nghỉ thuê.')
+    })
+
+    // Click next -> fails with date too early error
+    const nextBtn2 = findByLabel(renderer.root, 'Tiếp tục')
+    await act(async () => {
+      nextBtn2?.props.onPress()
+    })
+
+    expect(findByText(renderer.root, 'báo trước')).toBeDefined()
+
+    // Fix date to valid future date (>= 30 days)
+    await act(async () => {
+      dateInput?.props.onChangeText('2099-12-31')
+    })
+    const nextBtn2Fresh = findByLabel(renderer.root, 'Tiếp tục')
+    await act(async () => {
+      nextBtn2Fresh?.props.onPress()
+    })
+
+    expect(findByText(renderer.root, 'Bước 3 / 3')).toBeDefined()
+    // Verify BLDS 328 & 428 warning is shown for NO_STATED_GROUND
+    expect(
+      findByText(
+        renderer.root,
+        'Điều 328 khoản 2 và Điều 428 Bộ luật Dân sự 2015'
+      )
+    ).toBeDefined()
+  })
+})
