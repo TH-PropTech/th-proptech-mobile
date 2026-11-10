@@ -14,7 +14,7 @@ export function canApplyForRental(
   user: UserProfile | undefined | null
 ): boolean {
   if (!property || !authenticated || !user) return false
-  const viewerRoles = user.roles ?? (user.role ? [user.role] : [])
+  const viewerRoles = user.roles ?? (user.userType ? [user.userType] : [])
   const isOwner = isListingOwner(property, user)
   return viewerRoles.includes('tenant') && !isOwner
 }

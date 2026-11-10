@@ -18,8 +18,8 @@ export function PropertyP1Features({
   user,
 }: PropertyP1FeaturesProps): React.ReactElement {
   const viewerRoles = useMemo(
-    () => user.roles ?? (user.role ? [user.role] : []),
-    [user.role, user.roles]
+    () => user.roles ?? (user.userType ? [user.userType] : []),
+    [user.userType, user.roles]
   )
   const isOwner = isListingOwner(property, user)
 

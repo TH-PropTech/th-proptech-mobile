@@ -1,7 +1,7 @@
 export type AppRole = 'tenant' | 'landlord'
 
 interface RoleSource {
-  role?: string | null
+  userType?: string | null
   roles?: readonly string[] | null
 }
 
@@ -10,7 +10,7 @@ const TENANT_ALIASES = new Set(['tenant', 'renter', 'user', 'customer'])
 
 /** Roles the authenticated account really has. Empty source defaults to tenant. */
 export function getAvailableRoles(user?: RoleSource | null): AppRole[] {
-  const raw = [user?.role, ...(user?.roles ?? [])]
+  const raw = [user?.userType, ...(user?.roles ?? [])]
   const found = new Set<AppRole>()
   for (const item of raw) {
     const value = item?.trim().toLowerCase()
