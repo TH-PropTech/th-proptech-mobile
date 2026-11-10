@@ -11,14 +11,13 @@ import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { PropertyCard } from '@/features/properties/property-card'
-import { ProjectCard } from '@/features/properties/project-card'
 import { EmptyState } from '@/shared/ui/empty-state'
 import { themeColors } from '@/shared/config/theme'
 import { ListingCardSkeletonList } from '@/features/properties/listing-card-skeleton'
 import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
-import { PropertyPopup, ProjectPopup } from './components/map-popups'
+import { PropertyPopup } from './components/map-popups'
 import { CompareModal } from '../properties/components/compare-modal'
 import { ExploreMapView } from './components/explore-map-view'
 
@@ -95,120 +94,25 @@ export function ExploreScreen(): React.ReactElement {
         </View>
       </View>
 
-      {/* Tab Switcher - Căn hộ vs Dự án */}
-      <View className="px-5 py-2.5 bg-bg">
-        <View className="flex-row rounded-full bg-surface-muted p-1 border border-border">
-          <Pressable
-            onPress={() => {
-              state.setActiveTab('single')
-              state.setSelectedMapProp(null)
-              state.setSelectedProjectId(null)
-            }}
-            style={
-              state.activeTab === 'single'
-                ? {
-                    backgroundColor: '#C65A3A',
-                    elevation: 1,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: 0.15,
-                    shadowRadius: 1.5,
-                  }
-                : undefined
-            }
-            className="flex-1 rounded-full py-2 items-center justify-center"
-          >
-            <Text
-              style={
-                state.activeTab === 'single'
-                  ? { color: '#FFFFFF' }
-                  : { color: '#8E7A6E' }
-              }
-              className="font-display font-bold text-xs"
-            >
-              Căn hộ thuê lẻ
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              state.setActiveTab('project')
-              state.setSelectedMapProj(null)
-              state.setSelectedProjectId(null)
-            }}
-            style={
-              state.activeTab === 'project'
-                ? {
-                    backgroundColor: '#C65A3A',
-                    elevation: 1,
-                    shadowColor: '#000',
-                    shadowOffset: { width: 0, height: 1 },
-                    shadowOpacity: 0.15,
-                    shadowRadius: 1.5,
-                  }
-                : undefined
-            }
-            className="flex-1 rounded-full py-2 items-center justify-center"
-          >
-            <Text
-              style={
-                state.activeTab === 'project'
-                  ? { color: '#FFFFFF' }
-                  : { color: '#8E7A6E' }
-              }
-              className="font-display font-bold text-xs"
-            >
-              Dự án / Tòa nhà
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {/* Search Bar & Toggle Filter Button / Drill-down Header */}
-      {state.activeTab === 'single' && state.selectedProjectId ? (
-        <View className="px-5 py-3 border-b border-border/40 bg-surface flex-row items-center justify-between">
-          <View className="flex-1 mr-3">
-            <Text className="text-[10px] font-bold text-primary uppercase">
-              Đang xem dự án
-            </Text>
-            <Text
-              numberOfLines={1}
-              className="font-display text-sm font-bold text-fg mt-0.5"
-            >
-              {state.allProjects.find(p => p.id === state.selectedProjectId)
-                ?.title || 'Chi tiết dự án'}
-            </Text>
-          </View>
-          <Pressable
-            onPress={() => state.setSelectedProjectId(null)}
-            className="flex-row items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-surface active:opacity-60"
-          >
-            <Ionicons name="arrow-back" size={14} color="#8E7A6E" />
-            <Text className="font-display font-bold text-xs text-muted">
-              Quay lại
-            </Text>
-          </Pressable>
-        </View>
-      ) : (
-        <FilterSection
-          activeTab={state.activeTab}
-          query={state.query}
-          setQuery={state.setQuery}
-          triggerSearch={state.triggerSearch}
-          showFilters={state.showFilters}
-          setShowFilters={state.setShowFilters}
-          onlyAvailable={state.onlyAvailable}
-          setOnlyAvailable={state.setOnlyAvailable}
-          selectedCity={state.selectedCity}
-          setSelectedCity={state.setSelectedCity}
-          maxPrice={state.maxPrice}
-          setMaxPrice={state.setMaxPrice}
-          selectedBeds={state.selectedBeds}
-          setSelectedBeds={state.setSelectedBeds}
-          selectedAmenities={state.selectedAmenities}
-          setSelectedAmenities={state.setSelectedAmenities}
-          resetFilters={state.resetFilters}
-        />
-      )}
+      {/* Search Bar & Toggle Filter Button */}
+      <FilterSection
+        query={state.query}
+        setQuery={state.setQuery}
+        triggerSearch={state.triggerSearch}
+        showFilters={state.showFilters}
+        setShowFilters={state.setShowFilters}
+        onlyAvailable={state.onlyAvailable}
+        setOnlyAvailable={state.setOnlyAvailable}
+        selectedCity={state.selectedCity}
+        setSelectedCity={state.setSelectedCity}
+        maxPrice={state.maxPrice}
+        setMaxPrice={state.setMaxPrice}
+        selectedBeds={state.selectedBeds}
+        setSelectedBeds={state.setSelectedBeds}
+        selectedAmenities={state.selectedAmenities}
+        setSelectedAmenities={state.setSelectedAmenities}
+        resetFilters={state.resetFilters}
+      />
 
       {/* Map View or List View */}
       {state.viewMode === 'map' ? (
@@ -216,11 +120,8 @@ export function ExploreScreen(): React.ReactElement {
           <ExploreMapView
             mapRegion={state.mapRegion}
             setMapRegion={region => state.setMapRegion(region)}
-            activeTab={state.activeTab}
             filteredProperties={state.filtered}
-            filteredProjects={state.filteredProjects}
             setSelectedMapProp={state.setSelectedMapProp}
-            setSelectedMapProj={state.setSelectedMapProj}
           />
 
           {/* Selected Property Popup Card */}
@@ -229,16 +130,8 @@ export function ExploreScreen(): React.ReactElement {
             onClose={() => state.setSelectedMapProp(null)}
             onOpenMap={state.handleOpenMap}
           />
-
-          {/* Selected Project Popup Card */}
-          <ProjectPopup
-            project={state.selectedMapProj}
-            onClose={() => state.setSelectedMapProj(null)}
-            onOpenMap={state.handleOpenMap}
-            onSelect={state.handleProjectPress}
-          />
         </View>
-      ) : state.activeTab === 'single' ? (
+      ) : (
         <View className="flex-1 relative">
           <FlatList
             key="apartment-list"
@@ -310,41 +203,6 @@ export function ExploreScreen(): React.ReactElement {
             </View>
           )}
         </View>
-      ) : (
-        <FlatList
-          key="project-list"
-          data={state.filteredProjects}
-          keyExtractor={item => item.id}
-          contentContainerStyle={{
-            paddingHorizontal: 20,
-            paddingTop: 15,
-            gap: 16,
-            paddingBottom: 40,
-          }}
-          className="flex-1 bg-transparent"
-          showsVerticalScrollIndicator={false}
-          refreshControl={listRefreshControl}
-          renderItem={({ item }) => (
-            <ProjectCard
-              project={item}
-              onPress={() => state.handleProjectPress(item)}
-            />
-          )}
-          ListEmptyComponent={
-            state.loadingProjects ? (
-              <ListingCardSkeletonList variant="project" />
-            ) : (
-              <View className="py-10">
-                <EmptyState
-                  title="Không tìm thấy dự án"
-                  message="Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm để tìm dự án phù hợp khác."
-                  actionLabel="Xóa bộ lọc"
-                  onAction={state.resetFilters}
-                />
-              </View>
-            )
-          }
-        />
       )}
 
       {/* Comparison Modal Portal Container */}

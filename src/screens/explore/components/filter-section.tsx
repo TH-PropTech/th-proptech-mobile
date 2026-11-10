@@ -3,7 +3,6 @@ import { Ionicons } from '@expo/vector-icons'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
 
 interface FilterSectionProps {
-  activeTab: 'single' | 'project'
   query: string
   setQuery: (q: string) => void
   triggerSearch: () => void
@@ -23,7 +22,6 @@ interface FilterSectionProps {
 }
 
 export function FilterSection({
-  activeTab,
   query,
   setQuery,
   triggerSearch,
@@ -48,11 +46,7 @@ export function FilterSection({
           <Ionicons name="search-outline" size={16} color="#A49389" />
           <TextInput
             className="flex-1 font-body text-xs text-fg py-0.5"
-            placeholder={
-              activeTab === 'single'
-                ? 'Nhập địa điểm, tên căn hộ...'
-                : 'Nhập tên dự án, nhà phát triển...'
-            }
+            placeholder="Nhập địa điểm, tên căn hộ..."
             value={query}
             onChangeText={setQuery}
             placeholderTextColor="#A49389"
@@ -87,13 +81,11 @@ export function FilterSection({
       {!showFilters ? (
         // Xuống dòng thay vì cuộn ngang để không chip nào bị cắt chữ ở mép.
         <View className="flex-row flex-wrap gap-2">
-          {activeTab === 'single' && (
-            <ChoiceChip
-              label="Còn trống"
-              selected={onlyAvailable}
-              onPress={() => setOnlyAvailable(prev => !prev)}
-            />
-          )}
+          <ChoiceChip
+            label="Còn trống"
+            selected={onlyAvailable}
+            onPress={() => setOnlyAvailable(prev => !prev)}
+          />
           <ChoiceChip
             label="TP.HCM"
             selected={selectedCity === 'TP.HCM'}
@@ -242,23 +234,21 @@ export function FilterSection({
           </View>
 
           {/* Availability - Only for Single apartments */}
-          {activeTab === 'single' && (
-            <View className="flex-row items-center justify-between border-t border-border pt-3">
-              <Text className="font-semibold text-xs text-muted">
-                Chỉ hiển thị căn hộ còn trống
-              </Text>
-              <Pressable
-                onPress={() => setOnlyAvailable(prev => !prev)}
-                className={`h-7 w-12 rounded-full p-0.5 justify-center ${
-                  onlyAvailable
-                    ? 'bg-success items-end'
-                    : 'bg-[#E3D8D0] items-start'
-                }`}
-              >
-                <View className="h-6 w-6 rounded-full bg-white shadow-sm" />
-              </Pressable>
-            </View>
-          )}
+          <View className="flex-row items-center justify-between border-t border-border pt-3">
+            <Text className="font-semibold text-xs text-muted">
+              Chỉ hiển thị căn hộ còn trống
+            </Text>
+            <Pressable
+              onPress={() => setOnlyAvailable(prev => !prev)}
+              className={`h-7 w-12 rounded-full p-0.5 justify-center ${
+                onlyAvailable
+                  ? 'bg-success items-end'
+                  : 'bg-[#E3D8D0] items-start'
+              }`}
+            >
+              <View className="h-6 w-6 rounded-full bg-white shadow-sm" />
+            </Pressable>
+          </View>
         </View>
       ) : null}
     </View>

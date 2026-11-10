@@ -18,18 +18,3 @@ export const getPropertyCoords = (
       return { latitude: 10.7951, longitude: 106.7218 }
   }
 }
-
-export const getProjectCoords = (
-  projId: string
-): { latitude: number; longitude: number } => {
-  switch (projId) {
-    case 'proj-1': // Vinhomes Central Park
-      return { latitude: 10.7951, longitude: 106.7218 }
-    case 'proj-2': // Masteri Thảo Điền
-      return { latitude: 10.8015, longitude: 106.7525 }
-    case 'proj-3': // Empire City
-      return { latitude: 10.7725, longitude: 106.723 }
-    default:
-      return { latitude: 10.7951, longitude: 106.7218 }
-  }
-}

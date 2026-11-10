@@ -1,6 +1,5 @@
 import type {
   PropertyDetail,
-  ProjectDetail,
   JourneyStep,
   Booking,
   Contract,
@@ -15,7 +14,6 @@ import type {
 import type { LandlordListing } from '@/domain/landlord-listing'
 import { normalizeFloorplanDesigns } from '@/features/apartment-floorplan/floorplan-design'
 import type { FloorplanDesign } from '@/features/apartment-floorplan/floorplan-design'
-import { getProjectById, projects } from './projects'
 import { getPropertyById, properties } from './properties'
 import {
   blockchainRecords,
@@ -120,54 +118,6 @@ export const mobileRepository = {
       return getPropertyById(id)
     }
   },
-  listProjects: async (filters?: PropertyFilters): Promise<ProjectDetail[]> => {
-    try {
-      const queryParams = new URLSearchParams()
-      if (filters) {
-        if (filters.query) queryParams.append('search', filters.query)
-        if (filters.city) queryParams.append('city', filters.city)
-        if (filters.maxPrice !== undefined)
-          queryParams.append('maxPrice', String(filters.maxPrice))
-        if (filters.bedrooms !== undefined)
-          queryParams.append('bedrooms', String(filters.bedrooms))
-        if (filters.amenities && filters.amenities.length > 0) {
-          const dbAmenities = filters.amenities.map(
-            a => AMENITY_MAP_TO_DB[a] || a
-          )
-          queryParams.append('amenities', dbAmenities.join(','))
-        }
-      }
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const data = await apiClient.get<any[]>(
-        `/projects?${queryParams.toString()}`
-      )
-      if (data && Array.isArray(data) && data.length > 0) {
-        return data.map(item => ({
-          id: item.id || item._id,
-          title: item.name,
-          developer: item.investor,
-          location: item.location,
-          scale: 'N/A',
-          priceRange: 'Đang cập nhật',
-          status: 'Đang vận hành',
-          description: item.description,
-          image:
-            item.images?.[0] ||
-            'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=85',
-          amenities: item.amenities || [],
-          features: [],
-          units: [],
-        }))
-      }
-      return projects
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.warn('Failed to fetch mobile projects from API, using mock:', err)
-      return projects
-    }
-  },
-  getProject: (id: string): Promise<ProjectDetail | undefined> =>
-    resolveAfter(getProjectById(id)),
   getJourney: (): Promise<{
     steps: JourneyStep[]
     bookings: Booking[]
