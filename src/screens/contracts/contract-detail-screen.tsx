@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
+import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
+import { themeColors } from '@/shared/config/theme'
+import { Button } from '@/shared/ui/button'
 import { Screen } from '@/shared/ui/screen'
 import {
   getMobileContract,
@@ -32,6 +35,9 @@ import { ChangeRequestCards } from '@/features/contracts/components/ChangeReques
 import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
 import { OccupantRequestCard } from '@/features/contracts/components/OccupantRequestCard'
 import { useOccupantRequests } from '@/features/contracts/components/use-occupant-requests'
+import { useContractTermination } from '@/features/contracts/components/use-contract-termination'
+import { TerminationStatusCard } from '@/features/contracts/components/termination-status-card'
+import { TerminationWizard } from '@/features/contracts/components/termination-wizard'
 import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
@@ -131,6 +137,11 @@ export function ContractDetailScreen({
     signerRole === 'tenant' ? contractId : null,
     () => void reload().catch(() => undefined)
   )
+
+  const [showTerminationWizard, setShowTerminationWizard] = useState(false)
+  const termination = useContractTermination(contractId, () => {
+    void reload().catch(() => undefined)
+  })
 
   const handleSettlementPay = async (): Promise<void> => {
     const settlementId = settlement?.id
@@ -300,6 +311,52 @@ export function ContractDetailScreen({
           {signerRole === 'tenant' && contract?.status === 'active' ? (
             <RentPaymentsCard contractId={contractId} />
           ) : null}
+          {/* Chấm dứt hợp đồng */}
+          {termination.openRequest ? (
+            <TerminationStatusCard
+              contractId={contractId}
+              request={termination.openRequest}
+              grounds={termination.grounds}
+              currentUserId={user.id ?? undefined}
+              userRole={signerRole ?? undefined}
+              onAccept={termination.accept}
+              onReject={termination.reject}
+              onCancel={termination.cancel}
+              onAcknowledge={termination.acknowledge}
+              onObject={termination.objectTo}
+              busy={termination.busy}
+            />
+          ) : contract?.status === 'active' && signerRole ? (
+            <Button
+              variant="secondary"
+              onPress={() => setShowTerminationWizard(true)}
+              accessibilityLabel="Chấm dứt hợp đồng"
+              icon={
+                <Ionicons
+                  name="exit-outline"
+                  size={16}
+                  color={themeColors.danger}
+                />
+              }
+            >
+              Chấm dứt hợp đồng
+            </Button>
+          ) : null}
+          <TerminationWizard
+            visible={showTerminationWizard}
+            onClose={() => setShowTerminationWizard(false)}
+            contractId={contractId}
+            grounds={termination.grounds}
+            noticeDays={
+              contract && 'terminationNoticeDays' in contract
+                ? Number(
+                    (contract as unknown as Record<string, unknown>)
+                      .terminationNoticeDays
+                  ) || 30
+                : 30
+            }
+            onSubmit={termination.create}
+          />
           <ContractDocumentCard document={view.document} />
           <ContractAmendmentsCard items={view.document.amendmentHistory} />
           <PublicServicePanel

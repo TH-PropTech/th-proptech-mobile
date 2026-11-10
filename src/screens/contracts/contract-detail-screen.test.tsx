@@ -19,6 +19,7 @@ vi.mock('react-native', () => ({
   Text: 'Text',
   View: 'View',
 }))
+vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('expo-router', () => ({ router: { back: vi.fn() } }))
 vi.mock('@/hooks/use-app', () => ({ useApp: () => ({ user }) }))
 vi.mock('@/shared/ui/screen', () => ({ Screen: 'Screen' }))
@@ -28,6 +29,30 @@ vi.mock('@/features/contracts/api/contracts-api', () => ({
 }))
 vi.mock('@/features/contracts/lib/contract-labels', () => ({
   displayOrNotUpdated: (value: string) => value,
+}))
+vi.mock('@/features/contracts/components/use-contract-termination', () => ({
+  useContractTermination: vi.fn(() => ({
+    requests: [],
+    grounds: [],
+    openRequest: null,
+    isLoading: false,
+    busy: false,
+    actionError: null,
+    loadError: null,
+    create: vi.fn(),
+    accept: vi.fn(),
+    reject: vi.fn(),
+    cancel: vi.fn(),
+    acknowledge: vi.fn(),
+    objectTo: vi.fn(),
+    reload: vi.fn(),
+  })),
+}))
+vi.mock('@/features/contracts/components/termination-status-card', () => ({
+  TerminationStatusCard: 'TerminationStatusCard',
+}))
+vi.mock('@/features/contracts/components/termination-wizard', () => ({
+  TerminationWizard: 'TerminationWizard',
 }))
 vi.mock('@/features/contracts/components/contract-trust-panel', () => ({
   MobileContractTrustPanel: 'MobileContractTrustPanel',
@@ -223,5 +248,75 @@ describe('ContractDetailScreen settlement source', () => {
     const r = await renderScreen(contract(), false)
     expect(propsOf(r, 'SettlementCard')).toHaveLength(0)
     expect(propsOf(r, 'HandoverCard')).toHaveLength(0)
+  })
+})
+
+describe('ContractDetailScreen contract termination', () => {
+  it('renders termination button when active and no open request', async () => {
+    const r = await renderScreen(contract())
+    const buttons = r.root.findAll(
+      node =>
+        String(node.type) === 'Pressable' &&
+        node.props.accessibilityLabel === 'Chấm dứt hợp đồng'
+    )
+    expect(buttons).toHaveLength(1)
+    expect(propsOf(r, 'TerminationStatusCard')).toHaveLength(0)
+    expect(propsOf(r, 'TerminationWizard')[0]?.visible).toBe(false)
+
+    // Press button opens wizard
+    await act(async () => {
+      buttons[0]?.props.onPress()
+    })
+    expect(propsOf(r, 'TerminationWizard')[0]?.visible).toBe(true)
+  })
+
+  it('renders TerminationStatusCard when there is an open request', async () => {
+    const openReq = {
+      _id: 'r1',
+      contractId: 'c1',
+      mode: 'unilateral',
+      initiatorRole: 'tenant',
+      initiatorId: 'u-dual',
+      counterpartyId: 'u-owner',
+      groundCode: 'LNO_172_3_A',
+      reason: 'Lý do',
+      attachments: [],
+      effectiveDate: '2026-12-08',
+      noticeDaysApplied: 30,
+      status: 'delivered',
+      deliveredAt: '2026-11-08',
+      response: null,
+      documentHash: 'h',
+      createdAt: '2026-11-08',
+      updatedAt: '2026-11-08',
+    }
+
+    const { useContractTermination } =
+      await import('@/features/contracts/components/use-contract-termination')
+    vi.mocked(useContractTermination).mockReturnValue({
+      requests: [openReq as never],
+      grounds: [],
+      openRequest: openReq as never,
+      isLoading: false,
+      busy: false,
+      actionError: null,
+      loadError: null,
+      create: vi.fn(),
+      accept: vi.fn(),
+      reject: vi.fn(),
+      cancel: vi.fn(),
+      acknowledge: vi.fn(),
+      objectTo: vi.fn(),
+      reload: vi.fn(),
+    })
+
+    const r = await renderScreen(contract())
+    expect(propsOf(r, 'TerminationStatusCard')).toHaveLength(1)
+    const buttons = r.root.findAll(
+      node =>
+        String(node.type) === 'Pressable' &&
+        node.props.accessibilityLabel === 'Chấm dứt hợp đồng'
+    )
+    expect(buttons).toHaveLength(0)
   })
 })
