@@ -1,37 +1,21 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Alert, Linking, Platform } from 'react-native'
 import { mobileRepository } from '@/data/repository'
-import {
-  filterProperties,
-  normalize,
-  getCityCode,
-  amenityMatchesKey,
-} from '@/domain/property-filter'
-import type {
-  PropertyDetail,
-  ProjectDetail,
-  PropertyFilters,
-} from '@/domain/types'
+import { filterProperties } from '@/domain/property-filter'
+import type { PropertyDetail, PropertyFilters } from '@/domain/types'
 
 export interface UseExploreStateResult {
   allProperties: PropertyDetail[]
-  allProjects: ProjectDetail[]
   loadingProperties: boolean
-  loadingProjects: boolean
   refreshing: boolean
   refresh: () => void
   filtered: PropertyDetail[]
-  filteredProjects: ProjectDetail[]
-  activeTab: 'single' | 'project'
-  setActiveTab: React.Dispatch<React.SetStateAction<'single' | 'project'>>
   viewMode: 'list' | 'map'
   setViewMode: React.Dispatch<React.SetStateAction<'list' | 'map'>>
   selectedMapProp: PropertyDetail | null
   setSelectedMapProp: React.Dispatch<
     React.SetStateAction<PropertyDetail | null>
   >
-  selectedMapProj: ProjectDetail | null
-  setSelectedMapProj: React.Dispatch<React.SetStateAction<ProjectDetail | null>>
   query: string
   setQuery: React.Dispatch<React.SetStateAction<string>>
   selectedCity: string | undefined
@@ -62,29 +46,19 @@ export interface UseExploreStateResult {
     }>
   >
   resetFilters: () => void
-  handleProjectPress: (project: ProjectDetail) => void
   handleOpenMap: (address: string) => void
-  selectedProjectId: string | null
-  setSelectedProjectId: React.Dispatch<React.SetStateAction<string | null>>
 }
 
 export function useExploreState(): UseExploreStateResult {
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
-  const [allProjects, setAllProjects] = useState<ProjectDetail[]>([])
   const [loadingProperties, setLoadingProperties] = useState(true)
-  const [loadingProjects, setLoadingProjects] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
   const [filtered, setFiltered] = useState<PropertyDetail[]>([])
-  const [filteredProjects, setFilteredProjects] = useState<ProjectDetail[]>([])
 
-  const [activeTab, setActiveTab] = useState<'single' | 'project'>('single')
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
   const [selectedMapProp, setSelectedMapProp] = useState<PropertyDetail | null>(
-    null
-  )
-  const [selectedMapProj, setSelectedMapProj] = useState<ProjectDetail | null>(
     null
   )
 
@@ -157,7 +131,6 @@ export function useExploreState(): UseExploreStateResult {
     // Bộ lọc đổi giữa chừng thì bỏ kết quả cũ, không để nó ghi đè kết quả mới.
     let stale = false
     setLoadingProperties(true)
-    setLoadingProjects(true)
     const propertiesLoad = mobileRepository
       .listProperties(filters)
       .then(data => {
@@ -166,15 +139,7 @@ export function useExploreState(): UseExploreStateResult {
       .finally(() => {
         if (!stale) setLoadingProperties(false)
       })
-    const projectsLoad = mobileRepository
-      .listProjects(filters)
-      .then(data => {
-        if (!stale) setAllProjects(data)
-      })
-      .finally(() => {
-        if (!stale) setLoadingProjects(false)
-      })
-    void Promise.allSettled([propertiesLoad, projectsLoad]).then(() => {
+    void propertiesLoad.then(() => {
       if (!stale) setRefreshing(false)
     })
     return (): void => {
@@ -197,11 +162,6 @@ export function useExploreState(): UseExploreStateResult {
     setReloadKey(key => key + 1)
   }, [])
 
-  // ── Drill-down State for Projects ──
-  const [selectedProjectId, setSelectedProjectId] = useState<string | null>(
-    null
-  )
-
   // Apply filtering
   useEffect(() => {
     // 1. Filter Properties
@@ -213,65 +173,15 @@ export function useExploreState(): UseExploreStateResult {
       onlyAvailable,
       amenities: selectedAmenities,
     }
-    let result = filterProperties(allProperties, filters) as PropertyDetail[]
-    if (selectedProjectId) {
-      result = result.filter(prop => prop.projectId === selectedProjectId)
-    }
+    const result = filterProperties(allProperties, filters) as PropertyDetail[]
     setFiltered(result)
-
-    // 2. Filter Projects
-    const q = normalize(query)
-
-    const filteredProjs = allProjects.filter(proj => {
-      if (q) {
-        const matchTitle = normalize(proj.title).includes(q)
-        const matchDev = normalize(proj.developer).includes(q)
-        const matchLoc = normalize(proj.location).includes(q)
-        if (!matchTitle && !matchDev && !matchLoc) return false
-      }
-      if (selectedCity) {
-        const cCode = getCityCode(selectedCity)
-        const locNormalized = normalize(proj.location)
-        const isHcm =
-          locNormalized.includes('hcm') ||
-          locNormalized.includes('ho chi minh') ||
-          locNormalized.includes('sai gon')
-        const isHn =
-          locNormalized.includes('ha noi') || locNormalized.includes('hn')
-
-        if (cCode === 'hcm' && !isHcm) return false
-        if (cCode === 'hn' && !isHn) return false
-      }
-      if (maxPrice !== undefined) {
-        const hasMatchingUnit = proj.units.some(
-          unit => unit.priceMonthly <= maxPrice
-        )
-        if (!hasMatchingUnit) return false
-      }
-      if (selectedBeds !== undefined) {
-        const hasMatchingUnit = proj.units.some(
-          unit => unit.bedrooms === selectedBeds
-        )
-        if (!hasMatchingUnit) return false
-      }
-      if (selectedAmenities && selectedAmenities.length > 0) {
-        const hasAll = selectedAmenities.every(amenity =>
-          proj.amenities.some(a => amenityMatchesKey(a, amenity))
-        )
-        if (!hasAll) return false
-      }
-      return true
-    })
-    setFilteredProjects(filteredProjs)
   }, [
     allProperties,
-    allProjects,
     query,
     selectedCity,
     maxPrice,
     selectedBeds,
     onlyAvailable,
-    selectedProjectId,
     selectedAmenities,
   ])
 
@@ -282,12 +192,6 @@ export function useExploreState(): UseExploreStateResult {
     setSelectedBeds(undefined)
     setSelectedAmenities([])
     setOnlyAvailable(true)
-    setSelectedProjectId(null)
-  }, [])
-
-  const handleProjectPress = useCallback((project: ProjectDetail): void => {
-    setSelectedProjectId(project.id)
-    setActiveTab('single')
   }, [])
 
   const handleOpenMap = useCallback((address: string): void => {
@@ -313,21 +217,14 @@ export function useExploreState(): UseExploreStateResult {
 
   return {
     allProperties,
-    allProjects,
     loadingProperties,
-    loadingProjects,
     refreshing,
     refresh,
     filtered,
-    filteredProjects,
-    activeTab,
-    setActiveTab,
     viewMode,
     setViewMode,
     selectedMapProp,
     setSelectedMapProp,
-    selectedMapProj,
-    setSelectedMapProj,
     query,
     setQuery,
     selectedCity,
@@ -346,9 +243,6 @@ export function useExploreState(): UseExploreStateResult {
     mapRegion,
     setMapRegion,
     resetFilters,
-    handleProjectPress,
     handleOpenMap,
-    selectedProjectId,
-    setSelectedProjectId,
   }
 }

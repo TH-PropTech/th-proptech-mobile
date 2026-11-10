@@ -1,26 +1,15 @@
-import {
-  ScrollView,
-  Text,
-  View,
-  Pressable,
-  FlatList,
-  Alert,
-} from 'react-native'
+import { ScrollView, Text, View, Pressable, Alert } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
-import { ProjectCard } from '@/features/properties/project-card'
-import { ListingCardSkeleton } from '@/features/properties/listing-card-skeleton'
 import { StatsStrip } from '@/features/home/stats-strip'
 import { PlatformFeatures } from '@/features/home/platform-features'
 import { RentalSteps } from '@/features/home/rental-steps'
 import { TrustReasons } from '@/features/home/trust-reasons'
 import { TestimonialsSlider } from '@/features/home/testimonials-slider'
-import { mobileRepository } from '@/data/repository'
-import type { ProjectDetail } from '@/domain/types'
 import { useApp } from '@/hooks/use-app'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useSyncKycStatus } from '@/hooks/use-sync-kyc-status'
@@ -32,8 +21,6 @@ import {
 
 export function HomeScreen(): React.ReactElement {
   const { user, authenticated, unreadCount, refreshUnreadCount } = useApp()
-  const [featuredProjects, setFeaturedProjects] = useState<ProjectDetail[]>([])
-  const [loadingProjects, setLoadingProjects] = useState(true)
   const [isRecOpen, setIsRecOpen] = useState(false)
 
   const recommendation = useRecommendation()
@@ -59,20 +46,6 @@ export function HomeScreen(): React.ReactElement {
     }
   }
 
-  const loadProjects = useCallback(
-    (): Promise<void> =>
-      mobileRepository.listProjects().then(data => {
-        setFeaturedProjects(data)
-      }),
-    []
-  )
-
-  useEffect(() => {
-    void loadProjects()
-      .catch(() => undefined)
-      .finally(() => setLoadingProjects(false))
-  }, [loadProjects])
-
   const syncKycStatus = useSyncKycStatus()
   useEffect(() => {
     if (authenticated) void syncKycStatus().catch(() => undefined)
@@ -82,7 +55,6 @@ export function HomeScreen(): React.ReactElement {
 
   const refreshControl = usePullRefresh(() =>
     Promise.allSettled([
-      loadProjects(),
       authenticated ? refreshUnreadCount() : undefined,
       authenticated ? syncKycStatus() : undefined,
     ])
@@ -361,47 +333,6 @@ export function HomeScreen(): React.ReactElement {
         {/* Platform Features */}
         <View className="py-4">
           <PlatformFeatures />
-        </View>
-
-        {/* Featured Projects Slider */}
-        <View className="py-4 gap-4">
-          <View className="px-5 flex-row items-center justify-between">
-            <Text className="font-display text-base font-bold text-fg">
-              Dự án nổi bật
-            </Text>
-            <Pressable onPress={() => router.push('/(tabs)/explore')}>
-              <Text className="font-semibold text-xs text-primary">
-                Xem tất cả
-              </Text>
-            </Pressable>
-          </View>
-
-          <FlatList
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            data={featuredProjects}
-            keyExtractor={item => item.id}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}
-            renderItem={({ item }) => (
-              <View className="w-72">
-                <ProjectCard
-                  project={item}
-                  onPress={() => router.push('/(tabs)/explore')}
-                />
-              </View>
-            )}
-            ListEmptyComponent={
-              loadingProjects ? (
-                <View className="flex-row gap-4">
-                  {[0, 1].map(index => (
-                    <View key={index} className="w-72">
-                      <ListingCardSkeleton variant="project" />
-                    </View>
-                  ))}
-                </View>
-              ) : null
-            }
-          />
         </View>
 
         {/* Rental Process Steps */}

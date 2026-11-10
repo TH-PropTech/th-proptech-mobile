@@ -71,7 +71,6 @@ export interface PropertyDetail extends PropertySummary {
   internet: string
   gallery: string[]
   images360?: string[]
-  projectId?: string
   rejectedReason?: string | null
   submittedAt?: string | null
   approvedAt?: string | null
@@ -107,21 +106,6 @@ export interface ProjectUnit {
   floor: string
   block: string
   view: string
-}
-
-export interface ProjectDetail {
-  id: string
-  title: string
-  developer: string
-  location: string
-  scale: string
-  priceRange: string
-  status: string
-  description: string
-  image: string
-  amenities: string[]
-  features: { label: string; value: string }[]
-  units: ProjectUnit[]
 }
 
 export type JourneyStatus = 'completed' | 'current' | 'upcoming'

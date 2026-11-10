@@ -77,27 +77,6 @@ export function useCommunityState() {
   const [topic, setTopic] = useState<'qa' | 'review' | 'roommate'>('qa')
   const [projectName, setProjectName] = useState('Vinhomes Central Park')
   const [images, setImages] = useState<string[]>([])
-  const [availableProjects, setAvailableProjects] = useState<string[]>([])
-
-  useEffect(() => {
-    let active = true
-    apiClient
-      .get<{ name: string }[]>('/projects')
-      .then(data => {
-        if (active && data && Array.isArray(data)) {
-          const names = data.map(p => p.name).filter(Boolean)
-          if (names.length > 0) {
-            setAvailableProjects(names)
-          }
-        }
-      })
-      .catch(err => {
-        console.warn('Failed to fetch projects in mobile community:', err)
-      })
-    return (): void => {
-      active = false
-    }
-  }, [])
 
   const userId = user?.id || ''
 
@@ -316,7 +295,6 @@ export function useCommunityState() {
     setTopic,
     projectName,
     setProjectName,
-    availableProjects,
     images,
     handlePickImage,
     handleRemoveImage,

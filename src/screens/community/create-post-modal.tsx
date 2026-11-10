@@ -42,15 +42,12 @@ export function CreatePostModal({
   )
 
   const projectsToSuggest = React.useMemo(() => {
-    const list =
-      state.availableProjects && state.availableProjects.length > 0
-        ? state.availableProjects
-        : FALLBACK_PROJECTS
+    const list = FALLBACK_PROJECTS
     if (!state.projectName.trim()) return list
     return list.filter(p =>
       p.toLowerCase().includes(state.projectName.toLowerCase())
     )
-  }, [state.projectName, state.availableProjects, FALLBACK_PROJECTS])
+  }, [state.projectName, FALLBACK_PROJECTS])
 
   return (
     <Modal visible={state.showCreateModal} animationType="slide" transparent>
