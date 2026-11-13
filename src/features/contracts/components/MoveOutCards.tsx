@@ -22,6 +22,7 @@ import {
   getHandoverStatusLabel,
   getMoveOutStageView,
   getStatementStatusLabel,
+  isStatementDisputable,
   summarizeStatement,
   type ResponseDraft,
 } from './move-out-state'
@@ -352,7 +353,7 @@ export function MoveOutCards({
           localError={localError}
         />
       ) : null}
-      {stage === 'respond-expired' || stage === 'awaiting-refund' ? (
+      {statement && isStatementDisputable(statement) ? (
         <NoteAction
           label="Yêu cầu tranh chấp"
           placeholder="Nêu lý do bạn không đồng ý"

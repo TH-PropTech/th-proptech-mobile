@@ -175,6 +175,51 @@ describe('MoveOutCards', () => {
     expect(hasButton(r, 'Yêu cầu tranh chấp')).toBe(true)
   })
 
+  it('renders statement dispute action only when statement is disputable', () => {
+    const completed = handover({ status: 'completed' })
+
+    const acceptedState = makeState(
+      completed,
+      statement({ status: 'accepted' })
+    )
+    expect(hasButton(render(acceptedState), 'Yêu cầu tranh chấp')).toBe(true)
+
+    const expiredState = makeState(
+      completed,
+      statement({ status: 'awaiting-tenant', responseDueAt: PAST })
+    )
+    expect(hasButton(render(expiredState), 'Yêu cầu tranh chấp')).toBe(true)
+
+    const refundAcknowledgedState = makeState(
+      completed,
+      statement({
+        status: 'refund-recorded',
+        refunds: [
+          {
+            id: 'r1',
+            amount: 1,
+            transactionRef: 'x',
+            paidAt: PAST,
+            recordedAt: PAST,
+            tenantAcknowledgedAt: PAST,
+          },
+        ],
+      })
+    )
+    expect(
+      hasButton(render(refundAcknowledgedState), 'Yêu cầu tranh chấp')
+    ).toBe(false)
+
+    const disputedState = makeState(
+      completed,
+      statement({
+        status: 'disputed',
+        dispute: { by: 'tenant', note: 'Không đồng ý', at: PAST },
+      })
+    )
+    expect(hasButton(render(disputedState), 'Yêu cầu tranh chấp')).toBe(false)
+  })
+
   it('acknowledges a declared refund', () => {
     const state = makeState(
       handover({ status: 'completed' }),
