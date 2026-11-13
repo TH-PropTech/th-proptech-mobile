@@ -126,7 +126,7 @@ const STAGE_VIEW: Record<MoveOutStage, MoveOutStageView> = {
     description:
       'Chủ nhà khai báo đã hoàn cọc. Hãy kiểm tra tài khoản và xác nhận khi đã nhận đủ.',
     journeyStatus: 'current',
-    canDispute: true,
+    canDispute: false,
   },
   closed: {
     label: 'Đã hoàn cọc',
@@ -138,6 +138,17 @@ const STAGE_VIEW: Record<MoveOutStage, MoveOutStageView> = {
 
 export const getMoveOutStageView = (stage: MoveOutStage): MoveOutStageView =>
   STAGE_VIEW[stage]
+
+export function isStatementDisputable(
+  statement: DepositStatement | null | undefined
+): boolean {
+  if (!statement) return false
+  return (
+    (statement.status === 'awaiting-tenant' ||
+      statement.status === 'accepted') &&
+    !statement.dispute
+  )
+}
 
 const HANDOVER_STATUS_LABEL: Record<MoveOutHandover['status'], string> = {
   recorded: 'Chờ khách thuê xác nhận',

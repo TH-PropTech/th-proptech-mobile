@@ -7,6 +7,7 @@ import {
   getHandoverStatusLabel,
   getMoveOutStageView,
   getStatementStatusLabel,
+  isStatementDisputable,
   summarizeStatement,
   type MoveOutStage,
 } from './move-out-state'
@@ -150,7 +151,7 @@ describe('deriveMoveOutStage', () => {
     expect(getMoveOutStageView('respond-expired').canDispute).toBe(true)
   })
 
-  it('shows disputed states without dispute buttons', () => {
+  it('shows disputed states without dispute buttons and disables dispute for confirm-refund', () => {
     expect(
       deriveMoveOutStage(handover({ status: 'disputed' }), null, NOW)
     ).toBe('handover-disputed')
@@ -162,6 +163,7 @@ describe('deriveMoveOutStage', () => {
       )
     ).toBe('statement-disputed')
     expect(getMoveOutStageView('statement-disputed').canDispute).toBe(false)
+    expect(getMoveOutStageView('confirm-refund').canDispute).toBe(false)
   })
 
   it('marks only closed as completed in the journey and not-started as upcoming', () => {
@@ -170,6 +172,68 @@ describe('deriveMoveOutStage', () => {
     expect(getMoveOutStageView('confirm-handover').journeyStatus).toBe(
       'current'
     )
+  })
+})
+
+describe('isStatementDisputable', () => {
+  it('returns true when status is awaiting-tenant and not disputed (including expired)', () => {
+    expect(
+      isStatementDisputable(
+        statement({ status: 'awaiting-tenant', responseDueAt: PAST })
+      )
+    ).toBe(true)
+    expect(
+      isStatementDisputable(
+        statement({ status: 'awaiting-tenant', responseDueAt: FUTURE })
+      )
+    ).toBe(true)
+  })
+
+  it('returns true when status is accepted and not disputed', () => {
+    expect(isStatementDisputable(statement({ status: 'accepted' }))).toBe(true)
+  })
+
+  it('returns false when status is disputed or statement has dispute', () => {
+    expect(
+      isStatementDisputable(
+        statement({
+          status: 'disputed',
+          dispute: { by: 'tenant', note: 'Không đồng ý', at: PAST },
+        })
+      )
+    ).toBe(false)
+    expect(
+      isStatementDisputable(
+        statement({
+          status: 'awaiting-tenant',
+          dispute: { by: 'tenant', note: 'Không đồng ý', at: PAST },
+        })
+      )
+    ).toBe(false)
+  })
+
+  it('returns false when status is refund-recorded even if all refunds are acknowledged', () => {
+    const s = statement({
+      status: 'refund-recorded',
+      refunds: [
+        {
+          id: 'r1',
+          amount: 1,
+          transactionRef: 'x',
+          paidAt: PAST,
+          recordedAt: PAST,
+          tenantAcknowledgedAt: PAST,
+        },
+      ],
+    })
+    expect(isStatementDisputable(s)).toBe(false)
+  })
+
+  it('returns false when status is closed, draft, or null', () => {
+    expect(isStatementDisputable(statement({ status: 'closed' }))).toBe(false)
+    expect(isStatementDisputable(statement({ status: 'draft' }))).toBe(false)
+    expect(isStatementDisputable(null)).toBe(false)
+    expect(isStatementDisputable(undefined)).toBe(false)
   })
 })
 
