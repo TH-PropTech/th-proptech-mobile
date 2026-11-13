@@ -16,7 +16,6 @@ const initialForm = {
   password: '',
   confirmPassword: '',
   acceptedTerms: false,
-  role: 'tenant' as 'tenant' | 'landlord',
 }
 
 export function RegisterScreen(): React.ReactElement {
@@ -72,7 +71,6 @@ export function RegisterScreen(): React.ReactElement {
         phone: form.phone,
         password: form.password,
         fullName: form.fullName,
-        userType: form.role,
         otp,
       })
 
