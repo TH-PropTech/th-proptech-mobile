@@ -23,12 +23,10 @@ import * as SecureStore from 'expo-secure-store'
 import { fetchUnreadCount } from '@/features/notifications/api/notifications-api'
 import { usePushRegistration } from '@/features/notifications/push/use-push-registration'
 
-/** Hồ sơ lưu từ bản cũ dùng `role`; đổi sang `userType` khi khôi phục phiên. */
-function withLegacyUserType(
-  stored: UserProfile & { role?: string }
-): UserProfile {
+/** Hồ sơ lưu từ bản cũ dùng `role`; đổi sang `roles` khi khôi phục phiên. */
+function withLegacyRoles(stored: UserProfile & { role?: string }): UserProfile {
   const { role, ...rest } = stored
-  return role && !rest.userType ? { ...rest, userType: role } : rest
+  return role && !rest.roles?.length ? { ...rest, roles: [role] } : rest
 }
 
 interface BookingDraft {
@@ -108,7 +106,7 @@ export function AppProvider({
         const { accessToken } = await initApiClient()
         const storedUserProfile = await SecureStore.getItemAsync('userProfile')
         if (accessToken && storedUserProfile) {
-          setUser(withLegacyUserType(JSON.parse(storedUserProfile)))
+          setUser(withLegacyRoles(JSON.parse(storedUserProfile)))
           setAuthenticated(true)
         }
       } catch (err) {

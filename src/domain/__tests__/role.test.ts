@@ -12,17 +12,17 @@ describe('role helper', () => {
     expect(getDefaultRole({})).toBe('tenant')
   })
   it('landlord-only locks to landlord', () => {
-    const u = { userType: 'LANDLORD' }
+    const u = { roles: ['LANDLORD'] }
     expect(getDefaultRole(u)).toBe('landlord')
     expect(canSwitchRole(u)).toBe(false)
     expect(resolveRole('tenant', u)).toBe('landlord')
   })
   it('both roles allow switching', () => {
-    const u = { userType: 'tenant', roles: ['landlord'] }
+    const u = { roles: ['tenant', 'landlord'] }
     expect(canSwitchRole(u)).toBe(true)
     expect(resolveRole('landlord', u)).toBe('landlord')
   })
   it('tenant cannot become landlord', () => {
-    expect(resolveRole('landlord', { userType: 'tenant' })).toBe('tenant')
+    expect(resolveRole('landlord', { roles: ['tenant'] })).toBe('tenant')
   })
 })

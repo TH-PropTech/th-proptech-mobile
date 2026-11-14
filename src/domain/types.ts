@@ -167,7 +167,6 @@ export interface UserProfile {
   email: string
   phone: string
   kycStatus: 'not-started' | 'pending' | 'verified'
-  userType?: string
   roles?: string[]
 }
 

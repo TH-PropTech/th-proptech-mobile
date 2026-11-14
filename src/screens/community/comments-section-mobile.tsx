@@ -79,9 +79,9 @@ export function CommentsSectionMobile({
 
   const isStaffOrAdmin = React.useMemo(() => {
     if (!currentUser) return false
-    const r =
-      currentUser.userType || (currentUser.roles && currentUser.roles[0]) || ''
-    return r.toLowerCase() === 'staff' || r.toLowerCase() === 'admin'
+    return (currentUser.roles ?? []).some(
+      r => r.toLowerCase() === 'staff' || r.toLowerCase() === 'admin'
+    )
   }, [currentUser])
 
   const handleDeleteComment = async (commentId: string): Promise<void> => {
