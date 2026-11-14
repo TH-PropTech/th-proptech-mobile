@@ -189,7 +189,6 @@ export interface MobileContractView {
     canReadWorkspace: boolean
     canSign: boolean
     isOriginalParticipant: boolean
-    isSuccessorOwner: boolean
   }
   ledger: {
     networkMode: 'simulation' | 'fabric'
