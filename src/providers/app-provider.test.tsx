@@ -95,7 +95,7 @@ describe('AppProvider favorites integration', () => {
         fullName: 'Nguyen Van A',
         email: 'a@example.com',
         phone: '0901234567',
-        userType: 'tenant',
+        roles: ['tenant'],
         kycStatus: 'verified',
       })
     })
@@ -159,7 +159,7 @@ describe('AppProvider favorites integration', () => {
       fullName: 'A',
       email: 'a@example.com',
       phone: '0900000001',
-      userType: 'tenant',
+      roles: ['tenant'],
       kycStatus: 'verified' as const,
     }
     const accountB = { ...accountA, id: 'user-b', email: 'b@example.com' }
@@ -252,7 +252,7 @@ describe('AppProvider favorites integration', () => {
         refreshToken: 'valid-refresh',
       })
       vi.mocked(SecureStore.getItemAsync).mockResolvedValueOnce(
-        JSON.stringify({ id: 'user-1', fullName: 'A', userType: 'tenant' })
+        JSON.stringify({ id: 'user-1', fullName: 'A', roles: ['tenant'] })
       )
       let contextValue!: AppContextValue
       function Consumer(): null {
