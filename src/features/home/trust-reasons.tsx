@@ -18,8 +18,8 @@ const reasons = [
     icon: 'document-text' as const,
   },
   {
-    title: 'Miễn phí hoàn toàn',
-    desc: 'Không phí môi giới, không phí nền tảng.',
+    title: 'Miễn phí giao dịch',
+    desc: 'Trong thời gian triển khai chương trình quảng bá.',
     icon: 'wallet' as const,
   },
   {
