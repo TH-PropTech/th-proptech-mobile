@@ -201,7 +201,8 @@ export function toggleSettlementPolicy(
     settlementPolicy: enabled
       ? {
           holdingDeposit: { type: 'PERCENT_OF_SECURITY', percent: 30 },
-          allowedPaymentCycles: [...PAYMENT_CYCLES],
+          // Chu kỳ thanh toán chưa được ghi vào văn bản hợp đồng nên chỉ cho phép theo tháng.
+          allowedPaymentCycles: [1],
           defaultPaymentCycle: 1,
           firstPaymentDueOffsetDays: 3,
         }
@@ -219,27 +220,6 @@ export function updateSettlementPolicy(
       ? p
       : { ...p, settlementPolicy: update(p.settlementPolicy) }
   )
-}
-
-/** Bật/tắt một chu kỳ cho phép; luôn còn ít nhất 1 chu kỳ và chu kỳ mặc định luôn nằm trong danh sách. */
-export function toggleAllowedCycle(
-  policy: SettlementPolicy,
-  cycle: PaymentCycle,
-  on: boolean
-): SettlementPolicy {
-  const cycles = on
-    ? [...new Set([...policy.allowedPaymentCycles, cycle])].sort(
-        (a, b) => a - b
-      )
-    : policy.allowedPaymentCycles.filter(item => item !== cycle)
-  const allowed: PaymentCycle[] = cycles.length ? cycles : [1]
-  return {
-    ...policy,
-    allowedPaymentCycles: allowed,
-    defaultPaymentCycle: allowed.includes(policy.defaultPaymentCycle)
-      ? policy.defaultPaymentCycle
-      : (allowed[0] ?? 1),
-  }
 }
 
 export function clampMoveOutDays(raw: number): number {

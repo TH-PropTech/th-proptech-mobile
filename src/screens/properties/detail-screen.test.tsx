@@ -265,7 +265,7 @@ describe('DetailScreen bottom pinned bar', () => {
     expect(rentalButton?.props.accessibilityState?.disabled).toBe(true)
   })
 
-  it('does not render rental action for listing owner, and "Đặt lịch xem" is primary', async () => {
+  it('shows neither rental nor viewing-booking actions to the listing owner', async () => {
     mocks.useApp.mockReturnValue({
       favorites: [],
       toggleFavorite: vi.fn(),
@@ -278,17 +278,8 @@ describe('DetailScreen bottom pinned bar', () => {
 
     expect(text).not.toContain('Đăng ký thuê')
     expect(text).not.toContain('Chưa nhận hồ sơ')
-    expect(text).toContain('Đặt lịch xem')
-
-    const bookingButton = renderer.root
-      .findAll(node => node.props && node.props.accessibilityRole === 'button')
-      .find(btn =>
-        btn
-          .findAllByType('Text' as never)
-          .some(t => t.children.join('').includes('Đặt lịch xem'))
-      )
-    expect(bookingButton).toBeDefined()
-    expect(bookingButton?.props.className).toContain('bg-primary') // primary variant
+    expect(text).not.toContain('Đặt lịch xem')
+    expect(text).toContain('Căn hộ của bạn')
   })
 
   it('does not render rental action when unauthenticated or not tenant, and "Đặt lịch xem" is primary', async () => {

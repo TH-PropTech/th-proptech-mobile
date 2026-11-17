@@ -606,27 +606,35 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             </Pressable>
           ) : null}
 
-          <Button
-            className="flex-1"
-            variant={canApply ? 'secondary' : 'primary'}
-            onPress={() =>
-              router.push({
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                pathname: '/properties/booking' as any,
-                params: { id: property.id, title: property.title },
-              })
-            }
-          >
-            <Text
-              className={
-                canApply
-                  ? 'text-primary font-semibold text-xs'
-                  : 'text-white font-semibold text-xs'
+          {isOwnListing(property, user) ? (
+            <View className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border bg-surface-muted">
+              <Text className="text-muted font-semibold text-xs">
+                Căn hộ của bạn
+              </Text>
+            </View>
+          ) : (
+            <Button
+              className="flex-1"
+              variant={canApply ? 'secondary' : 'primary'}
+              onPress={() =>
+                router.push({
+                  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                  pathname: '/properties/booking' as any,
+                  params: { id: property.id, title: property.title },
+                })
               }
             >
-              Đặt lịch xem
-            </Text>
-          </Button>
+              <Text
+                className={
+                  canApply
+                    ? 'text-primary font-semibold text-xs'
+                    : 'text-white font-semibold text-xs'
+                }
+              >
+                Đặt lịch xem
+              </Text>
+            </Button>
+          )}
 
           {canApply ? (
             <RentalApplyCta

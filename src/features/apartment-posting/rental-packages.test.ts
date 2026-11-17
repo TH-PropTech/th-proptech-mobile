@@ -11,7 +11,6 @@ import {
   setDepositValue,
   setPrepaidMonths,
   toApiPackages,
-  toggleAllowedCycle,
   togglePackage,
   toggleSettlementPolicy,
   type RentalPackageDraft,
@@ -141,35 +140,13 @@ describe('settlement policy', () => {
     const on = toggleSettlementPolicy([pkg12()], 12, true)
     expect(on[0]?.settlementPolicy).toEqual({
       holdingDeposit: { type: 'PERCENT_OF_SECURITY', percent: 30 },
-      allowedPaymentCycles: [1, 3, 6],
+      allowedPaymentCycles: [1],
       defaultPaymentCycle: 1,
       firstPaymentDueOffsetDays: 3,
     })
     expect(
       toggleSettlementPolicy(on, 12, false)[0]?.settlementPolicy
     ).toBeUndefined()
-  })
-
-  it('always keeps one cycle and keeps the default inside the allowed list', () => {
-    const policy = toggleSettlementPolicy([pkg12()], 12, true)[0]
-      ?.settlementPolicy
-    if (!policy) throw new Error('policy missing')
-
-    const noThree = toggleAllowedCycle(
-      { ...policy, defaultPaymentCycle: 3 },
-      3,
-      false
-    )
-    expect(noThree.allowedPaymentCycles).toEqual([1, 6])
-    expect(noThree.defaultPaymentCycle).toBe(1)
-
-    const justOne = toggleAllowedCycle(
-      { ...policy, allowedPaymentCycles: [6], defaultPaymentCycle: 6 },
-      6,
-      false
-    )
-    expect(justOne.allowedPaymentCycles).toEqual([1])
-    expect(justOne.defaultPaymentCycle).toBe(1)
   })
 })
 
