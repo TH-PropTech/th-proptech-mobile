@@ -11,7 +11,6 @@ import {
   rentWarning,
 } from './rent-limits'
 import {
-  choosePrepaidRent,
   clampMoveOutDays,
   CUSTOM_CLAUSES_MAX_LENGTH,
   findPackage,
@@ -21,20 +20,14 @@ import {
   MOVE_OUT_DEFAULT_DAYS,
   MOVE_OUT_MAX_DAYS,
   MOVE_OUT_MIN_DAYS,
-  maxPrepaidMonths,
   PACKAGE_DURATIONS,
-  PAYMENT_CYCLES,
   patchPackage,
-  resolvePrepaidMonths,
   setDepositType,
   setDepositValue,
-  setPrepaidMonths,
-  toggleAllowedCycle,
   togglePackage,
   toggleSettlementPolicy,
   updateSettlementPolicy,
   type PackageDuration,
-  type PrepaidMode,
   type RentalPackageDraft,
 } from './rental-packages'
 import { UtilityRatesFields } from './utility-rates-fields'
@@ -44,21 +37,6 @@ interface RentalPackagesFormProps {
   /** Giá thuê của tin (VND), dùng làm giá khởi tạo của gói và để so sánh độ lệch. */
   baseRentVnd: number
   onChange: (packages: RentalPackageDraft[]) => void
-}
-
-const PREPAID_MODES: PrepaidMode[] = ['DEFAULT', 'NONE', 'MONTHS', 'FULL']
-
-function prepaidLabel(mode: PrepaidMode, duration: number): string {
-  switch (mode) {
-    case 'DEFAULT':
-      return 'Theo kỳ thanh toán mặc định'
-    case 'NONE':
-      return 'Chỉ đặt cọc, không trả trước tiền thuê'
-    case 'MONTHS':
-      return 'Trả trước một số tháng'
-    case 'FULL':
-      return `Trả trước toàn bộ (${duration} tháng)`
-  }
 }
 
 function parseOptionalNumber(raw: string): number | undefined {
@@ -267,7 +245,6 @@ function PackageDetails({
     pkg.depositPolicy.type === 'MONTHS_OF_RENT'
       ? `${formatVndAmount(depositVnd)} (${pkg.depositPolicy.months} tháng)`
       : `${formatVndAmount(depositVnd)} (Cố định)`
-  const prepaidMonths = resolvePrepaidMonths(pkg.prepaidRent, duration) ?? 0
   const settlement = pkg.settlementPolicy
   const termsProblem = leaseTermsProblem(pkg)
   const clauses = pkg.customClauses ?? ''
@@ -360,79 +337,6 @@ function PackageDetails({
         {depositNote ? <Note tone="warning">{depositNote}</Note> : null}
       </View>
 
-      {/* Tiền thuê trả trước */}
-      <Section title="Tiền thuê trả trước khi nhận nhà">
-        <Note>
-          Quyết định số tiền khách trả khi nhận nhà, ghi vào lịch thanh toán và
-          phần tóm tắt hợp đồng.
-        </Note>
-        <View className="gap-2" testID={`prepaid-rent-${duration}`}>
-          {PREPAID_MODES.map(mode => {
-            const current = pkg.prepaidRent?.type ?? 'DEFAULT'
-            return (
-              <Pressable
-                key={mode}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: current === mode }}
-                onPress={() =>
-                  onChange(choosePrepaidRent(packages, duration, mode))
-                }
-                className="min-h-9 flex-row items-center gap-2"
-              >
-                <Ionicons
-                  name={
-                    current === mode ? 'radio-button-on' : 'radio-button-off'
-                  }
-                  size={18}
-                  color={current === mode ? '#C65A3A' : '#A49389'}
-                />
-                <Text
-                  className={`font-body text-xs ${
-                    current === mode ? 'text-fg' : 'text-muted'
-                  }`}
-                >
-                  {prepaidLabel(mode, duration)}
-                </Text>
-              </Pressable>
-            )
-          })}
-        </View>
-        {pkg.prepaidRent?.type === 'MONTHS' ? (
-          <TextField
-            label={`Số tháng trả trước (tối đa ${maxPrepaidMonths(duration)})`}
-            keyboardType="numeric"
-            testID={`prepaid-months-${duration}`}
-            value={String(pkg.prepaidRent.months)}
-            onChangeText={text =>
-              onChange(
-                setPrepaidMonths(
-                  packages,
-                  duration,
-                  parseOptionalNumber(text) ?? 1
-                )
-              )
-            }
-          />
-        ) : null}
-        {pkg.prepaidRent ? (
-          <Note>
-            {prepaidMonths === 0
-              ? `Khách trả khi nhận nhà: ${formatVndAmount(depositVnd)} (chỉ cọc).`
-              : `Khách trả khi nhận nhà: ${formatVndAmount(depositVnd)} cọc + ${formatVndAmount(pkg.monthlyRent * prepaidMonths)} tiền thuê (${prepaidMonths} tháng) = ${formatVndAmount(depositVnd + pkg.monthlyRent * prepaidMonths)}.`}
-            {pkg.prepaidRent.type !== 'NONE' && !settlement
-              ? ' Bật "Quyết toán nhận nhà" bên dưới để thu khoản này cùng lúc nhận nhà.'
-              : ''}
-            {pkg.prepaidRent.type === 'NONE'
-              ? ' Hãy ghi rõ trong hợp đồng thời điểm thu tiền thuê tháng đầu.'
-              : ' Hãy quy định rõ việc hoàn lại hoặc khấu trừ khi chấm dứt hợp đồng sớm.'}
-          </Note>
-        ) : (
-          <Note>
-            Chưa chọn: áp dụng kỳ thanh toán đầu theo quy tắc hiện tại.
-          </Note>
-        )}
-      </Section>
-
       {/* Quyết toán nhận nhà */}
       <Section>
         <Pressable
@@ -450,58 +354,11 @@ function PackageDetails({
             color={settlement ? '#C65A3A' : '#A49389'}
           />
           <Text className="flex-1 font-semibold text-xs text-fg">
-            Quyết toán nhận nhà và chọn chu kỳ thanh toán
+            Quyết toán nhận nhà
           </Text>
         </Pressable>
         {settlement ? (
           <View className="gap-3">
-            <View className="gap-2">
-              <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
-                Chu kỳ cho phép
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {PAYMENT_CYCLES.map(cycle => (
-                  <ChoiceChip
-                    key={cycle}
-                    label={`${cycle} tháng`}
-                    selected={settlement.allowedPaymentCycles.includes(cycle)}
-                    onPress={() =>
-                      onChange(
-                        updateSettlementPolicy(packages, duration, policy =>
-                          toggleAllowedCycle(
-                            policy,
-                            cycle,
-                            !policy.allowedPaymentCycles.includes(cycle)
-                          )
-                        )
-                      )
-                    }
-                  />
-                ))}
-              </View>
-            </View>
-            <View className="gap-2">
-              <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
-                Chu kỳ mặc định
-              </Text>
-              <View className="flex-row flex-wrap gap-2">
-                {settlement.allowedPaymentCycles.map(cycle => (
-                  <ChoiceChip
-                    key={cycle}
-                    label={`${cycle} tháng`}
-                    selected={settlement.defaultPaymentCycle === cycle}
-                    onPress={() =>
-                      onChange(
-                        updateSettlementPolicy(packages, duration, policy => ({
-                          ...policy,
-                          defaultPaymentCycle: cycle,
-                        }))
-                      )
-                    }
-                  />
-                ))}
-              </View>
-            </View>
             <TextField
               label="Cọc giữ chỗ (% cọc bảo đảm)"
               keyboardType="numeric"
@@ -525,31 +382,9 @@ function PackageDetails({
                 )
               }
             />
-            <TextField
-              label="Hạn thanh toán trước ngày nhận nhà (ngày)"
-              keyboardType="numeric"
-              value={String(settlement.firstPaymentDueOffsetDays)}
-              onChangeText={text =>
-                onChange(
-                  updateSettlementPolicy(packages, duration, policy => ({
-                    ...policy,
-                    firstPaymentDueOffsetDays: Math.min(
-                      15,
-                      Math.max(0, Math.round(Number(text)) || 0)
-                    ),
-                  }))
-                )
-              }
-            />
             <Note>
-              Kỳ đầu:{' '}
-              {formatVndAmount(
-                pkg.monthlyRent *
-                  (pkg.prepaidRent
-                    ? prepaidMonths
-                    : settlement.defaultPaymentCycle)
-              )}{' '}
-              thuê + bù cọc được tính khi gửi hồ sơ.
+              Kỳ đầu: {formatVndAmount(pkg.monthlyRent)} thuê + bù cọc được tính
+              khi gửi hồ sơ.
             </Note>
           </View>
         ) : null}
