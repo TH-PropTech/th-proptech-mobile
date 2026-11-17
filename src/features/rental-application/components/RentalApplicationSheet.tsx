@@ -30,6 +30,7 @@ import { getRentalApplicationErrorMessage } from '../api/rental-application-erro
 import { ExecutionPolicySummary } from './execution-policy-summary'
 import { TermsConsentCheckbox } from './terms-consent-checkbox'
 import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
+import { MoveInDatePicker } from './MoveInDatePicker'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface RentalApplicationSheetProps {
@@ -148,7 +149,7 @@ export function RentalApplicationSheet({
     context?.eligible &&
     selectedPackage &&
     occupation.trim() &&
-    /^\d{4}-\d{2}-\d{2}$/.test(moveInDate)
+    moveInDate
   )
 
   const handlePackageSelect = useCallback(
@@ -334,10 +335,9 @@ export function RentalApplicationSheet({
                     max={20}
                     onChange={setOccupants}
                   />
-                  <TextField
+                  <MoveInDatePicker
                     label="Ngày dự kiến chuyển vào"
                     value={moveInDate}
-                    placeholder="YYYY-MM-DD"
                     onChange={setMoveInDate}
                   />
                   <TextField
@@ -371,6 +371,11 @@ export function RentalApplicationSheet({
                       Tiếp tục chọn gói
                     </Text>
                   </Pressable>
+                  {!canContinue ? (
+                    <Text className="text-xs text-muted">
+                      Chọn ngày chuyển vào và nhập nghề nghiệp để tiếp tục.
+                    </Text>
+                  ) : null}
                 </>
               ) : null}
               {step === 2 ? (
