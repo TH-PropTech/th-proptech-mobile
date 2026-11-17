@@ -22,6 +22,45 @@ const conflict = (code: string, message = code): ApiClientError =>
   new ApiClientError(message, 409, { code, message })
 
 describe('getRentalApplicationErrorMessage', () => {
+  it('tells the tenant when the listing expired and was not reposted', () => {
+    expect(getRentalApplicationErrorMessage(conflict('LISTING_EXPIRED'))).toBe(
+      'Tin đăng đã hết hạn, chủ nhà chưa đăng lại. Vui lòng quay lại sau.'
+    )
+  })
+
+  it('translates the known English business errors', () => {
+    expect(
+      getRentalApplicationErrorMessage(
+        new ApiClientError('Move-in date must not be in the past', 400, null)
+      )
+    ).toBe('Ngày chuyển vào không được trước hôm nay.')
+    expect(
+      getRentalApplicationErrorMessage(
+        new ApiClientError('Cannot apply to your own listing', 400, null)
+      )
+    ).toBe('Bạn không thể thuê căn hộ của chính mình.')
+  })
+
+  it('shows a Vietnamese 4xx server message as is, so the user knows what to fix', () => {
+    const message = 'Ngày vào ở không được vượt quá 90 ngày tính từ hôm nay'
+    expect(
+      getRentalApplicationErrorMessage(
+        new ApiClientError(message, 400, { code: 'HTTP_400', message })
+      )
+    ).toBe(message)
+  })
+
+  it('keeps the generic text for a 5xx even if the message is Vietnamese', () => {
+    expect(
+      getRentalApplicationErrorMessage(
+        new ApiClientError('Lỗi máy chủ', 500, {
+          code: 'HTTP_500',
+          message: 'Lỗi máy chủ',
+        })
+      )
+    ).toBe('Không thể gửi yêu cầu thuê. Vui lòng thử lại.')
+  })
+
   it('maps stale terms to a Vietnamese reload prompt', () => {
     expect(getRentalApplicationErrorMessage(conflict('TERMS_STALE'))).toBe(
       'Điều khoản đã được cập nhật, vui lòng tải lại và xác nhận lại.'

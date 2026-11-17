@@ -26,7 +26,10 @@ import {
   type MobileRentalExecutionPolicyRef,
   type MobileRentalApplicationContext,
 } from '../api/rental-application-api'
-import { getRentalApplicationErrorMessage } from '../api/rental-application-errors'
+import {
+  getRentalApplicationErrorMessage,
+  LISTING_EXPIRED_MESSAGE,
+} from '../api/rental-application-errors'
 import { ExecutionPolicySummary } from './execution-policy-summary'
 import { TermsConsentCheckbox } from './terms-consent-checkbox'
 import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
@@ -279,7 +282,9 @@ export function RentalApplicationSheet({
             <Text className="text-sm text-muted">
               {!context.enabled
                 ? 'Luồng đăng ký thuê đang tạm bảo trì.'
-                : 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'}
+                : context.reasonCode === 'LISTING_EXPIRED'
+                  ? LISTING_EXPIRED_MESSAGE
+                  : 'Căn hộ chưa đủ điều kiện nhận yêu cầu thuê.'}
             </Text>
           ) : null}
           {legacyPackages.length > 0 ? (
