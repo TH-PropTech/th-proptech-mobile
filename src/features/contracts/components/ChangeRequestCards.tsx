@@ -73,7 +73,7 @@ function RequestCard({
   const actions = getChangeRequestActions(request, userId)
   return (
     <Card className="gap-2">
-      <View className="flex-row items-center justify-between gap-3">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-sm font-bold text-fg">
           {request.requestedRole === 'landlord' ? 'Chủ nhà' : 'Khách thuê'} đề
           nghị chỉnh sửa
