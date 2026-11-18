@@ -96,9 +96,6 @@ vi.mock('@/features/contracts/components/OccupantRequestCard', () => ({
 vi.mock('@/features/contracts/components/use-occupant-requests', () => ({
   useOccupantRequests: vi.fn(() => ({})),
 }))
-vi.mock('@/features/contracts/components/EvidencePackageButton', () => ({
-  EvidencePackageButton: 'EvidencePackageButton',
-}))
 vi.mock('@/features/contracts/components/LedgerEvidenceList', () => ({
   LedgerEvidenceList: 'LedgerEvidenceList',
 }))

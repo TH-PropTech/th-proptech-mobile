@@ -46,7 +46,6 @@ import { useContractTermination } from '@/features/contracts/components/use-cont
 import { TerminationStatusCard } from '@/features/contracts/components/termination-status-card'
 import { TerminationWizard } from '@/features/contracts/components/termination-wizard'
 import { CompleteContractCard } from '@/features/contracts/components/CompleteContractCard'
-import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
 import {
@@ -491,7 +490,6 @@ export function ContractDetailScreen({
             contractId={contractId}
             contractCode={view.contract.code}
           />
-          <EvidencePackageButton contractId={contractId} />
           <LedgerEvidenceList
             networkMode={view.ledger.networkMode}
             entries={[
