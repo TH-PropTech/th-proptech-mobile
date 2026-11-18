@@ -15,7 +15,9 @@ const user = { id: 'u-dual', roles: ['tenant', 'landlord'] }
 
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
+  Modal: 'Modal',
   Pressable: 'Pressable',
+  ScrollView: 'ScrollView',
   Text: 'Text',
   View: 'View',
 }))

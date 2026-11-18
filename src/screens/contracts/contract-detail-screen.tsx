@@ -32,6 +32,8 @@ import {
 } from '@/features/contracts/components/contract-viewer'
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
+import { CONTRACT_HELP } from '@/features/contracts/lib/contract-help'
+import { HelpTip } from '@/shared/ui/help-tip'
 import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
 import { OccupantRequestCard } from '@/features/contracts/components/OccupantRequestCard'
 import { useOccupantRequests } from '@/features/contracts/components/use-occupant-requests'
@@ -327,20 +329,24 @@ export function ContractDetailScreen({
               busy={termination.busy}
             />
           ) : contract?.status === 'active' && signerRole ? (
-            <Button
-              variant="secondary"
-              onPress={() => setShowTerminationWizard(true)}
-              accessibilityLabel="Chấm dứt hợp đồng"
-              icon={
-                <Ionicons
-                  name="exit-outline"
-                  size={16}
-                  color={themeColors.danger}
-                />
-              }
-            >
-              Chấm dứt hợp đồng
-            </Button>
+            <View className="flex-row items-center gap-2">
+              <Button
+                variant="secondary"
+                className="flex-1"
+                onPress={() => setShowTerminationWizard(true)}
+                accessibilityLabel="Chấm dứt hợp đồng"
+                icon={
+                  <Ionicons
+                    name="exit-outline"
+                    size={16}
+                    color={themeColors.danger}
+                  />
+                }
+              >
+                Chấm dứt hợp đồng
+              </Button>
+              <HelpTip entry={CONTRACT_HELP.termination} />
+            </View>
           ) : null}
           <TerminationWizard
             visible={showTerminationWizard}

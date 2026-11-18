@@ -7,6 +7,8 @@ import { themeColors } from '@/shared/config/theme'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
+import { HelpTip } from '@/shared/ui/help-tip'
+import { CONTRACT_HELP } from '../lib/contract-help'
 import {
   downloadTerminationPdf,
   type TerminationGround,
@@ -161,6 +163,7 @@ export function TerminationStatusCard({
             <Text className="text-[11px] font-bold uppercase tracking-wider text-muted">
               {getTerminationModeLabel(request.mode)}
             </Text>
+            <HelpTip entry={CONTRACT_HELP.termination} />
           </View>
           <Text className="mt-1 font-display text-base font-bold text-fg">
             Ngày hiệu lực: {formatTerminationDate(request.effectiveDate)}
