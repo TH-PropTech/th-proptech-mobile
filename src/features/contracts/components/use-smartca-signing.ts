@@ -13,10 +13,7 @@ import type {
   SmartCaNativeAdapter,
   SmartCaNativeResult,
 } from '../smartca/smartca-native-adapter'
-import {
-  certificateChoiceProblem,
-  defaultCertificateSerial,
-} from '../lib/smartca-certificate-label'
+import { defaultCertificateSerial } from '../lib/smartca-certificate-label'
 import { describeSmartCaV2Error } from '../lib/smartca-v2-error'
 import { createDefaultSmartCaNativeAdapter } from '../smartca/smartca-native-bridge'
 import {
@@ -49,7 +46,6 @@ export interface UseSmartCaSigningResult {
   certificateSerial: string
   setCertificateSerial: (serial: string) => void
   /** Set when an ordinary certificate is chosen although an integrated one exists. */
-  certificateProblem: string | null
   session: MobileSmartCaSigningSession | null
   nativeResult: SmartCaNativeResult | null
   verifying: boolean
@@ -295,13 +291,8 @@ export function useSmartCaSigning(
     [dependencies, handleNativeResult]
   )
 
-  const certificateProblem = certificateChoiceProblem(
-    certificates,
-    certificateSerial
-  )
-
   const submit = useCallback(async (): Promise<void> => {
-    if (!certificateSerial || certificateProblem) return
+    if (!certificateSerial) return
     setSubmitting(true)
     setError(null)
     setNativeResult(null)
@@ -324,7 +315,6 @@ export function useSmartCaSigning(
     }
   }, [
     applySession,
-    certificateProblem,
     certificateSerial,
     contractId,
     idempotencyKey,
@@ -370,7 +360,6 @@ export function useSmartCaSigning(
     certificates,
     certificateSerial,
     setCertificateSerial,
-    certificateProblem,
     session,
     nativeResult,
     verifying,
