@@ -21,6 +21,7 @@ vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('@/shared/config/theme', () => ({ themeColors: { muted: '#000' } }))
 vi.mock('./ContractPdfButtons', () => ({ ContractPdfButtons: 'PdfButtons' }))
 vi.mock('./signing-methods-sheet', () => ({ SigningMethodsSheet: 'Sheet' }))
+vi.mock('./KycRequiredSheet', () => ({ KycRequiredSheet: 'KycSheet' }))
 vi.mock('../api/contracts-api', () => ({ getMobileContractView: vi.fn() }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
