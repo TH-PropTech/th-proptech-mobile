@@ -33,6 +33,7 @@ import {
   LISTING_EXPIRED_MESSAGE,
 } from '../api/rental-application-errors'
 import { ExecutionPolicySummary } from './execution-policy-summary'
+import { FEE_PROMO_NOTE } from '@/shared/lib/fee-promo-note'
 import { TermsConsentCheckbox } from './terms-consent-checkbox'
 import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
 import { MoveInDatePicker } from './MoveInDatePicker'
@@ -573,6 +574,11 @@ export function RentalApplicationSheet({
                         cho khách thuê.
                       </Text>
                     </Pressable>
+                  ) : null}
+                  {tenantServiceFee !== null ? (
+                    <Text className="-mt-2 pl-8 text-[11px] leading-4 text-muted">
+                      {FEE_PROMO_NOTE}
+                    </Text>
                   ) : null}
                   {context.terms ? (
                     <TermsConsentCheckbox
