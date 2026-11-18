@@ -17,6 +17,8 @@ interface PaymentIntentCardProps {
   simulation: boolean
   intent: MobilePaymentInit | null
   busy: boolean
+  /** Lý do chưa thể tạo phiên (ví dụ cách MoMo đang chọn không nhận số tiền này); null khi tạo được. */
+  blockedReason?: string | null
   onPay: () => void
 }
 
@@ -25,12 +27,13 @@ export function PaymentIntentCard({
   simulation,
   intent,
   busy,
+  blockedReason = null,
   onPay,
 }: PaymentIntentCardProps): React.ReactElement {
   const expired = intent
     ? new Date(intent.expiresAt).getTime() <= Date.now()
     : false
-  const canPay = canPayPayment(payment) && !expired
+  const canPay = canPayPayment(payment) && !expired && !blockedReason
   const interestNote = accruedInterestNote(payment)
   const breakdown = penaltyBreakdown(payment)
   const waived = waivedNote(payment)
@@ -74,6 +77,9 @@ export function PaymentIntentCard({
         <Text className="text-xs text-danger">
           Phiên thanh toán đã hết hạn, hãy tạo phiên mới.
         </Text>
+      ) : null}
+      {blockedReason && payment.status !== 'paid' ? (
+        <Text className="text-xs text-warning">{blockedReason}</Text>
       ) : null}
       {payment.status === 'paid' ? (
         <Text className="flex-row items-center text-xs font-semibold text-success">
