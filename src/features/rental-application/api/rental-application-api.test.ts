@@ -5,12 +5,14 @@ import {
   getAcceptedTermsFields,
   getLegacyRentalPackages,
   getDefaultRentalExecutionPolicy,
+  getFeeFields,
   getMobileRentalApplicationContextMessage,
   getRentalApplicationContextMobile,
   getRentalExecutionPolicies,
   getRentalExecutionStrategyLabel,
   getRentalPackageDurationLabel,
   getSelectableRentalPackages,
+  getTenantServiceFee,
   isCurrentRentalExecutionPolicySelection,
   isCurrentRentalPackageSelection,
 } from './rental-application-api'
@@ -217,5 +219,47 @@ describe('mobile rental application API', () => {
     expect(getRentalExecutionStrategyLabel('SIGN_FIRST')).toBe(
       'Ký trước, cọc sau'
     )
+  })
+})
+
+describe('platform fee fields', () => {
+  const snapshot = {
+    scheduleId: 'platform-fee-default',
+    version: 1,
+    contentHash: 'hash-1',
+    quote: [
+      {
+        feeKind: 'TENANT_SERVICE',
+        payerRole: 'tenant' as const,
+        amountBeforeVat: 100000,
+        vatAmount: 10000,
+        amount: 110000,
+      },
+    ],
+  }
+
+  it('reads the tenant service fee, or null when there is none', () => {
+    expect(getTenantServiceFee({ feeSnapshot: snapshot })).toBe(110000)
+    expect(getTenantServiceFee({})).toBeNull()
+    expect(
+      getTenantServiceFee({
+        feeSnapshot: {
+          ...snapshot,
+          quote: [{ ...snapshot.quote[0]!, amount: 0 }],
+        },
+      })
+    ).toBeNull()
+  })
+
+  it('echoes the quote and adds the acknowledgement only once confirmed', () => {
+    expect(getFeeFields({}, true)).toEqual({})
+    expect(getFeeFields({ feeSnapshot: snapshot }, false)).toEqual({
+      feeScheduleId: 'platform-fee-default',
+      feeScheduleVersion: 1,
+      feeContentHash: 'hash-1',
+    })
+    expect(getFeeFields({ feeSnapshot: snapshot }, true)).toMatchObject({
+      feeAcknowledgedHash: 'hash-1',
+    })
   })
 })

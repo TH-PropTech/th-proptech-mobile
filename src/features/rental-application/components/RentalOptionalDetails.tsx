@@ -71,10 +71,13 @@ export function RentalOptionalDetails({
 }: RentalOptionalDetailsProps): React.ReactElement {
   const { occupantsDetail, emergencyContact, vehicleCounts } = details
 
+  // Người nộp hồ sơ không nằm trong danh sách này.
+  const coOccupantCount = Math.max(0, details.occupants - 1)
+
   const syncOccupants = (): void =>
     onChange({
       occupantsDetail: Array.from(
-        { length: details.occupants },
+        { length: coOccupantCount },
         (_, index): MobileOccupantDetail =>
           occupantsDetail[index] ?? {
             fullName: '',
@@ -103,27 +106,29 @@ export function RentalOptionalDetails({
         Thông tin bổ sung (không bắt buộc)
       </Text>
 
-      <Pressable
-        accessibilityRole="button"
-        onPress={syncOccupants}
-        className="min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted"
-      >
-        <Text className="text-sm font-semibold text-fg">
-          {occupantsDetail.length > 0
-            ? 'Cập nhật danh sách người ở'
-            : 'Thêm thông tin người ở'}
-        </Text>
-      </Pressable>
+      {coOccupantCount > 0 ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={syncOccupants}
+          className="min-h-11 items-center justify-center rounded-xl border border-border bg-surface-muted"
+        >
+          <Text className="text-sm font-semibold text-fg">
+            {occupantsDetail.length > 0
+              ? 'Cập nhật danh sách người ở cùng'
+              : 'Thêm thông tin người ở cùng'}
+          </Text>
+        </Pressable>
+      ) : null}
       {occupantsDetail.map((occupant, index) => (
         <View key={index} className="gap-2">
           <Field
-            label={`Họ tên người ở ${index + 1}`}
+            label={`Họ tên người ở cùng ${index + 1}`}
             value={occupant.fullName}
             onChange={fullName => patchOccupant(index, { fullName })}
           />
           <View className="flex-row gap-2">
             <Field
-              label={`Năm sinh người ở ${index + 1}`}
+              label={`Năm sinh người ở cùng ${index + 1}`}
               value={occupant.birthYear ? String(occupant.birthYear) : ''}
               keyboardType="number-pad"
               maxLength={4}
@@ -133,7 +138,7 @@ export function RentalOptionalDetails({
               }
             />
             <Field
-              label={`Quan hệ người ở ${index + 1}`}
+              label={`Quan hệ người ở cùng ${index + 1}`}
               value={occupant.relationship}
               onChange={relationship => patchOccupant(index, { relationship })}
             />

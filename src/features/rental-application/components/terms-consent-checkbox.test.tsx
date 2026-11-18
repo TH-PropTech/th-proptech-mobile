@@ -3,12 +3,10 @@ import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { describe, expect, it, vi } from 'vitest'
 import { TermsConsentCheckbox } from './terms-consent-checkbox'
 
-const openURL = vi.fn()
 vi.mock('react-native', () => ({
   Text: 'Text',
   Pressable: 'Pressable',
   View: 'View',
-  Linking: { openURL: (url: string) => openURL(url) },
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('@/shared/config/theme', () => ({ themeColors: { primary: '#000' } }))
@@ -63,40 +61,12 @@ describe('TermsConsentCheckbox', () => {
     expect(onToggle).toHaveBeenCalledTimes(1)
   })
 
-  it('opens the terms document from the link', () => {
+  it('has no link to open: terms are read in the label only', () => {
     const renderer = render({ terms, checked: false, onToggle: vi.fn() })
-    const link = renderer.root.findByProps({ accessibilityRole: 'link' })
-
-    act(() => link.props.onPress())
-    expect(openURL).toHaveBeenCalledWith(terms.url)
-  })
-
-  it('tells the user instead of failing silently when the url is a bare web path', async () => {
-    const renderer = render({
-      terms: { ...terms, url: '/terms' },
-      checked: false,
-      onToggle: vi.fn(),
-    })
-    openURL.mockClear()
-    const link = renderer.root.findByProps({ accessibilityRole: 'link' })
-
-    await act(async () => {
-      await link.props.onPress()
-    })
-
-    expect(openURL).not.toHaveBeenCalled()
-    expect(textOf(renderer)).toContain('Không mở được trang điều khoản')
-  })
-
-  it('hides the link when the terms have no url', () => {
-    const renderer = render({
-      terms: { ...terms, url: '' },
-      checked: false,
-      onToggle: vi.fn(),
-    })
 
     expect(
       renderer.root.findAllByProps({ accessibilityRole: 'link' })
     ).toHaveLength(0)
+    expect(textOf(renderer)).not.toContain('Xem điều khoản')
   })
 })

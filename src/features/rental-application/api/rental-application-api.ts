@@ -18,6 +18,26 @@ export interface MobileRentalApplicationInput {
   vehicles?: MobileRentalVehicle[]
   emergencyContact?: MobileEmergencyContact
   viewingBookingId?: string
+  feeScheduleId?: string
+  feeScheduleVersion?: number
+  feeContentHash?: string
+  feeAcknowledgedHash?: string
+}
+
+export interface MobileFeeQuoteLine {
+  feeKind: string
+  payerRole: 'tenant' | 'landlord'
+  amountBeforeVat: number
+  vatAmount: number
+  amount: number
+}
+
+/** Biểu phí nền tảng báo giá cho gói thuê; phải gửi lại đúng mã băm khi nộp hồ sơ. */
+export interface MobileFeeSnapshot {
+  scheduleId: string
+  version: number
+  contentHash: string
+  quote: MobileFeeQuoteLine[]
 }
 
 export interface MobileOccupantDetail {
@@ -83,6 +103,38 @@ export interface MobileRentalPackage {
   currency: 'VND'
   allowedExecutionPolicies?: MobileRentalExecutionPolicyRef[]
   defaultExecutionPolicy?: MobileRentalExecutionPolicyRef
+  feeSnapshot?: MobileFeeSnapshot | null
+}
+
+/** Phí dịch vụ khách thuê phải trả (đã gồm VAT); `null` khi gói không thu phí khách. */
+export function getTenantServiceFee(
+  packageItem: Pick<MobileRentalPackage, 'feeSnapshot'> | undefined
+): number | null {
+  const line = packageItem?.feeSnapshot?.quote.find(
+    item => item.payerRole === 'tenant'
+  )
+  return line && line.amount > 0 ? line.amount : null
+}
+
+/** Trường phí gửi kèm hồ sơ; backend từ chối nếu thiếu hoặc lệch bản báo giá. */
+export function getFeeFields(
+  packageItem: Pick<MobileRentalPackage, 'feeSnapshot'> | undefined,
+  acknowledged: boolean
+): Pick<
+  MobileRentalApplicationInput,
+  | 'feeScheduleId'
+  | 'feeScheduleVersion'
+  | 'feeContentHash'
+  | 'feeAcknowledgedHash'
+> {
+  const snapshot = packageItem?.feeSnapshot
+  if (!snapshot) return {}
+  return {
+    feeScheduleId: snapshot.scheduleId,
+    feeScheduleVersion: snapshot.version,
+    feeContentHash: snapshot.contentHash,
+    ...(acknowledged ? { feeAcknowledgedHash: snapshot.contentHash } : {}),
+  }
 }
 
 export interface MobileRentalApplicationContext {

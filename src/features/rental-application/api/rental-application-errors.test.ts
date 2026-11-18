@@ -127,3 +127,20 @@ describe('getRentalRejectionReasonLabel', () => {
     )
   })
 })
+
+describe('fee and acknowledgement errors', () => {
+  const apiError = (message: string): ApiClientError =>
+    new ApiClientError(message, 409, { message } as never)
+
+  it('explains a stale fee quote instead of the generic message', () => {
+    expect(
+      getRentalApplicationErrorMessage(apiError('PLATFORM_FEE_QUOTE_STALE'))
+    ).toContain('Biểu phí dịch vụ đã thay đổi')
+  })
+
+  it('asks for the fee confirmation when it is missing', () => {
+    expect(
+      getRentalApplicationErrorMessage(apiError('PLATFORM_FEE_ACK_REQUIRED'))
+    ).toContain('xác nhận phí dịch vụ')
+  })
+})

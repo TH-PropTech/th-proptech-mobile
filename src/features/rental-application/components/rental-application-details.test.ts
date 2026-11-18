@@ -69,14 +69,14 @@ describe('validateRentalDetails', () => {
   })
 
   it('requires occupant detail count to match and be complete', () => {
-    const base = details({ occupants: 2 })
+    const base = details({ occupants: 3 })
     const short = {
       ...base,
       occupantsDetail: [{ fullName: 'A', birthYear: 1990, relationship: 'Vợ' }],
     }
     expect(
       validateRentalDetails(short, undefined, null, NOW).occupantsDetail
-    ).toContain('đủ số người ở')
+    ).toContain('đủ số người ở cùng')
     const incomplete = {
       ...base,
       occupantsDetail: [
@@ -87,6 +87,16 @@ describe('validateRentalDetails', () => {
     expect(
       validateRentalDetails(incomplete, undefined, null, NOW).occupantsDetail
     ).toContain('từng người ở')
+  })
+
+  it('counts only co-occupants: the applicant is not in the list', () => {
+    const complete = details({
+      occupants: 2,
+      occupantsDetail: [{ fullName: 'A', birthYear: 1990, relationship: 'Vợ' }],
+    })
+    expect(
+      validateRentalDetails(complete, undefined, null, NOW).occupantsDetail
+    ).toBeUndefined()
   })
 
   it('requires emergency contact all-or-nothing', () => {
