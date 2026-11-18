@@ -179,6 +179,10 @@ export interface MobileContractView {
   }
   actions: {
     canDownloadArtifact: boolean
+    /** Chủ nhà còn được khóa nội dung (hợp đồng nháp, chưa khóa). */
+    canLockContent?: boolean
+    /** Nội dung đã khóa nhưng chưa có bản PDF chuẩn. */
+    canLockArtifact?: boolean
     signingEligibility: {
       eligible: boolean
       reasonCode: string | null
@@ -265,6 +269,27 @@ export async function getMobileContractView(
 ): Promise<MobileContractView> {
   return apiClient.get<MobileContractView>(
     `/contracts/${encodeURIComponent(contractId)}/view`
+  )
+}
+
+/** Khóa nội dung hợp đồng ở bản sửa đổi đang xem; sai bản thì backend trả 409. */
+export async function lockMobileContractContent(
+  contractId: string,
+  expectedRevision: number
+): Promise<MobileContract> {
+  return apiClient.post<MobileContract>(
+    `/contracts/${encodeURIComponent(contractId)}/lock-content`,
+    { expectedRevision }
+  )
+}
+
+/** Dựng bản PDF chuẩn từ nội dung đã khóa và khóa bản PDF (idempotent). */
+export async function renderAndLockMobileContractArtifact(
+  contractId: string
+): Promise<unknown> {
+  return apiClient.post<unknown>(
+    `/contracts/${encodeURIComponent(contractId)}/artifacts/render-lock`,
+    {}
   )
 }
 

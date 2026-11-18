@@ -13,6 +13,7 @@ import {
 import { ContractPdfButtons } from './ContractPdfButtons'
 import { TechnicalDetails } from './contract-technical-details'
 import { buildContractTechnicalRows } from './contract-technical-rows'
+import { KycRequiredSheet } from './KycRequiredSheet'
 import { SigningMethodsSheet } from './signing-methods-sheet'
 
 export interface MobileContractTrustPanelProps {
@@ -232,6 +233,10 @@ export function MobileContractTrustPanel({
           </Text>
         )}
       </View>
+
+      <KycRequiredSheet
+        reasonCode={view.actions.signingEligibility.reasonCode}
+      />
 
       <SigningMethodsSheet
         contractId={contractId}
