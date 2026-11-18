@@ -1,7 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import {
+  describeChangeRequestError,
+  newChangeRequestKey,
+  type ChangeRequestDraft,
+} from './change-request-state'
+import {
   acceptChangeRequest,
   cancelChangeRequest,
+  createChangeRequest,
   getChangeRequests,
   rejectChangeRequest,
   type ContractChangeRequest,
@@ -9,6 +15,11 @@ import {
 
 export interface ChangeRequestsState {
   items: ContractChangeRequest[]
+  /** Hợp đồng đã khóa nội dung: không tạo thêm yêu cầu được nữa. */
+  locked: boolean
+  /** Báo lỗi riêng của biểu mẫu gửi yêu cầu, tách khỏi lỗi tải danh sách. */
+  createError: string | null
+  create: (draft: ChangeRequestDraft) => Promise<boolean>
   isLoading: boolean
   busy: boolean
   error: string | null
@@ -21,12 +32,15 @@ export interface ChangeRequestsState {
 const errorMessage = (cause: unknown, fallback: string): string =>
   cause instanceof Error && cause.message ? cause.message : fallback
 
-/** Tải yêu cầu chỉnh sửa hợp đồng nháp; mobile chỉ phản hồi, việc tạo yêu cầu làm trên web. */
+/** Tải, gửi và phản hồi yêu cầu chỉnh sửa hợp đồng nháp. */
 export function useChangeRequests(
   contractId: string | null,
   onApplied?: () => void
 ): ChangeRequestsState {
   const [items, setItems] = useState<ContractChangeRequest[]>([])
+  const [locked, setLocked] = useState(true)
+  const [commercialRevision, setCommercialRevision] = useState(0)
+  const [createError, setCreateError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(Boolean(contractId))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -36,6 +50,8 @@ export function useChangeRequests(
     try {
       const result = await getChangeRequests(contractId)
       setItems(result.items)
+      setLocked(result.locked)
+      setCommercialRevision(result.commercialRevision)
       setError(null)
     } catch (cause: unknown) {
       setError(errorMessage(cause, 'Không tải được yêu cầu chỉnh sửa.'))
@@ -65,8 +81,35 @@ export function useChangeRequests(
     [onApplied, reload]
   )
 
+  const create = useCallback(
+    async (draft: ChangeRequestDraft): Promise<boolean> => {
+      if (!contractId) return false
+      setBusy(true)
+      setCreateError(null)
+      try {
+        await createChangeRequest(contractId, {
+          changes: draft.changes,
+          reason: draft.reason,
+          expectedRevision: commercialRevision,
+          idempotencyKey: newChangeRequestKey(),
+        })
+        await reload()
+        return true
+      } catch (cause: unknown) {
+        setCreateError(describeChangeRequestError(cause))
+        return false
+      } finally {
+        setBusy(false)
+      }
+    },
+    [commercialRevision, contractId, reload]
+  )
+
   return {
     items,
+    locked,
+    createError,
+    create,
     isLoading,
     busy,
     error,

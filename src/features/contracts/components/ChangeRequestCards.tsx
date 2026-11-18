@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge'
 import { HelpTip } from '@/shared/ui/help-tip'
 import { TextField } from '@/shared/ui/text-field'
 import { CONTRACT_HELP } from '../lib/contract-help'
+import { ChangeRequestSheet } from './ChangeRequestSheet'
 import type { ContractChangeRequest } from '../api/change-requests-api'
 import {
   formatChangeValue,
@@ -18,6 +19,8 @@ import type { ChangeRequestsState } from './use-change-requests'
 interface ChangeRequestCardsProps {
   state: ChangeRequestsState
   userId: string
+  /** Người xem là một bên của hợp đồng nên được gửi yêu cầu (khi hợp đồng chưa khóa). */
+  isParty: boolean
 }
 
 function ReasonAction({
@@ -122,8 +125,14 @@ function RequestCard({
 export function ChangeRequestCards({
   state,
   userId,
+  isParty,
 }: ChangeRequestCardsProps): React.ReactElement | null {
-  if (state.items.length === 0 && !state.error) return null
+  const [formOpen, setFormOpen] = useState(false)
+  const canCreate = isParty && !state.locked && !state.isLoading
+  const hasOpen = state.items.some(
+    item => item.status === 'pending-counterparty'
+  )
+  if (state.items.length === 0 && !state.error && !canCreate) return null
   return (
     <View className="gap-3" testID="change-request-cards">
       <View className="flex-row items-center justify-between">
@@ -132,6 +141,34 @@ export function ChangeRequestCards({
         </Text>
         <HelpTip entry={CONTRACT_HELP.changeRequest} />
       </View>
+      {canCreate ? (
+        <View className="gap-1">
+          <Button
+            disabled={state.busy || hasOpen}
+            onPress={() => setFormOpen(true)}
+            accessibilityLabel="Yêu cầu chỉnh sửa hợp đồng"
+          >
+            Yêu cầu chỉnh sửa
+          </Button>
+          {hasOpen ? (
+            <Text className="text-[11px] text-muted">
+              Đang có một yêu cầu chờ phản hồi, chưa gửi thêm được.
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+      {state.locked && isParty ? (
+        <Text className="text-xs text-muted">
+          Hợp đồng đã khóa nội dung. Muốn thay đổi, hãy dùng phụ lục hợp đồng.
+        </Text>
+      ) : null}
+      <ChangeRequestSheet
+        visible={formOpen}
+        busy={state.busy}
+        error={state.createError}
+        onClose={() => setFormOpen(false)}
+        onSubmit={state.create}
+      />
       {state.error ? (
         <Text className="text-xs text-danger">{state.error}</Text>
       ) : null}

@@ -42,6 +42,9 @@ function makeState(
 ): ChangeRequestsState {
   return {
     items,
+    locked: true,
+    createError: null,
+    create: vi.fn(),
     isLoading: false,
     busy: false,
     error: null,
@@ -53,10 +56,16 @@ function makeState(
   }
 }
 
-function render(state: ChangeRequestsState, userId: string): ReactTestRenderer {
+function render(
+  state: ChangeRequestsState,
+  userId: string,
+  isParty = false
+): ReactTestRenderer {
   let renderer: ReactTestRenderer | undefined
   act(() => {
-    renderer = create(createElement(ChangeRequestCards, { state, userId }))
+    renderer = create(
+      createElement(ChangeRequestCards, { state, userId, isParty })
+    )
   })
   if (!renderer) throw new Error('NOT_RENDERED')
   return renderer
@@ -115,5 +124,34 @@ describe('ChangeRequestCards', () => {
       'tenant-1'
     )
     expect(textOf(r.root)).toContain('Không tải được yêu cầu chỉnh sửa.')
+  })
+
+  it('lets a party of an unlocked contract open the request form', () => {
+    const r = render(makeState([], { locked: false }), 'tenant-1', true)
+    expect(buttons(r, 'Yêu cầu chỉnh sửa')).toHaveLength(1)
+    expect(buttons(r, 'Yêu cầu chỉnh sửa').at(0)?.props.disabled).toBe(false)
+  })
+
+  it('hides everything for a locked contract with no request, like the web', () => {
+    expect(
+      render(makeState([], { locked: true }), 'tenant-1', true).toJSON()
+    ).toBeNull()
+  })
+
+  it('tells a party the contract is locked instead of offering the form', () => {
+    const r = render(makeState([pending], { locked: true }), 'tenant-1', true)
+    expect(buttons(r, 'Yêu cầu chỉnh sửa')).toHaveLength(0)
+    expect(textOf(r.root)).toContain('Hợp đồng đã khóa nội dung')
+  })
+
+  it('disables the form button while a request is still open', () => {
+    const r = render(makeState([pending], { locked: false }), 'tenant-1', true)
+    expect(buttons(r, 'Yêu cầu chỉnh sửa').at(0)?.props.disabled).toBe(true)
+    expect(textOf(r.root)).toContain('chưa gửi thêm được')
+  })
+
+  it('does not offer the form to someone who is not a party', () => {
+    const r = render(makeState([], { locked: false }), 'tenant-1', false)
+    expect(r.toJSON()).toBeNull()
   })
 })
