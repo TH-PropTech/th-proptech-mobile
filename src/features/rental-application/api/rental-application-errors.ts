@@ -35,6 +35,27 @@ const SUBMIT_ERROR_MESSAGES: readonly (readonly [string, string])[] = [
     'Số người ở không khớp với danh sách người ở cùng.',
   ],
   [
+    'PLATFORM_FEE_QUOTE_STALE',
+    'Biểu phí dịch vụ đã thay đổi, vui lòng tải lại và xác nhận lại phí.',
+  ],
+  [
+    'PLATFORM_FEE_ACK_REQUIRED',
+    'Vui lòng xác nhận phí dịch vụ trước khi gửi yêu cầu thuê.',
+  ],
+  [
+    'PAYMENT_CYCLE_NOT_ALLOWED',
+    'Kỳ thanh toán đã chọn không được gói thuê này cho phép.',
+  ],
+  [
+    'APPLICATION_VIEWING_INVALID',
+    'Mã lịch xem căn hộ không hợp lệ hoặc không phải của bạn.',
+  ],
+  [
+    'RENTAL_REVIEW_ACKNOWLEDGEMENT_REQUIRED',
+    'Vui lòng đọc và xác nhận các mục lưu ý trước khi gửi.',
+  ],
+  ['RENTAL_FLOW_DISABLED', 'Luồng đăng ký thuê đang tạm bảo trì.'],
+  [
     'FLOW_CONFIG_STALE',
     'Quy trình thuê đã được cập nhật, vui lòng tải lại và thử lại.',
   ],

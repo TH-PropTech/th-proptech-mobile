@@ -109,8 +109,9 @@ function validateOccupantsDetail(
   today: Date
 ): string | undefined {
   if (details.occupantsDetail.length === 0) return undefined
-  if (details.occupantsDetail.length !== details.occupants) {
-    return 'Thêm thông tin cho đủ số người ở đã khai báo.'
+  // Danh sách chỉ gồm người ở cùng, không tính người nộp hồ sơ (backend: độ dài + 1 = số người ở).
+  if (details.occupantsDetail.length !== details.occupants - 1) {
+    return 'Thêm thông tin cho đủ số người ở cùng (không tính bạn).'
   }
   const year = today.getFullYear()
   const incomplete = details.occupantsDetail.some(
@@ -122,7 +123,7 @@ function validateOccupantsDetail(
       !item.relationship.trim()
   )
   return incomplete
-    ? 'Vui lòng nhập tên, năm sinh và quan hệ của từng người ở.'
+    ? 'Vui lòng nhập tên, năm sinh và quan hệ của từng người ở cùng.'
     : undefined
 }
 

@@ -267,7 +267,11 @@ export function ContractDetailScreen({
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
           ) : null}
-          <ChangeRequestCards state={changeRequests} userId={user.id ?? ''} />
+          <ChangeRequestCards
+            state={changeRequests}
+            userId={user.id ?? ''}
+            isParty={Boolean(signerRole)}
+          />
           {signerRole === 'tenant' && moveOut.stage !== 'not-started' ? (
             <MoveOutCards state={moveOut} />
           ) : null}

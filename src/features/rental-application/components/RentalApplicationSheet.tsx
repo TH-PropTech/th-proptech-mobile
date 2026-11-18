@@ -14,6 +14,8 @@ import { themeColors } from '@/shared/config/theme'
 import {
   createRentalApplicationMobile,
   getAcceptedTermsFields,
+  getFeeFields,
+  getTenantServiceFee,
   getDefaultRentalExecutionPolicy,
   getLegacyRentalPackages,
   getMobileRentalApplicationContextMessage,
@@ -72,6 +74,7 @@ export function RentalApplicationSheet({
   const [acknowledged, setAcknowledged] = useState<string[]>([])
   const [executionPolicyAccepted, setExecutionPolicyAccepted] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [feeAcknowledged, setFeeAcknowledged] = useState(false)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -93,6 +96,7 @@ export function RentalApplicationSheet({
     setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(first))
     setExecutionPolicyAccepted(false)
     setTermsAccepted(false)
+    setFeeAcknowledged(false)
   }, [apartmentId])
 
   const refreshContext = useCallback((): void => {
@@ -155,6 +159,8 @@ export function RentalApplicationSheet({
       .map(item => item.id) ?? []
   const allAcknowledged = requiredIds.every(id => acknowledged.includes(id))
   const termsReady = !context?.terms || termsAccepted
+  const tenantServiceFee = getTenantServiceFee(selectedPackage)
+  const feeReady = tenantServiceFee === null || feeAcknowledged
   const step1Config = context?.flowProfile?.steps?.step1
   const allowNotes = step1Config?.allowNotes ?? true
   const detailErrors = useMemo(
@@ -198,6 +204,7 @@ export function RentalApplicationSheet({
       setSelectedPackageId(packageId)
       setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(nextPackage))
       setExecutionPolicyAccepted(false)
+      setFeeAcknowledged(false)
     },
     [activePackages]
   )
@@ -209,6 +216,7 @@ export function RentalApplicationSheet({
       !canContinue ||
       !allAcknowledged ||
       !termsReady ||
+      !feeReady ||
       !policySelectionReady ||
       (selectedExecutionPolicy !== null && !executionPolicyAccepted)
     )
@@ -240,6 +248,7 @@ export function RentalApplicationSheet({
         setSelectedPackageId(first?.packageId ?? '')
         setSelectedExecutionPolicy(getDefaultRentalExecutionPolicy(first))
         setExecutionPolicyAccepted(false)
+        setFeeAcknowledged(false)
         setStep(2)
         setError(
           getMobileRentalApplicationContextMessage(
@@ -259,6 +268,7 @@ export function RentalApplicationSheet({
         occupation: details.occupation.trim(),
         hasPets: details.hasPets,
         ...buildOptionalApplicationFields(details, allowNotes),
+        ...getFeeFields(latestPackage, feeAcknowledged),
         disclosureVersion: latestContext.disclosure.version,
         acknowledgedDisclosureIds: acknowledged,
         ...(selectedExecutionPolicy ? { selectedExecutionPolicy } : {}),
@@ -544,6 +554,26 @@ export function RentalApplicationSheet({
                       </Text>
                     </Pressable>
                   ))}
+                  {tenantServiceFee !== null ? (
+                    <Pressable
+                      accessibilityRole="checkbox"
+                      accessibilityLabel="Xác nhận phí dịch vụ nền tảng"
+                      accessibilityState={{ checked: feeAcknowledged }}
+                      onPress={() => setFeeAcknowledged(current => !current)}
+                      className="flex-row gap-2"
+                    >
+                      <Ionicons
+                        name={feeAcknowledged ? 'checkbox' : 'square-outline'}
+                        size={22}
+                        color={themeColors.primary}
+                      />
+                      <Text className="flex-1 text-sm text-fg">
+                        Tôi đã xem và đồng ý phí dịch vụ nền tảng{' '}
+                        {formatMoney(tenantServiceFee)} đ (đã gồm VAT) áp dụng
+                        cho khách thuê.
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   {context.terms ? (
                     <TermsConsentCheckbox
                       terms={context.terms}
@@ -567,6 +597,7 @@ export function RentalApplicationSheet({
                       disabled={
                         !allAcknowledged ||
                         !termsReady ||
+                        !feeReady ||
                         !policySelectionReady ||
                         (selectedExecutionPolicy !== null &&
                           !executionPolicyAccepted) ||

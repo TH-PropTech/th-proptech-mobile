@@ -32,6 +32,14 @@ export interface ContractChangeRequestList {
   items: ContractChangeRequest[]
 }
 
+export interface CreateChangeRequestInput {
+  changes: { field: string; after: unknown }[]
+  reason: string
+  /** `commercialRevision` đang xem; lệch bản thì backend trả 409. */
+  expectedRevision: number
+  idempotencyKey: string
+}
+
 const basePath = (contractId: string): string =>
   `/contracts/${contractId}/change-requests`
 
@@ -39,6 +47,13 @@ export function getChangeRequests(
   contractId: string
 ): Promise<ContractChangeRequestList> {
   return apiClient.get<ContractChangeRequestList>(basePath(contractId))
+}
+
+export function createChangeRequest(
+  contractId: string,
+  input: CreateChangeRequestInput
+): Promise<ContractChangeRequest> {
+  return apiClient.post<ContractChangeRequest>(basePath(contractId), input)
 }
 
 export function acceptChangeRequest(
