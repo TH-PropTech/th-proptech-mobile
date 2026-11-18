@@ -15,12 +15,13 @@ import {
 import { deriveMoveOutStage, type MoveOutStage } from './move-out-state'
 
 export interface MoveOutActions {
-  confirmHandover: () => Promise<void>
-  objectHandover: (note: string) => Promise<void>
-  disputeHandover: (note: string) => Promise<void>
-  respond: (responses: LineResponseInput[]) => Promise<void>
-  disputeStatement: (note: string) => Promise<void>
-  acknowledgeRefund: (refundId: string) => Promise<void>
+  /** Mỗi hành động trả `true` khi gửi thành công, `false` khi lỗi (lỗi nằm trong `state.error`). */
+  confirmHandover: () => Promise<boolean>
+  objectHandover: (note: string) => Promise<boolean>
+  disputeHandover: (note: string) => Promise<boolean>
+  respond: (responses: LineResponseInput[]) => Promise<boolean>
+  disputeStatement: (note: string) => Promise<boolean>
+  acknowledgeRefund: (refundId: string) => Promise<boolean>
 }
 
 export interface MoveOutState {
@@ -67,14 +68,19 @@ export function useMoveOut(contractId: string | null): MoveOutState {
   }, [reload])
 
   const run = useCallback(
-    async (task: () => Promise<unknown>, fallback: string): Promise<void> => {
+    async (
+      task: () => Promise<unknown>,
+      fallback: string
+    ): Promise<boolean> => {
       setBusy(true)
       setError(null)
       try {
         await task()
         await reload()
+        return true
       } catch (cause: unknown) {
         setError(errorMessage(cause, fallback))
+        return false
       } finally {
         setBusy(false)
       }

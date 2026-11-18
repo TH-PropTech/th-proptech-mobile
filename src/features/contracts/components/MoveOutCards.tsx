@@ -38,6 +38,24 @@ const meterPhotoUrls = (handover: MoveOutHandover): string[] => [
   ...(handover.meterPhotos?.water ?? []),
 ]
 
+/** Ai mở tranh chấp, lúc nào, lý do gì; hiện cho cả hai bên. */
+function DisputeNotice({
+  dispute,
+}: {
+  dispute: { by: string; note: string; at: string } | null | undefined
+}): React.ReactElement | null {
+  if (!dispute) return null
+  return (
+    <View className="gap-1 rounded-xl border border-danger p-3">
+      <Text className="text-xs font-bold text-danger">
+        Tranh chấp do {dispute.by === 'landlord' ? 'chủ nhà' : 'khách thuê'} mở
+        ngày {formatDate(dispute.at)}
+      </Text>
+      <Text className="text-xs text-fg">Lý do: {dispute.note}</Text>
+    </View>
+  )
+}
+
 export function HandoverDetails({
   handover,
 }: {
@@ -78,6 +96,7 @@ export function HandoverDetails({
       {handover.notes ? (
         <Text className="text-xs text-muted">Ghi chú: {handover.notes}</Text>
       ) : null}
+      <DisputeNotice dispute={handover.dispute} />
     </Card>
   )
 }
@@ -93,10 +112,16 @@ function NoteAction({
   placeholder: string
   busy: boolean
   variant: 'secondary' | 'danger'
-  onSubmit: (note: string) => void
+  onSubmit: (note: string) => Promise<boolean>
 }): React.ReactElement {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
+  const submit = async (): Promise<void> => {
+    if (await onSubmit(note.trim())) {
+      setNote('')
+      setOpen(false)
+    }
+  }
   if (!open) {
     return (
       <Button variant="secondary" onPress={() => setOpen(true)} disabled={busy}>
@@ -116,7 +141,8 @@ function NoteAction({
       <Button
         variant={variant}
         disabled={busy || !note.trim()}
-        onPress={() => onSubmit(note.trim())}
+        loading={busy}
+        onPress={() => void submit()}
       >
         {label}
       </Button>
@@ -249,6 +275,7 @@ function StatementCard({
           </View>
         )
       })}
+      <DisputeNotice dispute={statement.dispute} />
       {localError ? (
         <Text accessibilityRole="alert" className="text-xs text-danger">
           {localError}
@@ -335,8 +362,20 @@ export function MoveOutCards({
             placeholder="Nêu điểm chưa đúng trong biên bản"
             busy={busy}
             variant="secondary"
-            onSubmit={note => void actions.objectHandover(note)}
+            onSubmit={note => actions.objectHandover(note)}
           />
+          {handover?.discrepancies.some(
+            item => item.revision === handover.revision
+          ) ? (
+            <Text className="text-xs text-warning">
+              Đã gửi phản đối. Chờ chủ nhà sửa biên bản để bạn xác nhận lại.
+            </Text>
+          ) : null}
+          {state.error ? (
+            <Text accessibilityRole="alert" className="text-xs text-danger">
+              {state.error}
+            </Text>
+          ) : null}
         </View>
       ) : null}
       {stage === 'handover-expired' ? (
@@ -345,7 +384,7 @@ export function MoveOutCards({
           placeholder="Nêu lý do bạn không đồng ý"
           busy={busy}
           variant="danger"
-          onSubmit={note => void actions.disputeHandover(note)}
+          onSubmit={note => actions.disputeHandover(note)}
         />
       ) : null}
 
@@ -364,7 +403,7 @@ export function MoveOutCards({
           placeholder="Nêu lý do bạn không đồng ý"
           busy={busy}
           variant="danger"
-          onSubmit={note => void actions.disputeStatement(note)}
+          onSubmit={note => actions.disputeStatement(note)}
         />
       ) : null}
 
