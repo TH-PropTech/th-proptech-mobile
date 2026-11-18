@@ -192,7 +192,10 @@ export function resolveNextAction(
   flow: MobileContractFlow | null | undefined
 ): NextActionView | null {
   if (!flow) return null
-  const actions = flow.nextActions ?? []
+  // Đối soát lưu vết luôn bấm được, chỉ là công cụ kiểm tra, không phải việc cần làm.
+  const actions = (flow.nextActions ?? []).filter(
+    item => item.action !== 'VERIFY_LEDGER'
+  )
   const enabled = actions.find(item => item.enabled)
   if (enabled) {
     return {
