@@ -124,7 +124,7 @@ const STAGE_VIEW: Record<MoveOutStage, MoveOutStageView> = {
   'confirm-refund': {
     label: 'Xác nhận đã nhận hoàn cọc',
     description:
-      'Chủ nhà khai báo đã hoàn cọc. Hãy kiểm tra tài khoản và xác nhận khi đã nhận đủ.',
+      'Chủ nhà đã hoàn cọc. Hãy kiểm tra Ví Mộc và xác nhận khi đã nhận đủ.',
     journeyStatus: 'current',
     canDispute: false,
   },

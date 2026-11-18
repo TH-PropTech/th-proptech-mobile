@@ -13,7 +13,7 @@ import {
 
 const ERROR_MESSAGES: Record<string, string> = {
   TENANT_WALLET_NOT_LINKED:
-    'Khách thuê chưa liên kết Ví Mộc. Hãy hoàn bằng cách khác rồi khai báo bên dưới.',
+    'Khách thuê chưa liên kết Ví Mộc. Hãy nhắc khách liên kết Ví Mộc rồi hoàn cọc lại.',
   STATEMENT_REFUND_COMPLETE: 'Cọc đã được hoàn đủ.',
   ACCOUNT_NUMBER_INVALID: 'Số tài khoản Ví Mộc gồm 12 chữ số.',
 }
