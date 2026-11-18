@@ -32,6 +32,7 @@ import {
 } from '@/features/contracts/components/contract-viewer'
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
+import { ContractGuideSheet } from '@/features/contracts/components/ContractGuideSheet'
 import { CONTRACT_HELP } from '@/features/contracts/lib/contract-help'
 import { HelpTip } from '@/shared/ui/help-tip'
 import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
@@ -226,9 +227,12 @@ export function ContractDetailScreen({
       >
         {contract ? displayOrNotUpdated(contract.propertyTitle) : 'Hợp đồng'}
       </Text>
-      <Pressable onPress={() => router.back()}>
-        <Text className="text-xs font-semibold text-primary">Quay lại</Text>
-      </Pressable>
+      <View className="flex-row items-center justify-between gap-3">
+        <Pressable onPress={() => router.back()}>
+          <Text className="text-xs font-semibold text-primary">Quay lại</Text>
+        </Pressable>
+        <ContractGuideSheet />
+      </View>
       {!view && !error ? (
         <ActivityIndicator accessibilityLabel="Đang tải" />
       ) : null}
