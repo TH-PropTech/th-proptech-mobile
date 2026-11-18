@@ -240,7 +240,7 @@ describe('MoveOutCards', () => {
       })
     )
     const r = render(state)
-    expect(allText(r)).toContain('chủ nhà tự khai báo')
+    expect(allText(r)).toContain('không kiểm chứng tiền')
     press(r, 'Tôi đã nhận được tiền')
     expect(state.actions.acknowledgeRefund).toHaveBeenCalledWith('r1')
   })

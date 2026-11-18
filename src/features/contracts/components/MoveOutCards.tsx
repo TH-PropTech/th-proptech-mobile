@@ -378,15 +378,14 @@ export function MoveOutCards({
         ? pendingRefunds.map(refund => (
             <Card key={refund.id} className="gap-2">
               <Text className="text-sm font-bold text-fg">
-                Chủ nhà khai báo đã hoàn {formatCurrency(refund.amount)}
+                Chủ nhà đã hoàn {formatCurrency(refund.amount)}
               </Text>
               <Text className="text-xs text-muted">
                 Ngày hoàn: {formatDate(refund.paidAt)} - Mã giao dịch:{' '}
                 {refund.transactionRef}
               </Text>
               <Text className="text-xs text-muted">
-                Đây là thông tin do chủ nhà tự khai báo, ứng dụng không giữ hay
-                chuyển tiền.
+                Ứng dụng không giữ, không chuyển và không kiểm chứng tiền.
               </Text>
               <Button
                 disabled={busy}
