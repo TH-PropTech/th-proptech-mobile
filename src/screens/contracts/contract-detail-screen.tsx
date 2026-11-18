@@ -289,6 +289,7 @@ export function ContractDetailScreen({
                 settlement
               )}
               skipsHandover={skipsMoveOutHandover(contract?.status, settlement)}
+              moveInHandedOverAt={settlement?.handover?.handedOverAt ?? null}
             />
           ) : null}
           {depositAgreement ? (

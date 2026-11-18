@@ -43,14 +43,28 @@ export function initialExtraDraft(
   }
 }
 
-export type MoveOutExtraProblem = 'invalid-date' | 'incomplete-item' | null
+export type MoveOutExtraProblem =
+  | 'invalid-date'
+  | 'before-move-in'
+  | 'incomplete-item'
+  | null
 
-/** Ngày trả nhà phải là ngày thật không ở tương lai; mỗi món cần tên và số lượng nguyên từ 1. */
+/**
+ * Ngày trả nhà phải là ngày thật, không sau hôm nay và không trước ngày nhận nhà (so theo
+ * ngày, như backend); mỗi món cần tên và số lượng nguyên từ 1.
+ */
 export function moveOutExtraProblem(
   draft: MoveOutExtraDraft,
-  now: Date
+  now: Date,
+  moveInHandedOverAt?: string | null
 ): MoveOutExtraProblem {
   if (!parseRefundDate(draft.handedBackAt, now)) return 'invalid-date'
+  if (
+    moveInHandedOverAt &&
+    draft.handedBackAt.trim() < toDateText(new Date(moveInHandedOverAt))
+  ) {
+    return 'before-move-in'
+  }
   const incomplete = draft.items.some(item => {
     const quantity = Number(item.quantity)
     return !item.name.trim() || !Number.isInteger(quantity) || quantity < 1

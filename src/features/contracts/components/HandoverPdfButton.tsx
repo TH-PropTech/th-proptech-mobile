@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import * as Sharing from 'expo-sharing'
+import { describeSaveResult, saveFileToDevice } from '@/shared/lib/save-file'
 import { Button } from '@/shared/ui/button'
 import { downloadMoveOutHandoverPdf } from '../api/move-out-pdf-api'
 
@@ -18,13 +18,13 @@ export function HandoverPdfButton({
     setMessage(null)
     try {
       const file = await downloadMoveOutHandoverPdf(contractId)
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, {
-          mimeType: 'application/pdf',
-          dialogTitle: 'Lưu hoặc chia sẻ biên bản trả nhà',
-        })
-      }
-      setMessage(`Đã tải ${file.filename}`)
+      const result = await saveFileToDevice(
+        file.uri,
+        file.filename,
+        'application/pdf',
+        'Lưu hoặc chia sẻ biên bản trả nhà'
+      )
+      setMessage(describeSaveResult(result, file.filename))
     } catch (cause: unknown) {
       setMessage(
         cause instanceof Error && cause.message
