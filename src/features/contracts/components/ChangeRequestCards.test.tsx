@@ -12,7 +12,9 @@ import type { ChangeRequestsState } from './use-change-requests'
 
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
+  Modal: 'Modal',
   Pressable: 'Pressable',
+  ScrollView: 'ScrollView',
   Text: 'Text',
   TextInput: 'TextInput',
   View: 'View',

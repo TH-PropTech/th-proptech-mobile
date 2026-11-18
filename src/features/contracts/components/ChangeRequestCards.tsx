@@ -3,7 +3,9 @@ import { Text, View } from 'react-native'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { Badge } from '@/shared/ui/badge'
+import { HelpTip } from '@/shared/ui/help-tip'
 import { TextField } from '@/shared/ui/text-field'
+import { CONTRACT_HELP } from '../lib/contract-help'
 import type { ContractChangeRequest } from '../api/change-requests-api'
 import {
   formatChangeValue,
@@ -124,6 +126,12 @@ export function ChangeRequestCards({
   if (state.items.length === 0 && !state.error) return null
   return (
     <View className="gap-3" testID="change-request-cards">
+      <View className="flex-row items-center justify-between">
+        <Text className="text-xs font-bold uppercase tracking-wider text-muted">
+          Yêu cầu chỉnh sửa hợp đồng nháp
+        </Text>
+        <HelpTip entry={CONTRACT_HELP.changeRequest} />
+      </View>
       {state.error ? (
         <Text className="text-xs text-danger">{state.error}</Text>
       ) : null}

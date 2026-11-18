@@ -14,6 +14,40 @@ export interface MobileRentalApplicationInput {
   selectedExecutionPolicy?: MobileRentalExecutionPolicyRef
   acceptedTermsVersion?: number
   acceptedTermsHash?: string
+  occupantsDetail?: MobileOccupantDetail[]
+  vehicles?: MobileRentalVehicle[]
+  emergencyContact?: MobileEmergencyContact
+  viewingBookingId?: string
+}
+
+export interface MobileOccupantDetail {
+  fullName: string
+  birthYear: number
+  relationship: string
+}
+
+export type MobileVehicleType = 'motorbike' | 'car' | 'bicycle'
+
+export interface MobileRentalVehicle {
+  type: MobileVehicleType
+  quantity: number
+}
+
+export interface MobileEmergencyContact {
+  fullName: string
+  relationship: string
+  phone: string
+}
+
+/** Cấu hình bước 1 do chủ nhà đặt trong luồng thuê; cùng hình dạng với web. */
+export interface MobileRentalStep1Config {
+  moveInDateLabel: string
+  minMoveInLeadDays: number
+  maxMoveInLeadDays: number
+  minOccupants: number
+  maxOccupants: number
+  allowNotes: boolean
+  notesMaxLength: number
 }
 
 export interface MobileRentalTermsRef {
@@ -64,6 +98,11 @@ export interface MobileRentalApplicationContext {
     landlordDisplayName: string | null
   }
   pricingRevision: number
+  /** Giới hạn số người ở của căn hộ; null khi tin cũ chưa đặt. */
+  maxOccupants?: number | null
+  flowProfile?: {
+    steps?: { step1?: Partial<MobileRentalStep1Config> }
+  } | null
   packages: MobileRentalPackage[]
   disclosure: {
     version: string

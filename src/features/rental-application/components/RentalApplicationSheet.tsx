@@ -34,6 +34,18 @@ import { ExecutionPolicySummary } from './execution-policy-summary'
 import { TermsConsentCheckbox } from './terms-consent-checkbox'
 import { getRentalApplicationSheetMode } from './rental-application-sheet-state'
 import { MoveInDatePicker } from './MoveInDatePicker'
+import { RentalOptionalDetails } from './RentalOptionalDetails'
+import {
+  buildOptionalApplicationFields,
+  DEFAULT_MOVE_IN_LABEL,
+  getNotesMaxLength,
+  INITIAL_RENTAL_DETAILS,
+  OCCUPATION_MAX_LENGTH,
+  resolveOccupantLimit,
+  validateRentalDetails,
+  type RentalDetails,
+  type RentalDetailsErrors,
+} from './rental-application-details'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface RentalApplicationSheetProps {
@@ -53,11 +65,7 @@ export function RentalApplicationSheet({
     null
   )
   const [step, setStep] = useState<Step>(1)
-  const [occupants, setOccupants] = useState(1)
-  const [moveInDate, setMoveInDate] = useState('')
-  const [occupation, setOccupation] = useState('')
-  const [hasPets, setHasPets] = useState(false)
-  const [notes, setNotes] = useState('')
+  const [details, setDetails] = useState<RentalDetails>(INITIAL_RENTAL_DETAILS)
   const [selectedPackageId, setSelectedPackageId] = useState('')
   const [selectedExecutionPolicy, setSelectedExecutionPolicy] =
     useState<MobileRentalExecutionPolicyRef | null>(null)
@@ -147,12 +155,39 @@ export function RentalApplicationSheet({
       .map(item => item.id) ?? []
   const allAcknowledged = requiredIds.every(id => acknowledged.includes(id))
   const termsReady = !context?.terms || termsAccepted
+  const step1Config = context?.flowProfile?.steps?.step1
+  const allowNotes = step1Config?.allowNotes ?? true
+  const detailErrors = useMemo(
+    () => validateRentalDetails(details, step1Config, context?.maxOccupants),
+    [details, step1Config, context?.maxOccupants]
+  )
+  // Ô bắt buộc còn trống chỉ khoá nút; lỗi chỉ hiện khi đã nhập sai.
+  const {
+    moveInDate: moveInError,
+    occupation: occupationError,
+    ...otherErrors
+  } = detailErrors
+  const visibleErrors: RentalDetailsErrors = {
+    ...otherErrors,
+    ...(details.moveInDate && moveInError ? { moveInDate: moveInError } : {}),
+    ...(details.occupation.trim() && occupationError
+      ? { occupation: occupationError }
+      : {}),
+  }
+  const occupantLimit = resolveOccupantLimit(
+    step1Config?.maxOccupants,
+    context?.maxOccupants
+  )
   const canContinue = Boolean(
     context?.enabled &&
     context?.eligible &&
     selectedPackage &&
-    occupation.trim() &&
-    moveInDate
+    Object.keys(detailErrors).length === 0
+  )
+  const patchDetails = useCallback(
+    (patch: Partial<RentalDetails>): void =>
+      setDetails(current => ({ ...current, ...patch })),
+    []
   )
 
   const handlePackageSelect = useCallback(
@@ -219,11 +254,11 @@ export function RentalApplicationSheet({
         apartmentId,
         packageId: selectedPackage.packageId,
         packageVersion: selectedPackage.version,
-        occupants,
-        moveInDate,
-        occupation: occupation.trim(),
-        hasPets,
-        ...(notes.trim() ? { notes: notes.trim() } : {}),
+        occupants: details.occupants,
+        moveInDate: details.moveInDate,
+        occupation: details.occupation.trim(),
+        hasPets: details.hasPets,
+        ...buildOptionalApplicationFields(details, allowNotes),
         disclosureVersion: latestContext.disclosure.version,
         acknowledgedDisclosureIds: acknowledged,
         ...(selectedExecutionPolicy ? { selectedExecutionPolicy } : {}),
@@ -335,36 +370,57 @@ export function RentalApplicationSheet({
                 <>
                   <NumberField
                     label="Số người ở"
-                    value={occupants}
-                    min={1}
-                    max={20}
-                    onChange={setOccupants}
+                    value={details.occupants}
+                    min={step1Config?.minOccupants ?? 1}
+                    max={occupantLimit.max}
+                    hint={
+                      occupantLimit.fromApartment
+                        ? `Căn hộ này cho phép tối đa ${occupantLimit.max} người ở.`
+                        : undefined
+                    }
+                    error={visibleErrors.occupants}
+                    onChange={occupants => patchDetails({ occupants })}
                   />
                   <MoveInDatePicker
-                    label="Ngày dự kiến chuyển vào"
-                    value={moveInDate}
-                    onChange={setMoveInDate}
+                    label={
+                      step1Config?.moveInDateLabel?.trim() ||
+                      DEFAULT_MOVE_IN_LABEL
+                    }
+                    value={details.moveInDate}
+                    onChange={moveInDate => patchDetails({ moveInDate })}
                   />
+                  <FieldError text={visibleErrors.moveInDate} />
                   <TextField
                     label="Nghề nghiệp"
-                    value={occupation}
+                    value={details.occupation}
                     placeholder="Nhập nghề nghiệp"
-                    onChange={setOccupation}
+                    maxLength={OCCUPATION_MAX_LENGTH}
+                    error={visibleErrors.occupation}
+                    onChange={occupation => patchDetails({ occupation })}
                   />
                   <View className="flex-row items-center justify-between rounded-xl border border-border p-3">
                     <Text className="text-sm text-fg">Có vật nuôi</Text>
                     <Switch
-                      value={hasPets}
-                      onValueChange={setHasPets}
+                      value={details.hasPets}
+                      onValueChange={hasPets => patchDetails({ hasPets })}
                       trackColor={{ true: themeColors.primary }}
                     />
                   </View>
-                  <TextField
-                    label="Ghi chú (không bắt buộc)"
-                    value={notes}
-                    placeholder="Thông tin cần trao đổi thêm"
-                    multiline
-                    onChange={setNotes}
+                  {allowNotes ? (
+                    <TextField
+                      label="Ghi chú (không bắt buộc)"
+                      value={details.notes}
+                      placeholder="Thông tin cần trao đổi thêm"
+                      multiline
+                      maxLength={getNotesMaxLength(step1Config)}
+                      error={visibleErrors.notes}
+                      onChange={notes => patchDetails({ notes })}
+                    />
+                  ) : null}
+                  <RentalOptionalDetails
+                    details={details}
+                    errors={visibleErrors}
+                    onChange={patchDetails}
                   />
                   <Pressable
                     accessibilityRole="button"
@@ -538,17 +594,33 @@ export function RentalApplicationSheet({
   )
 }
 
+function FieldError({
+  text,
+}: {
+  text?: string | undefined
+}): React.ReactElement | null {
+  return text ? (
+    <Text accessibilityRole="alert" className="text-xs text-danger">
+      {text}
+    </Text>
+  ) : null
+}
+
 function TextField({
   label,
   value,
   placeholder,
   multiline = false,
+  maxLength,
+  error,
   onChange,
 }: {
   label: string
   value: string
   placeholder: string
   multiline?: boolean
+  maxLength?: number
+  error?: string | undefined
   onChange: (value: string) => void
 }): React.ReactElement {
   return (
@@ -559,9 +631,11 @@ function TextField({
         placeholder={placeholder}
         placeholderTextColor={themeColors.muted}
         multiline={multiline}
+        maxLength={maxLength}
         onChangeText={onChange}
         className="min-h-12 rounded-xl border border-border bg-surface-muted px-3 text-sm text-fg"
       />
+      <FieldError text={error} />
     </View>
   )
 }
@@ -571,12 +645,16 @@ function NumberField({
   value,
   min,
   max,
+  hint,
+  error,
   onChange,
 }: {
   label: string
   value: number
   min: number
   max: number
+  hint?: string | undefined
+  error?: string | undefined
   onChange: (value: number) => void
 }): React.ReactElement {
   return (
@@ -603,6 +681,8 @@ function NumberField({
           <Ionicons name="add" size={20} color={themeColors.fg} />
         </Pressable>
       </View>
+      {hint ? <Text className="text-xs text-muted">{hint}</Text> : null}
+      <FieldError text={error} />
     </View>
   )
 }

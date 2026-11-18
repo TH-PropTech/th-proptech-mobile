@@ -164,7 +164,7 @@ export function TerminationWizard({
               <Text className="font-display text-base font-bold text-fg">
                 {step === 1 && 'Chọn phương thức chấm dứt'}
                 {step === 2 && 'Căn cứ & Ngày hiệu lực'}
-                {step === 3 && 'Xác nhận & Ký gửi'}
+                {step === 3 && 'Xác nhận & gửi'}
               </Text>
             </View>
             <Pressable
@@ -224,8 +224,8 @@ export function TerminationWizard({
                       </Text>
                       <Text className="text-xs text-muted mt-1 leading-4">
                         Luật Nhà ở 2023 Điều 171 khoản 2 điểm b. Hai bên cùng
-                        thống nhất ngày kết thúc. Bên còn lại cần ký xác nhận
-                        đồng ý.
+                        thống nhất ngày kết thúc. Bên còn lại cần xác nhận đồng
+                        ý.
                       </Text>
                     </View>
                   </View>
@@ -453,8 +453,8 @@ export function TerminationWizard({
                     color={consented ? themeColors.primary : themeColors.muted}
                   />
                   <Text className="flex-1 text-xs text-fg leading-5">
-                    Tôi xác nhận thông tin trên là chính xác và đồng ý ký xác
-                    nhận gửi văn bản chấm dứt hợp đồng qua hệ thống.
+                    Tôi xác nhận thông tin trên là chính xác và đồng ý gửi văn
+                    bản chấm dứt hợp đồng qua hệ thống.
                   </Text>
                 </Pressable>
               </View>
@@ -524,7 +524,7 @@ export function TerminationWizard({
                   />
                 }
               >
-                Ký & Gửi
+                Xác nhận & Gửi
               </Button>
             )}
           </View>

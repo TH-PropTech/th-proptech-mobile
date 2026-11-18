@@ -4,6 +4,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { themeColors } from '@/shared/config/theme'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
+import { HelpTip } from '@/shared/ui/help-tip'
+import { CONTRACT_HELP } from '../lib/contract-help'
 import type {
   MobileContractAmendmentSummary,
   MobileContractDocument,
@@ -113,9 +115,12 @@ export function ContractAmendmentsCard({
   if (!items?.length) return null
   return (
     <Card className="gap-3">
-      <Text className="text-xs font-bold uppercase tracking-wider text-muted">
-        Lịch sử phụ lục
-      </Text>
+      <View className="flex-row items-center justify-between">
+        <Text className="text-xs font-bold uppercase tracking-wider text-muted">
+          Lịch sử phụ lục
+        </Text>
+        <HelpTip entry={CONTRACT_HELP.amendment} />
+      </View>
       {items.map(item => {
         const view = describeAmendment(item)
         return (
