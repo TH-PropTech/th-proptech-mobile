@@ -293,6 +293,16 @@ export async function lockMobileContractContent(
   )
 }
 
+/** Chủ nhà kết thúc hợp đồng sau khi trả nhà và hoàn cọc xong; căn hộ được mở lại. */
+export async function completeMobileContract(
+  contractId: string
+): Promise<MobileContract> {
+  return apiClient.post<MobileContract>(
+    `/contracts/${encodeURIComponent(contractId)}/complete`,
+    {}
+  )
+}
+
 /** Dựng bản PDF chuẩn từ nội dung đã khóa và khóa bản PDF (idempotent). */
 export async function renderAndLockMobileContractArtifact(
   contractId: string

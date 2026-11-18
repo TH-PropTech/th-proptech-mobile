@@ -45,6 +45,7 @@ import { useOccupantRequests } from '@/features/contracts/components/use-occupan
 import { useContractTermination } from '@/features/contracts/components/use-contract-termination'
 import { TerminationStatusCard } from '@/features/contracts/components/termination-status-card'
 import { TerminationWizard } from '@/features/contracts/components/termination-wizard'
+import { CompleteContractCard } from '@/features/contracts/components/CompleteContractCard'
 import { EvidencePackageButton } from '@/features/contracts/components/EvidencePackageButton'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
@@ -422,6 +423,14 @@ export function ContractDetailScreen({
               onAcknowledge={termination.acknowledge}
               onObject={termination.objectTo}
               busy={termination.busy}
+            />
+          ) : contract?.status === 'active' &&
+            signerRole &&
+            moveOut.stage === 'closed' ? (
+            <CompleteContractCard
+              contractId={contractId}
+              isLandlord={signerRole === 'landlord'}
+              onCompleted={() => void handleRefresh()}
             />
           ) : contract?.status === 'active' && signerRole ? (
             <View className="flex-row items-center gap-2">
