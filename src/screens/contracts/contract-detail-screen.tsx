@@ -33,6 +33,8 @@ import {
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
 import { ContractGuideSheet } from '@/features/contracts/components/ContractGuideSheet'
+import { ContractLockCard } from '@/features/contracts/components/ContractLockCard'
+import { shouldShowLockCard } from '@/features/contracts/components/contract-lock-state'
 import { CONTRACT_HELP } from '@/features/contracts/lib/contract-help'
 import { HelpTip } from '@/shared/ui/help-tip'
 import { useChangeRequests } from '@/features/contracts/components/use-change-requests'
@@ -367,6 +369,13 @@ export function ContractDetailScreen({
             }
             onSubmit={termination.create}
           />
+          {shouldShowLockCard(view) ? (
+            <ContractLockCard
+              contractId={contractId}
+              view={view}
+              onLocked={() => void reload().catch(() => undefined)}
+            />
+          ) : null}
           <ContractDocumentCard document={view.document} />
           <ContractAmendmentsCard items={view.document.amendmentHistory} />
           <PublicServicePanel
