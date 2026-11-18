@@ -237,6 +237,18 @@ export async function confirmMobileHandover(
   )
 }
 
+/** Khách thuê báo sai lệch cho bản biên bản hiện tại; chủ nhà sẽ sửa và gửi lại. */
+export async function reportMobileHandoverDiscrepancy(
+  settlementId: string,
+  handoverHash: string,
+  note: string
+): Promise<unknown> {
+  return apiClient.post(
+    `/move-in-settlements/${encodeURIComponent(settlementId)}/handover/discrepancy`,
+    { handoverHash, note }
+  )
+}
+
 export async function initMobileRent(
   paymentId: string,
   choice: MobilePaymentChoice = {}

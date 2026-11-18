@@ -49,6 +49,7 @@ import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEviden
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
 import {
   confirmMobileHandover,
+  reportMobileHandoverDiscrepancy,
   getMobileDepositAgreement,
   getMobilePaymentProviders,
   initMobileSettlement,
@@ -150,6 +151,30 @@ export function ContractDetailScreen({
     void reload().catch(() => undefined)
   })
 
+  const [refreshing, setRefreshing] = useState(false)
+  // Đổi khóa để các thẻ tự tải dữ liệu riêng (ký, tiền thuê) tải lại từ đầu.
+  const [refreshKey, setRefreshKey] = useState(0)
+  const handleRefresh = async (): Promise<void> => {
+    setRefreshing(true)
+    setError(null)
+    setRefreshKey(key => key + 1)
+    const results = await Promise.allSettled([
+      reload(),
+      changeRequests.reload(),
+      moveOut.reload(),
+      termination.reload(),
+    ])
+    const failed = results.find(result => result.status === 'rejected')
+    if (failed?.status === 'rejected') {
+      setError(
+        failed.reason instanceof Error
+          ? failed.reason.message
+          : 'Không tải lại được hợp đồng.'
+      )
+    }
+    setRefreshing(false)
+  }
+
   const handleSettlementPay = async (): Promise<void> => {
     const settlementId = settlement?.id
     if (!settlementId) return
@@ -200,15 +225,41 @@ export function ContractDetailScreen({
     }
   }
 
-  const handleConfirmHandover = async (): Promise<void> => {
+  const handleReportHandoverDiscrepancy = async (
+    note: string
+  ): Promise<void> => {
     if (!settlement?.id || !settlement.handover?.handoverHash) return
+    setActionBusy(true)
+    setActionMessage(null)
+    try {
+      await reportMobileHandoverDiscrepancy(
+        settlement.id,
+        settlement.handover.handoverHash,
+        note
+      )
+      setActionMessage('Đã gửi phản hồi sai lệch; chờ chủ nhà sửa biên bản.')
+      await reload()
+    } catch (cause: unknown) {
+      setActionMessage(
+        cause instanceof Error
+          ? cause.message
+          : 'Không thể gửi phản hồi sai lệch.'
+      )
+    } finally {
+      setActionBusy(false)
+    }
+  }
+
+  const handleConfirmHandover = async (): Promise<void> => {
+    if (!settlement?.id || !settlement.handover?.handoverHash || !signerRole)
+      return
     setActionBusy(true)
     setActionMessage(null)
     try {
       await confirmMobileHandover(
         settlement.id,
         settlement.handover.handoverHash,
-        'tenant'
+        signerRole
       )
       setActionMessage('Đã xác nhận biên bản bàn giao.')
       await reload()
@@ -235,7 +286,27 @@ export function ContractDetailScreen({
         <Pressable onPress={() => router.back()}>
           <Text className="text-xs font-semibold text-primary">Quay lại</Text>
         </Pressable>
-        <ContractGuideSheet />
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Tải lại hợp đồng"
+            disabled={refreshing}
+            onPress={() => void handleRefresh()}
+            className="min-h-11 flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 disabled:opacity-60"
+          >
+            {refreshing ? (
+              <ActivityIndicator size="small" color={themeColors.muted} />
+            ) : (
+              <Ionicons
+                name="refresh-outline"
+                size={18}
+                color={themeColors.muted}
+              />
+            )}
+            <Text className="text-xs font-semibold text-muted">Tải lại</Text>
+          </Pressable>
+          <ContractGuideSheet />
+        </View>
       </View>
       {!view && !error ? (
         <ActivityIndicator accessibilityLabel="Đang tải" />
@@ -261,6 +332,7 @@ export function ContractDetailScreen({
           />
           {signerRole ? (
             <MobileContractTrustPanel
+              key={`trust-${refreshKey}`}
               contractId={contractId}
               signerRole={signerRole}
               onSigned={() => void reload().catch(() => undefined)}
@@ -305,6 +377,7 @@ export function ContractDetailScreen({
                 onRefresh={() => void reload()}
               />
               <HandoverCard
+                settlementId={settlement.id}
                 role={signerRole}
                 enabled={
                   contract?.status === 'active' ||
@@ -314,6 +387,9 @@ export function ContractDetailScreen({
                 busy={actionBusy}
                 onRecord={handleRecordHandover}
                 onConfirm={handleConfirmHandover}
+                onReportDiscrepancy={note =>
+                  void handleReportHandoverDiscrepancy(note)
+                }
               />
             </>
           ) : null}
@@ -324,7 +400,10 @@ export function ContractDetailScreen({
             />
           ) : null}
           {signerRole === 'tenant' && contract?.status === 'active' ? (
-            <RentPaymentsCard contractId={contractId} />
+            <RentPaymentsCard
+              key={`rent-${refreshKey}`}
+              contractId={contractId}
+            />
           ) : null}
           {/* Chấm dứt hợp đồng */}
           {termination.openRequest ? (

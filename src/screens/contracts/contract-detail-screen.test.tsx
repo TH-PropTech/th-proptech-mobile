@@ -76,13 +76,19 @@ vi.mock('@/features/contracts/components/LandlordMoveOutCard', () => ({
   LandlordMoveOutCard: 'LandlordMoveOutCard',
 }))
 vi.mock('@/features/contracts/components/use-move-out', () => ({
-  useMoveOut: vi.fn(() => ({ stage: 'not-started', handover: null })),
+  useMoveOut: vi.fn(() => ({
+    stage: 'not-started',
+    handover: null,
+    reload: vi.fn().mockResolvedValue(undefined),
+  })),
 }))
 vi.mock('@/features/contracts/components/ChangeRequestCards', () => ({
   ChangeRequestCards: 'ChangeRequestCards',
 }))
 vi.mock('@/features/contracts/components/use-change-requests', () => ({
-  useChangeRequests: vi.fn(() => ({})),
+  useChangeRequests: vi.fn(() => ({
+    reload: vi.fn().mockResolvedValue(undefined),
+  })),
 }))
 vi.mock('@/features/contracts/components/OccupantRequestCard', () => ({
   OccupantRequestCard: 'OccupantRequestCard',
@@ -320,5 +326,24 @@ describe('ContractDetailScreen contract termination', () => {
         node.props.accessibilityLabel === 'Chấm dứt hợp đồng'
     )
     expect(buttons).toHaveLength(0)
+  })
+})
+
+describe('ContractDetailScreen refresh', () => {
+  it('reloads the contract and its view when the refresh button is pressed', async () => {
+    const r = await renderScreen(contract())
+    expect(getMobileContractView).toHaveBeenCalledTimes(1)
+
+    const button = r.root.find(
+      node =>
+        String(node.type) === 'Pressable' &&
+        node.props.accessibilityLabel === 'Tải lại hợp đồng'
+    )
+    await act(async () => {
+      button.props.onPress()
+    })
+
+    expect(getMobileContractView).toHaveBeenCalledTimes(2)
+    expect(getMobileContract).toHaveBeenCalledTimes(2)
   })
 })

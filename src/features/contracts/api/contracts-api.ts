@@ -109,6 +109,10 @@ export interface MobileContractSettlement {
     completedAt?: string | null
     handoverHash?: string | null
     meterPhotos?: { electricity: string[]; water: string[] } | null
+    tenantConfirmation?: { at: string } | null
+    landlordConfirmation?: { at: string } | null
+    discrepancies?: { revision: number; note: string; at: string }[]
+    completionReason?: string | null
   } | null
 }
 
