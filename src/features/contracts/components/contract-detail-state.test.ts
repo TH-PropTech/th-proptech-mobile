@@ -73,6 +73,19 @@ describe('resolveNextAction', () => {
     expect(resolveNextAction(null)).toBeNull()
   })
 
+  it('does not treat the always-on ledger check as a to-do once all steps are done', () => {
+    expect(
+      resolveNextAction({
+        activeStage: 'completed',
+        nextActions: [{ action: 'VERIFY_LEDGER', enabled: true }],
+      })
+    ).toEqual({
+      tone: 'done',
+      title: 'Hợp đồng đã hoàn tất các bước',
+      detail: 'Không còn việc nào cần bạn thực hiện.',
+    })
+  })
+
   it('shows the first enabled action as the thing to do now', () => {
     const view = resolveNextAction({
       nextActions: [
