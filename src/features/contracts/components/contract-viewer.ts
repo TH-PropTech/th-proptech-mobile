@@ -35,3 +35,15 @@ export function canRecordMoveOut(
     Boolean(settlement?.handover?.completedAt)
   )
 }
+
+/**
+ * Hợp đồng chấm dứt khi khách chưa nhận nhà: có bản ghi nhận nhà nhưng chưa có biên bản
+ * bàn giao. Không có gì để trả nên bỏ biên bản trả nhà, chủ nhà lập bảng khấu trừ cọc ngay.
+ * Khớp `isTerminatedBeforeMoveIn` ở backend; nguồn: khoản 2 Điều 328 Bộ luật Dân sự 2015.
+ */
+export function skipsMoveOutHandover(
+  status: MobileContractStatus | undefined,
+  settlement: MobileContractSettlement | null | undefined
+): boolean {
+  return status === 'terminated' && Boolean(settlement) && !settlement?.handover
+}

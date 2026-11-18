@@ -53,6 +53,8 @@ interface LandlordMoveOutCardProps {
   canRecord: boolean
   /** Tiền cọc của hợp đồng; dùng khi bảng khấu trừ chưa được tạo nên chưa có số cọc riêng. */
   depositAmount: number
+  /** Hợp đồng chấm dứt trước khi nhận nhà: không có biên bản trả nhà. */
+  skipsHandover?: boolean
 }
 
 /**
@@ -64,6 +66,7 @@ export function LandlordMoveOutCard({
   state,
   canRecord,
   depositAmount,
+  skipsHandover = false,
 }: LandlordMoveOutCardProps): React.ReactElement | null {
   const [formOpen, setFormOpen] = useState(false)
   const [extra, setExtra] = useState<MoveOutExtraDraft>(() =>
@@ -209,8 +212,9 @@ export function LandlordMoveOutCard({
   }
 
   const { handover, statement } = state
+  const skipped = skipsHandover && !handover
 
-  if (!handover) {
+  if (!handover && !skipped) {
     if (!canRecord) return null
     return (
       <Card className="gap-3">
@@ -249,14 +253,26 @@ export function LandlordMoveOutCard({
     )
   }
 
-  const handoverOpen = handover.status === 'recorded'
+  const handoverOpen = handover?.status === 'recorded'
   const canEditStatement =
-    handover.status === 'completed' &&
+    (handover?.status === 'completed' || skipped) &&
     (!statement || statement.status === 'draft')
 
   return (
     <View className="gap-3">
-      <HandoverDetails handover={handover} />
+      {handover ? <HandoverDetails handover={handover} /> : null}
+      {skipped ? (
+        <Card>
+          <Text
+            testID="move-out-handover-skipped"
+            className="text-xs leading-5 text-muted"
+          >
+            Hợp đồng chấm dứt trước khi khách nhận nhà nên không có biên bản trả
+            nhà. Tiền cọc được quyết toán ngay theo thỏa thuận chấm dứt và khoản
+            2 Điều 328 Bộ luật Dân sự 2015.
+          </Text>
+        </Card>
+      ) : null}
       {errors}
       {handoverOpen ? (
         <Card className="gap-2">
@@ -298,7 +314,7 @@ export function LandlordMoveOutCard({
           />
         </Card>
       ) : null}
-      {handover.status === 'completed' ? (
+      {handover?.status === 'completed' ? (
         <HandoverPdfButton contractId={contractId} />
       ) : null}
       {canEditStatement ? (
