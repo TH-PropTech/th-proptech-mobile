@@ -25,8 +25,6 @@ import {
   setDepositType,
   setDepositValue,
   togglePackage,
-  toggleSettlementPolicy,
-  updateSettlementPolicy,
   type PackageDuration,
   type RentalPackageDraft,
 } from './rental-packages'
@@ -245,7 +243,6 @@ function PackageDetails({
     pkg.depositPolicy.type === 'MONTHS_OF_RENT'
       ? `${formatVndAmount(depositVnd)} (${pkg.depositPolicy.months} tháng)`
       : `${formatVndAmount(depositVnd)} (Cố định)`
-  const settlement = pkg.settlementPolicy
   const termsProblem = leaseTermsProblem(pkg)
   const clauses = pkg.customClauses ?? ''
 
@@ -336,59 +333,6 @@ function PackageDetails({
         </View>
         {depositNote ? <Note tone="warning">{depositNote}</Note> : null}
       </View>
-
-      {/* Quyết toán nhận nhà */}
-      <Section>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityState={{ checked: Boolean(settlement) }}
-          testID={`settlement-policy-${duration}`}
-          onPress={() =>
-            onChange(toggleSettlementPolicy(packages, duration, !settlement))
-          }
-          className="min-h-9 flex-row items-center gap-2"
-        >
-          <Ionicons
-            name={settlement ? 'checkbox' : 'square-outline'}
-            size={18}
-            color={settlement ? '#C65A3A' : '#A49389'}
-          />
-          <Text className="flex-1 font-semibold text-xs text-fg">
-            Quyết toán nhận nhà
-          </Text>
-        </Pressable>
-        {settlement ? (
-          <View className="gap-3">
-            <TextField
-              label="Cọc giữ chỗ (% cọc bảo đảm)"
-              keyboardType="numeric"
-              value={String(
-                settlement.holdingDeposit?.type === 'PERCENT_OF_SECURITY'
-                  ? settlement.holdingDeposit.percent
-                  : 30
-              )}
-              onChangeText={text =>
-                onChange(
-                  updateSettlementPolicy(packages, duration, policy => ({
-                    ...policy,
-                    holdingDeposit: {
-                      type: 'PERCENT_OF_SECURITY',
-                      percent: Math.min(
-                        100,
-                        Math.max(1, Math.round(Number(text)) || 1)
-                      ),
-                    },
-                  }))
-                )
-              }
-            />
-            <Note>
-              Kỳ đầu: {formatVndAmount(pkg.monthlyRent)} thuê + bù cọc được tính
-              khi gửi hồ sơ.
-            </Note>
-          </View>
-        ) : null}
-      </Section>
 
       {/* Số ngày phản hồi khi trả nhà */}
       <Section>

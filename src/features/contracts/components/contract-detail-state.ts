@@ -40,7 +40,7 @@ const STAGE_TITLE: Record<StageKey, string> = {
   deposit: 'Đặt cọc bảo đảm',
   signing: 'Ký số VNPT SmartCA',
   ledger: 'Lưu vết & kích hoạt',
-  'move-in': 'Quyết toán & nhận nhà',
+  'move-in': 'Nhận nhà & bàn giao',
 }
 
 const STAGE_DESCRIPTION: Record<StageKey, Record<ProgressState, string>> = {
@@ -69,10 +69,10 @@ const STAGE_DESCRIPTION: Record<StageKey, Record<ProgressState, string>> = {
     blocked: 'Lưu vết đang gặp trở ngại',
   },
   'move-in': {
-    done: 'Đã quyết toán và bàn giao',
-    active: 'Thanh toán quyết toán và xác nhận bàn giao',
-    upcoming: 'Thanh toán quyết toán và hai bên xác nhận bàn giao',
-    blocked: 'Quyết toán đang bị chặn',
+    done: 'Đã thanh toán và bàn giao',
+    active: 'Thanh toán khi nhận nhà và xác nhận bàn giao',
+    upcoming: 'Thanh toán khi nhận nhà và hai bên xác nhận bàn giao',
+    blocked: 'Thanh toán khi nhận nhà đang bị chặn',
   },
 }
 
@@ -160,7 +160,7 @@ const ACTION_LABELS: Record<string, string> = {
   COMPLETE_KYC: 'Hoàn tất định danh eKYC',
   SIGN_SMARTCA: 'Ký số VNPT SmartCA',
   SIGN_ECONSENT: 'Ký xác nhận điện tử',
-  PAY_SETTLEMENT: 'Thanh toán quyết toán nhận nhà',
+  PAY_SETTLEMENT: 'Thanh toán khi nhận nhà',
   PAY_FEE: 'Thanh toán phí dịch vụ',
   RECORD_HANDOVER: 'Ghi biên bản bàn giao',
   CONFIRM_HANDOVER: 'Xác nhận biên bản bàn giao',
