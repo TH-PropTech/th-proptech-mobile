@@ -225,11 +225,6 @@ export function SmartCaSignSheet({
               Không có chứng thư SmartCA hợp lệ.
             </Text>
           ) : null}
-          {signing.certificateProblem ? (
-            <Text accessibilityRole="alert" className="text-xs text-danger">
-              {signing.certificateProblem}
-            </Text>
-          ) : null}
           {certificates === null || certificates.length === 0 ? (
             <Pressable
               accessibilityLabel="Tải lại chứng thư SmartCA"
@@ -246,10 +241,7 @@ export function SmartCaSignSheet({
               terminalMessage ? 'Thử ký lại' : 'Ký bằng VNPT SmartCA'
             }
             disabled={
-              disabled ||
-              signing.submitting ||
-              !signing.certificateSerial ||
-              Boolean(signing.certificateProblem)
+              disabled || signing.submitting || !signing.certificateSerial
             }
             onPress={() => {
               signing.reset()
