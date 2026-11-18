@@ -34,6 +34,7 @@ import { useMoveOut } from '@/features/contracts/components/use-move-out'
 import { ChangeRequestCards } from '@/features/contracts/components/ChangeRequestCards'
 import { ContractGuideSheet } from '@/features/contracts/components/ContractGuideSheet'
 import { ContractLockCard } from '@/features/contracts/components/ContractLockCard'
+import { resolveDepositAgreementId } from '@/features/contracts/components/contract-detail-state'
 import { shouldShowLockCard } from '@/features/contracts/components/contract-lock-state'
 import { CONTRACT_HELP } from '@/features/contracts/lib/contract-help'
 import { HelpTip } from '@/shared/ui/help-tip'
@@ -78,9 +79,10 @@ export function ContractDetailScreen({
   const [actionBusy, setActionBusy] = useState(false)
 
   const loadDepositAgreement = async (
+    nextView: MobileContractView | null,
     nextContract: MobileContract | null
   ): Promise<void> => {
-    const depositAgreementId = nextContract?.depositDetails?.id
+    const depositAgreementId = resolveDepositAgreementId(nextView, nextContract)
     if (!depositAgreementId) {
       setDepositAgreement(null)
       return
@@ -102,7 +104,7 @@ export function ContractDetailScreen({
         if (active) {
           setView(nextView)
           setContract(nextContract)
-          void loadDepositAgreement(nextContract)
+          void loadDepositAgreement(nextView, nextContract)
         }
       })
       .catch((cause: unknown): void => {
@@ -127,7 +129,7 @@ export function ContractDetailScreen({
     ])
     setView(nextView)
     setContract(nextContract)
-    await loadDepositAgreement(nextContract)
+    await loadDepositAgreement(nextView, nextContract)
   }
 
   usePaymentReturn(() => {

@@ -1,10 +1,28 @@
 import type {
+  MobileContract,
   MobileContractAmendmentSummary,
   MobileContractDocument,
   MobileContractFlow,
   MobileContractParty,
   MobileContractStatus,
+  MobileContractView,
 } from '../api/contracts-api'
+
+/**
+ * Mã thỏa thuận cọc để tải thẻ đặt cọc. Backend trả `deposit.agreementId` ở bản xem hợp đồng và
+ * `depositAgreementId` ở chi tiết hợp đồng; không có trường `depositDetails`.
+ */
+export function resolveDepositAgreementId(
+  view: Pick<MobileContractView, 'deposit'> | null,
+  contract: Pick<MobileContract, 'depositAgreementId' | 'depositDetails'> | null
+): string | null {
+  return (
+    view?.deposit?.agreementId ??
+    contract?.depositAgreementId ??
+    contract?.depositDetails?.id ??
+    null
+  )
+}
 
 export type ProgressState = 'done' | 'active' | 'upcoming' | 'blocked'
 

@@ -3,6 +3,7 @@ import {
   buildProgressSteps,
   describeAmendment,
   describeDocument,
+  resolveDepositAgreementId,
   resolveNextAction,
   summarizeParty,
 } from './contract-detail-state'
@@ -215,5 +216,36 @@ describe('describeAmendment', () => {
         landlordSigned: true,
       })
     ).toMatchObject({ status: 'weird', signing: 'Hai bên đã ký' })
+  })
+})
+
+describe('resolveDepositAgreementId', () => {
+  it('prefers the view, then the contract, so the deposit card can load', () => {
+    expect(
+      resolveDepositAgreementId(
+        { deposit: { agreementId: 'view-id' } },
+        {
+          depositAgreementId: 'contract-id',
+        }
+      )
+    ).toBe('view-id')
+    expect(
+      resolveDepositAgreementId(
+        { deposit: null },
+        {
+          depositAgreementId: 'contract-id',
+        }
+      )
+    ).toBe('contract-id')
+    expect(
+      resolveDepositAgreementId(null, {
+        depositDetails: { id: 'legacy-id', status: 'x' },
+      })
+    ).toBe('legacy-id')
+  })
+
+  it('returns null when the contract has no deposit', () => {
+    expect(resolveDepositAgreementId(null, null)).toBeNull()
+    expect(resolveDepositAgreementId({ deposit: null }, {})).toBeNull()
   })
 })
