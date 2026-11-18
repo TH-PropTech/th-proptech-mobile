@@ -397,7 +397,18 @@ export function ContractDetailScreen({
               />
             </>
           ) : null}
-          {signerRole === 'tenant' && contract?.status === 'active' ? (
+          {signerRole === 'tenant' &&
+          (contract?.status === 'completed' ||
+            (contract?.status === 'active' &&
+              moveOut.stage !== 'not-started')) ? (
+            <Text className="text-xs text-warning">
+              Hợp đồng đã bàn giao trả nhà hoặc đã kết thúc nên không gửi thêm
+              yêu cầu thêm người ở.
+            </Text>
+          ) : null}
+          {signerRole === 'tenant' &&
+          contract?.status === 'active' &&
+          moveOut.stage === 'not-started' ? (
             <OccupantRequestCard
               state={occupantRequests}
               currentRent={contract.monthlyRent}
