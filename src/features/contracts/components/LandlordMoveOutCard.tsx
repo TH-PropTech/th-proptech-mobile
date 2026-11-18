@@ -11,14 +11,12 @@ import {
   disputeMoveOutHandover,
   getUtilitySuggestions,
   isMeterRegressionError,
-  recordDepositRefund,
   recordMoveOutHandover,
   reviseMoveOutHandover,
   saveDepositStatementDraft,
   submitDepositStatement,
   type DeductionLineInput,
   type RecordMoveOutInput,
-  type RefundInput,
 } from '../api/move-out-api'
 import { DeductionStatementEditor } from './DeductionStatementEditor'
 import { LandlordStatementView } from './LandlordStatementView'
@@ -175,13 +173,6 @@ export function LandlordMoveOutCard({
       await saveDepositStatementDraft(contractId, lines)
       await submitDepositStatement(contractId)
     }, 'Không gửi được bảng khấu trừ cho khách.')
-  }
-
-  const recordRefund = (input: RefundInput): void => {
-    void run(
-      () => recordDepositRefund(contractId, input),
-      'Không ghi nhận được khoản hoàn cọc.'
-    )
   }
 
   const disputeStatement = (note: string): void => {
@@ -352,7 +343,6 @@ export function LandlordMoveOutCard({
           statement={statement}
           busy={busy}
           onDispute={disputeStatement}
-          onRecordRefund={recordRefund}
         />
       ) : null}
     </View>

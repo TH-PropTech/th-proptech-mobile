@@ -2,13 +2,12 @@ import { Text, View } from 'react-native'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { formatCurrency } from '@/shared/lib/format'
-import type { DepositStatement, RefundInput } from '../api/move-out-api'
+import type { DepositStatement } from '../api/move-out-api'
 import {
   getStatementStatusLabel,
   isStatementDisputable,
 } from './move-out-state'
 import { NoteAction } from './NoteAction'
-import { RefundRecordForm } from './RefundRecordForm'
 import { LandlordRefundViaMocbank } from './RefundViaMocbank'
 import {
   canRecordRefund,
@@ -30,7 +29,6 @@ interface LandlordStatementViewProps {
   statement: DepositStatement
   busy: boolean
   onDispute: (note: string) => void
-  onRecordRefund: (input: RefundInput) => void
 }
 
 /** Chủ nhà xem bảng khấu trừ đã gửi, phản hồi của khách, tiền hoàn cọc và ghi nhận hoàn cọc. */
@@ -38,7 +36,6 @@ export function LandlordStatementView({
   statement,
   busy,
   onDispute,
-  onRecordRefund,
 }: LandlordStatementViewProps): React.ReactElement {
   const payable = refundPayable(statement)
   const remaining = refundRemaining(statement)
@@ -139,13 +136,6 @@ export function LandlordStatementView({
         <LandlordRefundViaMocbank
           contractId={statement.contractId}
           remaining={remaining}
-        />
-      ) : null}
-      {canRecordRefund(statement) ? (
-        <RefundRecordForm
-          remaining={remaining}
-          busy={busy}
-          onSubmit={onRecordRefund}
         />
       ) : null}
       {isStatementDisputable(statement) ? (

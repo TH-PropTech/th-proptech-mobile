@@ -9,7 +9,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiClientError } from '@/shared/api/api-client'
 import type { HandoverFormInput } from '@/features/payments/components/handover-form-state'
 import {
-  recordDepositRefund,
   recordMoveOutHandover,
   reviseMoveOutHandover,
   saveDepositStatementDraft,
@@ -49,7 +48,6 @@ vi.mock('../api/move-out-pdf-api', () => ({
 vi.mock('./DeductionStatementEditor', () => ({
   DeductionStatementEditor: 'StatementEditor',
 }))
-vi.mock('./RefundRecordForm', () => ({ RefundRecordForm: 'RefundForm' }))
 vi.mock('@/shared/api/api-client', () => {
   class ApiClientError extends Error {
     constructor(
@@ -68,7 +66,6 @@ vi.mock('../api/move-out-api', async importOriginal => ({
   reviseMoveOutHandover: vi.fn(),
   saveDepositStatementDraft: vi.fn(),
   submitDepositStatement: vi.fn(),
-  recordDepositRefund: vi.fn(),
   getUtilitySuggestions: vi.fn(),
 }))
 ;(
@@ -321,7 +318,7 @@ describe('LandlordMoveOutCard', () => {
       expect(state.reload).toHaveBeenCalled()
     })
 
-    it('hides the editor once the statement was sent and shows the refund form', () => {
+    it('hides the editor once the statement was sent and no longer shows the manual refund form', () => {
       const r = render(
         makeState({
           handover: handoverWith('completed'),
@@ -334,31 +331,8 @@ describe('LandlordMoveOutCard', () => {
         r.root.findAll(n => String(n.type) === 'StatementEditor')
       ).toHaveLength(0)
       expect(r.root.findAll(n => String(n.type) === 'RefundForm')).toHaveLength(
-        1
+        0
       )
-    })
-
-    it('records a refund through the API', async () => {
-      vi.mocked(recordDepositRefund).mockResolvedValue({} as DepositStatement)
-      const state = makeState({
-        handover: handoverWith('completed'),
-        statement: statementWith('accepted'),
-      })
-      const r = render(state, true)
-      const form = r.root.find(n => String(n.type) === 'RefundForm')
-      const input = {
-        amount: 10_000_000,
-        transactionRef: 'FT1',
-        paidAt: '2030-02-02T05:00:00.000Z',
-      }
-
-      await act(async () => {
-        form.props.onSubmit(input)
-        await Promise.resolve()
-      })
-
-      expect(recordDepositRefund).toHaveBeenCalledWith('c1', input)
-      expect(state.reload).toHaveBeenCalled()
     })
   })
 })
