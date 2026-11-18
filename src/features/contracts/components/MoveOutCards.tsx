@@ -27,6 +27,7 @@ import {
   type ResponseDraft,
 } from './move-out-state'
 import { HandoverPdfButton } from './HandoverPdfButton'
+import { TenantRefundWallet } from './RefundViaMocbank'
 import type { MoveOutState } from './use-move-out'
 
 const formatDate = (iso: string | null | undefined): string =>
@@ -365,6 +366,12 @@ export function MoveOutCards({
           variant="danger"
           onSubmit={note => void actions.disputeStatement(note)}
         />
+      ) : null}
+
+      {statement && stage === 'awaiting-refund' ? (
+        <Card className="gap-2">
+          <TenantRefundWallet />
+        </Card>
       ) : null}
 
       {statement && stage === 'confirm-refund'

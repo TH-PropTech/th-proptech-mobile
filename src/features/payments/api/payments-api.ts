@@ -193,6 +193,16 @@ export async function initMobileSettlement(
   })
 }
 
+/** Chủ nhà hoàn phần cọc còn lại qua Ví Mộc; người nhận là ví của khách thuê. */
+export async function initMobileDepositRefund(
+  contractId: string
+): Promise<MobilePaymentInit> {
+  return apiClient.post('/bank/deposit-refund/init', {
+    contractId,
+    clientChannel: 'mobile',
+  })
+}
+
 export async function initMobileInvoice(
   paymentId: string,
   choice: MobilePaymentChoice = {}
