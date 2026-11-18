@@ -71,6 +71,23 @@ describe('TermsConsentCheckbox', () => {
     expect(openURL).toHaveBeenCalledWith(terms.url)
   })
 
+  it('tells the user instead of failing silently when the url is a bare web path', async () => {
+    const renderer = render({
+      terms: { ...terms, url: '/terms' },
+      checked: false,
+      onToggle: vi.fn(),
+    })
+    openURL.mockClear()
+    const link = renderer.root.findByProps({ accessibilityRole: 'link' })
+
+    await act(async () => {
+      await link.props.onPress()
+    })
+
+    expect(openURL).not.toHaveBeenCalled()
+    expect(textOf(renderer)).toContain('Không mở được trang điều khoản')
+  })
+
   it('hides the link when the terms have no url', () => {
     const renderer = render({
       terms: { ...terms, url: '' },
