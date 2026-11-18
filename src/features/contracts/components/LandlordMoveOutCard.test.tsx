@@ -9,7 +9,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiClientError } from '@/shared/api/api-client'
 import type { HandoverFormInput } from '@/features/payments/components/handover-form-state'
 import {
+  recordDepositRefund,
   recordMoveOutHandover,
+  reviseMoveOutHandover,
+  saveDepositStatementDraft,
+  submitDepositStatement,
+  type DepositStatement,
   type MoveOutHandover,
 } from '../api/move-out-api'
 import {
@@ -32,6 +37,19 @@ vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('@/features/payments/components/HandoverForm', () => ({
   HandoverForm: 'HandoverForm',
 }))
+vi.mock('expo-sharing', () => ({
+  isAvailableAsync: vi.fn().mockResolvedValue(false),
+  shareAsync: vi.fn(),
+}))
+vi.mock('../api/move-out-pdf-api', () => ({
+  downloadMoveOutHandoverPdf: vi
+    .fn()
+    .mockResolvedValue({ uri: 'file://x.pdf', filename: 'x.pdf' }),
+}))
+vi.mock('./DeductionStatementEditor', () => ({
+  DeductionStatementEditor: 'StatementEditor',
+}))
+vi.mock('./RefundRecordForm', () => ({ RefundRecordForm: 'RefundForm' }))
 vi.mock('@/shared/api/api-client', () => {
   class ApiClientError extends Error {
     constructor(
@@ -47,6 +65,11 @@ vi.mock('@/shared/api/api-client', () => {
 vi.mock('../api/move-out-api', async importOriginal => ({
   ...(await importOriginal<typeof import('../api/move-out-api')>()),
   recordMoveOutHandover: vi.fn(),
+  reviseMoveOutHandover: vi.fn(),
+  saveDepositStatementDraft: vi.fn(),
+  submitDepositStatement: vi.fn(),
+  recordDepositRefund: vi.fn(),
+  getUtilitySuggestions: vi.fn(),
 }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -87,7 +110,12 @@ function render(state: MoveOutState, canRecord: boolean): ReactTestRenderer {
   let renderer: ReactTestRenderer | undefined
   act(() => {
     renderer = create(
-      createElement(LandlordMoveOutCard, { contractId: 'c1', state, canRecord })
+      createElement(LandlordMoveOutCard, {
+        contractId: 'c1',
+        state,
+        canRecord,
+        depositAmount: 10_000_000,
+      })
     )
   })
   if (!renderer) throw new Error('NOT_RENDERED')
@@ -195,5 +223,124 @@ describe('LandlordMoveOutCard', () => {
     const text = textOf(r.root)
     expect(text).toContain('Không thể ghi biên bản trả nhà.')
     expect(text).not.toContain('MOVE_IN_HANDOVER_NOT_COMPLETED')
+  })
+
+  describe('after the handover is recorded', () => {
+    const handoverWith = (status: string): MoveOutHandover =>
+      ({
+        _id: 'h1',
+        handedBackAt: '2026-01-05T08:00:00.000Z',
+        meterReadings: { electricity: 90, water: 20 },
+        keyCount: 2,
+        inventoryItems: [],
+        responseDueAt: null,
+        status,
+      }) as unknown as MoveOutHandover
+
+    const statementWith = (
+      status: string,
+      over: Partial<DepositStatement> = {}
+    ): DepositStatement =>
+      ({
+        _id: 's1',
+        status,
+        depositAmount: 10_000_000,
+        lines: [],
+        refunds: [],
+        responseDueAt: null,
+        refundDueAt: null,
+        closeReason: null,
+        dispute: null,
+        ...over,
+      }) as unknown as DepositStatement
+
+    it('lets the landlord revise a handover the tenant has not confirmed', async () => {
+      vi.mocked(reviseMoveOutHandover).mockResolvedValue({} as MoveOutHandover)
+      const state = makeState({ handover: handoverWith('recorded') })
+      const r = render(state, true)
+      press(r, 'Sửa biên bản (tạo bản mới, khách xác nhận lại)')
+      await submitForm(r)
+
+      expect(reviseMoveOutHandover).toHaveBeenCalledWith(
+        'c1',
+        expect.objectContaining({
+          ...formInput,
+          handedBackAt: expect.any(String),
+          inventoryItems: [],
+        })
+      )
+      expect(record).not.toHaveBeenCalled()
+      expect(state.reload).toHaveBeenCalled()
+    })
+
+    it('offers the deduction editor and the PDF once the handover is completed', () => {
+      const r = render(makeState({ handover: handoverWith('completed') }), true)
+      const editor = r.root.find(n => String(n.type) === 'StatementEditor')
+
+      expect(editor.props.depositAmount).toBe(10_000_000)
+      expect(textOf(r.root)).toContain('Tải PDF biên bản trả nhà')
+    })
+
+    it('saves the draft, then submits it to the tenant in order', async () => {
+      vi.mocked(saveDepositStatementDraft).mockResolvedValue(
+        {} as DepositStatement
+      )
+      vi.mocked(submitDepositStatement).mockResolvedValue(
+        {} as DepositStatement
+      )
+      const state = makeState({ handover: handoverWith('completed') })
+      const r = render(state, true)
+      const editor = r.root.find(n => String(n.type) === 'StatementEditor')
+      const lines = [{ reason: 'Hỏng cửa', amount: 500_000 }]
+
+      await act(async () => {
+        editor.props.onSubmit(lines)
+        await Promise.resolve()
+      })
+
+      expect(saveDepositStatementDraft).toHaveBeenCalledWith('c1', lines)
+      expect(submitDepositStatement).toHaveBeenCalledWith('c1')
+      expect(state.reload).toHaveBeenCalled()
+    })
+
+    it('hides the editor once the statement was sent and shows the refund form', () => {
+      const r = render(
+        makeState({
+          handover: handoverWith('completed'),
+          statement: statementWith('accepted'),
+        }),
+        true
+      )
+
+      expect(
+        r.root.findAll(n => String(n.type) === 'StatementEditor')
+      ).toHaveLength(0)
+      expect(r.root.findAll(n => String(n.type) === 'RefundForm')).toHaveLength(
+        1
+      )
+    })
+
+    it('records a refund through the API', async () => {
+      vi.mocked(recordDepositRefund).mockResolvedValue({} as DepositStatement)
+      const state = makeState({
+        handover: handoverWith('completed'),
+        statement: statementWith('accepted'),
+      })
+      const r = render(state, true)
+      const form = r.root.find(n => String(n.type) === 'RefundForm')
+      const input = {
+        amount: 10_000_000,
+        transactionRef: 'FT1',
+        paidAt: '2030-02-02T05:00:00.000Z',
+      }
+
+      await act(async () => {
+        form.props.onSubmit(input)
+        await Promise.resolve()
+      })
+
+      expect(recordDepositRefund).toHaveBeenCalledWith('c1', input)
+      expect(state.reload).toHaveBeenCalled()
+    })
   })
 })

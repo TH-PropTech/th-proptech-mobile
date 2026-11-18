@@ -281,6 +281,7 @@ export function ContractDetailScreen({
             <LandlordMoveOutCard
               contractId={contractId}
               state={moveOut}
+              depositAmount={contract?.deposit ?? 0}
               canRecord={canRecordMoveOut(
                 signerRole,
                 contract?.status,

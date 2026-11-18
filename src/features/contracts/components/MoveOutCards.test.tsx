@@ -22,6 +22,7 @@ vi.mock('react-native', () => ({
   View: 'View',
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
+vi.mock('./HandoverPdfButton', () => ({ HandoverPdfButton: 'PdfButton' }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true

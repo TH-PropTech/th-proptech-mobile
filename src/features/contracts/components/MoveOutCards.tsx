@@ -26,6 +26,7 @@ import {
   summarizeStatement,
   type ResponseDraft,
 } from './move-out-state'
+import { HandoverPdfButton } from './HandoverPdfButton'
 import type { MoveOutState } from './use-move-out'
 
 const formatDate = (iso: string | null | undefined): string =>
@@ -316,6 +317,9 @@ export function MoveOutCards({
       </Card>
 
       {handover ? <HandoverDetails handover={handover} /> : null}
+      {handover?.status === 'completed' ? (
+        <HandoverPdfButton contractId={handover.contractId} />
+      ) : null}
 
       {stage === 'confirm-handover' ? (
         <View className="gap-2">

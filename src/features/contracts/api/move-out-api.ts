@@ -59,6 +59,13 @@ export interface DepositRefund {
   note?: string | null
   recordedAt: string
   tenantAcknowledgedAt: string | null
+  /** Lãi chủ nhà chậm hoàn cọc; vắng hoặc null khi hoàn đúng hạn. */
+  lateInterest?: {
+    ratePerYear: number
+    daysLate: number
+    amount: number
+    legalBasis: string
+  } | null
 }
 
 export interface DepositStatement {
@@ -70,6 +77,9 @@ export interface DepositStatement {
   refunds: DepositRefund[]
   responseDueAt: string | null
   refundDueAt: string | null
+  refundOverdueAt?: string | null
+  /** Lãi chậm hoàn tạm tính đến hôm nay; chỉ để hiển thị. */
+  accruedRefundInterest?: number | null
   acceptedReason:
     | 'tenant-accepted'
     | 'tenant-no-response'
@@ -81,6 +91,40 @@ export interface DepositStatement {
     | 'no-refund-due'
     | null
   dispute: { by: string; note: string; at: string } | null
+}
+
+/** Một dòng chủ nhà soạn trong bảng khấu trừ cọc. */
+export interface DeductionLineInput {
+  reason: string
+  amount: number
+  evidenceUrls?: string[]
+  source?: 'manual' | 'meter-suggestion'
+}
+
+export type UtilitySuggestionNote =
+  | 'NO_RATES'
+  | 'NO_MOVE_IN_READINGS'
+  | 'ELECTRICITY_READING_REGRESSION'
+  | 'WATER_READING_REGRESSION'
+  | 'NO_SERVICE_MONTHS'
+
+/** Gợi ý khoản điện, nước, dịch vụ tính từ chỉ số công tơ; chỉ tính, không ghi. */
+export interface UtilitySuggestion {
+  lines: {
+    kind: 'electricity' | 'water' | 'service'
+    reason: string
+    amount: number
+    evidenceUrls: string[]
+    source: 'meter-suggestion'
+  }[]
+  notes: UtilitySuggestionNote[]
+}
+
+export interface RefundInput {
+  amount: number
+  transactionRef: string
+  paidAt: string
+  note?: string
 }
 
 export interface LineResponseInput {
@@ -122,6 +166,13 @@ export interface RecordMoveOutInput {
   keyCount: number
   meterPhotos: { electricity: string[]; water: string[] }
   notes?: string
+  /** Tình trạng thiết bị, nội thất khi trả; vắng thì biên bản không có danh mục. */
+  inventoryItems?: {
+    name: string
+    quantity: number
+    condition: 'good' | 'damaged' | 'missing'
+    note?: string
+  }[]
   acknowledgeMeterRegression?: boolean
 }
 
@@ -142,6 +193,12 @@ export function isMeterRegressionError(error: unknown): boolean {
     details.code === 'METER_READING_REGRESSION'
   )
 }
+
+/** Chủ nhà sửa biên bản đã ghi: tạo bản mới, khách xác nhận lại (`PUT`). */
+export const reviseMoveOutHandover = (
+  id: string,
+  input: RecordMoveOutInput
+): Promise<MoveOutHandover> => apiClient.put(handoverPath(id), input)
 
 export const confirmMoveOutHandover = (
   id: string,
@@ -173,6 +230,31 @@ export const disputeDepositStatement = (
   note: string
 ): Promise<DepositStatement> =>
   apiClient.post(`${statementPath(id)}/dispute`, { note })
+
+export const getUtilitySuggestions = (
+  id: string,
+  unpaidServiceMonths: number
+): Promise<UtilitySuggestion> =>
+  apiClient.get(
+    `${statementPath(id)}/utility-suggestions?unpaidServiceMonths=${unpaidServiceMonths}`
+  )
+
+/** Lập hoặc thay toàn bộ dòng của bảng nháp; bảng không có dòng nghĩa là hoàn đủ cọc. */
+export const saveDepositStatementDraft = (
+  id: string,
+  lines: DeductionLineInput[]
+): Promise<DepositStatement> => apiClient.put(statementPath(id), { lines })
+
+/** Chốt bảng và gửi cho khách, bắt đầu hạn phản hồi. */
+export const submitDepositStatement = (id: string): Promise<DepositStatement> =>
+  apiClient.post(`${statementPath(id)}/submit`, {})
+
+/** Khai báo của chủ nhà; nền tảng không chuyển tiền và không kiểm chứng giao dịch. */
+export const recordDepositRefund = (
+  id: string,
+  input: RefundInput
+): Promise<DepositStatement> =>
+  apiClient.post(`${statementPath(id)}/refunds`, input)
 
 export const acknowledgeDepositRefund = (
   id: string,
