@@ -28,6 +28,8 @@ export interface MobileContract {
   ledgerNetworkMode?: 'simulation' | 'fabric' | null
   ledgerRecordedAt?: string | null
   flow?: MobileContractFlow | null
+  /** Mã thỏa thuận cọc gắn với hợp đồng; `GET /contracts/:id` trả trường này, không có `depositDetails`. */
+  depositAgreementId?: string | null
   depositDetails?: MobileContractDeposit | null
   financialSummary?: MobileFinancialSummary | null
 }
@@ -166,6 +168,8 @@ export interface MobileContractExecutionPolicy {
 }
 
 export interface MobileContractView {
+  /** Thỏa thuận cọc của hợp đồng, tính từ `GET /contracts/:id/view`; null khi hợp đồng không có cọc. */
+  deposit?: { agreementId?: string | null } | null
   contract: {
     id: string
     code: string
