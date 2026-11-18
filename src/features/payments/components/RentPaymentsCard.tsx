@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
 import {
-  getMobilePaymentProviders,
   getMobilePayments,
   initMobileInvoice,
   initMobileRent,
   type MobilePayment,
   type MobilePaymentInit,
 } from '../api/payments-api'
-import { preferredGateway } from './gateway-choice'
-import { usesRentEndpoint } from './late-penalty-state'
+import { GatewayChooser } from './GatewayChooser'
+import { canPayPayment, usesRentEndpoint } from './late-penalty-state'
 import { openGateway } from './open-gateway'
 import { PaymentIntentCard } from './PaymentIntentCard'
+import { useGatewayChoice } from './use-gateway-choice'
 import { usePaymentReturn } from './use-payment-return'
 
 export interface RentPaymentsCardProps {
@@ -26,6 +26,7 @@ export function RentPaymentsCard({
   const [intents, setIntents] = useState<Record<string, MobilePaymentInit>>({})
   const [busyId, setBusyId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const gateway = useGatewayChoice()
 
   const load = useCallback(async (): Promise<void> => {
     try {
@@ -51,11 +52,9 @@ export function RentPaymentsCard({
     setBusyId(payment._id)
     setError(null)
     try {
-      const provider = preferredGateway(await getMobilePaymentProviders())
-      const choice = provider ? { provider } : {}
       const intent = usesRentEndpoint(payment)
-        ? await initMobileRent(payment._id, choice)
-        : await initMobileInvoice(payment._id, choice)
+        ? await initMobileRent(payment._id, gateway.choice)
+        : await initMobileInvoice(payment._id, gateway.choice)
       setIntents(current => ({ ...current, [payment._id]: intent }))
       await openGateway(intent)
     } catch (cause: unknown) {
@@ -71,10 +70,22 @@ export function RentPaymentsCard({
 
   if (payments.length === 0 && !error) return null
 
+  const payable = payments.filter(payment => canPayPayment(payment))
+  const hasPayable = payable.length > 0
+  // Hạn mức MoMo kiểm theo từng khoản; bộ chọn dùng khoản đầu tiên làm mốc hiển thị.
+  const chooserAmount = payable[0]?.amount ?? 0
+
   return (
     <View className="gap-3">
       <Text className="text-sm font-bold text-fg">Thanh toán tiền thuê</Text>
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
+      {hasPayable ? (
+        <GatewayChooser
+          gateway={gateway}
+          amount={chooserAmount}
+          busy={busyId !== null}
+        />
+      ) : null}
       {payments.map(payment => (
         <PaymentIntentCard
           key={payment._id}
@@ -82,6 +93,7 @@ export function RentPaymentsCard({
           simulation={intents[payment._id]?.provider === 'mock-bank'}
           intent={intents[payment._id] ?? null}
           busy={busyId === payment._id}
+          blockedReason={gateway.limitNoteFor(payment.amount)}
           onPay={() => void pay(payment)}
         />
       ))}

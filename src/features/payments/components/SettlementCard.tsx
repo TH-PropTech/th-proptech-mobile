@@ -24,12 +24,16 @@ export function SettlementCard({
   onPay,
   onRefresh,
 }: SettlementCardProps): React.ReactElement {
+  // Không có khoản nào phải trả ở bước nhận nhà: chỉ còn biên bản bàn giao nên không hiện thẻ thanh toán.
+  if (settlement.lines.length === 0) return <></>
   const canPay = canTenantPaySettlement(role, settlement.status)
   return (
     <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1 gap-1">
-          <Text className="text-sm font-bold text-fg">Quyết toán nhận nhà</Text>
+          <Text className="text-sm font-bold text-fg">
+            Thanh toán khi nhận nhà
+          </Text>
           <Text className="text-xs text-muted">
             Hạn: {new Date(settlement.dueAt).toLocaleDateString('vi-VN')}
           </Text>
@@ -60,7 +64,7 @@ export function SettlementCard({
             <ActivityIndicator />
           ) : (
             <Text className="text-xs font-bold text-on-primary">
-              Thanh toán quyết toán
+              Thanh toán
             </Text>
           )}
         </Pressable>
