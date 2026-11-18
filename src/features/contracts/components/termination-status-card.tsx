@@ -2,7 +2,7 @@ import React, { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { File, Paths } from 'expo-file-system'
-import * as Sharing from 'expo-sharing'
+import { describeSaveResult, saveFileToDevice } from '@/shared/lib/save-file'
 import { themeColors } from '@/shared/config/theme'
 import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
@@ -109,23 +109,17 @@ export function TerminationStatusCard({
       }
       const blob = await downloadTerminationPdf(contractId, request._id)
       const filename = `termination-${contractId}-${request._id}.pdf`
-      let shared = false
-      try {
-        const bytes = new Uint8Array(await blob.arrayBuffer())
-        const file = new File(Paths.cache, filename)
-        file.create({ overwrite: true })
-        file.write(bytes)
-        if (await Sharing.isAvailableAsync()) {
-          await Sharing.shareAsync(file.uri, {
-            mimeType: 'application/pdf',
-            dialogTitle: 'Tải văn bản chấm dứt hợp đồng',
-          })
-          shared = true
-        }
-      } catch {
-        // Platform fallback
-      }
-      setDownloadMsg(shared ? 'Đã chia sẻ văn bản PDF' : 'Đã tải văn bản PDF')
+      const bytes = new Uint8Array(await blob.arrayBuffer())
+      const file = new File(Paths.cache, filename)
+      file.create({ overwrite: true })
+      file.write(bytes)
+      const result = await saveFileToDevice(
+        file.uri,
+        filename,
+        'application/pdf',
+        'Tải văn bản chấm dứt hợp đồng'
+      )
+      setDownloadMsg(describeSaveResult(result, filename))
     } catch (cause: unknown) {
       setActionError(
         cause instanceof Error ? cause.message : 'Không tải được văn bản PDF.'

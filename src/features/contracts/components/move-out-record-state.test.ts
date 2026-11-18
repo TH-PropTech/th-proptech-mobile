@@ -48,6 +48,13 @@ describe('move-out record extras', () => {
 
   it('rejects a bad or future date and any item without a name or a whole quantity', () => {
     expect(moveOutExtraProblem(draft(), NOW)).toBeNull()
+    const moveIn = new Date(2026, 10, 10, 15, 0).toISOString()
+    expect(
+      moveOutExtraProblem(draft({ handedBackAt: '2026-11-09' }), NOW, moveIn)
+    ).toBe('before-move-in')
+    expect(
+      moveOutExtraProblem(draft({ handedBackAt: '2026-11-10' }), NOW, moveIn)
+    ).toBeNull()
     expect(
       moveOutExtraProblem(draft({ handedBackAt: '2026-11-19' }), NOW)
     ).toBe('invalid-date')

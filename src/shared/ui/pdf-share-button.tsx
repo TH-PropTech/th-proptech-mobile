@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Text, View } from 'react-native'
-import * as Sharing from 'expo-sharing'
+import { describeSaveResult, saveFileToDevice } from '@/shared/lib/save-file'
 import { Button } from '@/shared/ui/button'
 
 interface PdfShareButtonProps {
@@ -25,13 +25,13 @@ export function PdfShareButton({
     setMessage(null)
     try {
       const file = await download()
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, {
-          mimeType: 'application/pdf',
-          dialogTitle,
-        })
-      }
-      setMessage(`Đã tải ${file.filename}`)
+      const result = await saveFileToDevice(
+        file.uri,
+        file.filename,
+        'application/pdf',
+        dialogTitle
+      )
+      setMessage(describeSaveResult(result, file.filename))
     } catch (cause: unknown) {
       setMessage(
         cause instanceof Error && cause.message ? cause.message : fallbackError

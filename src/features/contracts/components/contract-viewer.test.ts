@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { MobileContractSettlement } from '../api/contracts-api'
-import { canRecordMoveOut, resolveContractViewerRole } from './contract-viewer'
+import {
+  canRecordMoveOut,
+  resolveContractViewerRole,
+  skipsMoveOutHandover,
+} from './contract-viewer'
 
 const contract = { tenantId: 'u-tenant', landlordId: 'u-landlord' }
 
@@ -43,5 +47,19 @@ describe('canRecordMoveOut', () => {
     expect(canRecordMoveOut('landlord', 'completed', done)).toBe(false)
     expect(canRecordMoveOut('landlord', 'active', settlement(null))).toBe(false)
     expect(canRecordMoveOut('landlord', 'active', null)).toBe(false)
+  })
+})
+
+describe('skipsMoveOutHandover (BLDS 2015 Đ.328 k.2)', () => {
+  const noHandover: MobileContractSettlement = {
+    ...settlement(null),
+    handover: null,
+  }
+
+  it('skips only a terminated contract whose move-in handover was never recorded', () => {
+    expect(skipsMoveOutHandover('terminated', noHandover)).toBe(true)
+    expect(skipsMoveOutHandover('active', noHandover)).toBe(false)
+    expect(skipsMoveOutHandover('terminated', settlement(null))).toBe(false)
+    expect(skipsMoveOutHandover('terminated', null)).toBe(false)
   })
 })

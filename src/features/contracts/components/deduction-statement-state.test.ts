@@ -140,6 +140,12 @@ describe('refund', () => {
     expect(parseRefundDate('2026-11-19', NOW)).toBeNull()
   })
 
+  it('accepts today before noon as now instead of a future noon', () => {
+    const morning = new Date(2026, 10, 18, 9, 0)
+    expect(parseRefundDate('2026-11-18', morning)).toBe(morning.toISOString())
+    expect(parseRefundDate('2026-11-19', morning)).toBeNull()
+  })
+
   it('validates the refund form and builds the request', () => {
     const draft = {
       amount: '5000000',

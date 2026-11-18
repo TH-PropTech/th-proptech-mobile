@@ -28,6 +28,7 @@ import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
 import { LandlordMoveOutCard } from '@/features/contracts/components/LandlordMoveOutCard'
 import {
   canRecordMoveOut,
+  skipsMoveOutHandover,
   resolveContractViewerRole,
 } from '@/features/contracts/components/contract-viewer'
 import { useMoveOut } from '@/features/contracts/components/use-move-out'
@@ -359,6 +360,8 @@ export function ContractDetailScreen({
                 contract?.status,
                 settlement
               )}
+              skipsHandover={skipsMoveOutHandover(contract?.status, settlement)}
+              moveInHandedOverAt={settlement?.handover?.handedOverAt ?? null}
             />
           ) : null}
           {depositAgreement ? (

@@ -23,6 +23,7 @@ vi.mock('react-native', () => ({
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('./HandoverPdfButton', () => ({ HandoverPdfButton: 'PdfButton' }))
+vi.mock('./RefundViaMocbank', () => ({ TenantRefundWallet: 'RefundWallet' }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -242,6 +243,16 @@ describe('MoveOutCards', () => {
     expect(allText(r)).toContain('chủ nhà tự khai báo')
     press(r, 'Tôi đã nhận được tiền')
     expect(state.actions.acknowledgeRefund).toHaveBeenCalledWith('r1')
+  })
+
+  it('lets the tenant link Ví Mộc while waiting for the refund', () => {
+    const state = makeState(
+      handover({ status: 'completed' }),
+      statement({ status: 'accepted' })
+    )
+    expect(
+      render(state).root.findAll(n => String(n.type) === 'RefundWallet')
+    ).toHaveLength(1)
   })
 
   it('renders the empty state when nothing has started', () => {

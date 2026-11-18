@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import * as Sharing from 'expo-sharing'
+import { describeSaveResult, saveFileToDevice } from '@/shared/lib/save-file'
 import { themeColors } from '@/shared/config/theme'
 import { Button } from '@/shared/ui/button'
 import { downloadEvidencePackage } from '../api/evidence-package-api'
@@ -24,13 +24,13 @@ export function EvidencePackageButton({
     setSaved(null)
     try {
       const file = await downloadEvidencePackage(contractId)
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, {
-          mimeType: 'application/zip',
-          dialogTitle: 'Lưu hoặc chia sẻ gói bằng chứng',
-        })
-      }
-      setSaved(file.filename)
+      const result = await saveFileToDevice(
+        file.uri,
+        file.filename,
+        'application/zip',
+        'Lưu hoặc chia sẻ gói bằng chứng'
+      )
+      setSaved(describeSaveResult(result, file.filename))
     } catch (cause: unknown) {
       setError(
         cause instanceof Error
@@ -60,9 +60,7 @@ export function EvidencePackageButton({
           {error}
         </Text>
       ) : null}
-      {saved ? (
-        <Text className="text-xs text-success">Đã tạo {saved}</Text>
-      ) : null}
+      {saved ? <Text className="text-xs text-success">{saved}</Text> : null}
     </View>
   )
 }

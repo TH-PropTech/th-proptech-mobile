@@ -37,9 +37,9 @@ vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('@/features/payments/components/HandoverForm', () => ({
   HandoverForm: 'HandoverForm',
 }))
-vi.mock('expo-sharing', () => ({
-  isAvailableAsync: vi.fn().mockResolvedValue(false),
-  shareAsync: vi.fn(),
+vi.mock('@/shared/lib/save-file', () => ({
+  saveFileToDevice: vi.fn().mockResolvedValue('cancelled'),
+  describeSaveResult: vi.fn(() => ''),
 }))
 vi.mock('../api/move-out-pdf-api', () => ({
   downloadMoveOutHandoverPdf: vi
@@ -106,7 +106,11 @@ const makeState = (over: Partial<MoveOutState> = {}): MoveOutState => ({
   ...over,
 })
 
-function render(state: MoveOutState, canRecord: boolean): ReactTestRenderer {
+function render(
+  state: MoveOutState,
+  canRecord: boolean,
+  skipsHandover = false
+): ReactTestRenderer {
   let renderer: ReactTestRenderer | undefined
   act(() => {
     renderer = create(
@@ -115,6 +119,7 @@ function render(state: MoveOutState, canRecord: boolean): ReactTestRenderer {
         state,
         canRecord,
         depositAmount: 10_000_000,
+        skipsHandover,
       })
     )
   })
@@ -271,6 +276,19 @@ describe('LandlordMoveOutCard', () => {
       )
       expect(record).not.toHaveBeenCalled()
       expect(state.reload).toHaveBeenCalled()
+    })
+
+    it('offers the deduction editor without a handover when the contract ended before move-in', () => {
+      const r = render(makeState(), false, true)
+      expect(
+        r.root.find(n => String(n.type) === 'StatementEditor').props
+          .depositAmount
+      ).toBe(10_000_000)
+      expect(
+        r.root.findAll(n => n.props.testID === 'move-out-handover-skipped')
+      ).not.toHaveLength(0)
+      expect(textOf(r.root)).not.toContain('Ghi biên bản trả nhà')
+      expect(textOf(r.root)).not.toContain('Tải PDF biên bản trả nhà')
     })
 
     it('offers the deduction editor and the PDF once the handover is completed', () => {

@@ -27,6 +27,7 @@ import { MoveOutExtraFields } from './MoveOutExtraFields'
 import {
   initialExtraDraft,
   moveOutExtraProblem,
+  type MoveOutExtraProblem,
   toRecordExtra,
   type MoveOutExtraDraft,
 } from './move-out-record-state'
@@ -47,12 +48,26 @@ const readableError = (cause: unknown, fallback = RECORD_FALLBACK): string =>
 
 type HandoverMode = 'record' | 'revise'
 
+const EXTRA_PROBLEM_MESSAGE: Record<
+  NonNullable<MoveOutExtraProblem>,
+  string
+> = {
+  'invalid-date':
+    'Ngày trả nhà không hợp lệ (dạng năm-tháng-ngày, không sau hôm nay).',
+  'before-move-in': 'Ngày trả nhà không được trước ngày nhận nhà.',
+  'incomplete-item': 'Mỗi thiết bị cần có tên và số lượng từ 1 trở lên.',
+}
+
 interface LandlordMoveOutCardProps {
   contractId: string
   state: MoveOutState
   canRecord: boolean
   /** Tiền cọc của hợp đồng; dùng khi bảng khấu trừ chưa được tạo nên chưa có số cọc riêng. */
   depositAmount: number
+  /** Hợp đồng chấm dứt trước khi nhận nhà: không có biên bản trả nhà. */
+  skipsHandover?: boolean
+  /** Thời điểm nhận nhà; ngày trả nhà không được trước ngày này. */
+  moveInHandedOverAt?: string | null
 }
 
 /**
@@ -64,6 +79,8 @@ export function LandlordMoveOutCard({
   state,
   canRecord,
   depositAmount,
+  skipsHandover = false,
+  moveInHandedOverAt = null,
 }: LandlordMoveOutCardProps): React.ReactElement | null {
   const [formOpen, setFormOpen] = useState(false)
   const [extra, setExtra] = useState<MoveOutExtraDraft>(() =>
@@ -129,13 +146,9 @@ export function LandlordMoveOutCard({
     input: HandoverFormInput
   ): Promise<void> => {
     const now = new Date()
-    const problem = moveOutExtraProblem(extra, now)
+    const problem = moveOutExtraProblem(extra, now, moveInHandedOverAt)
     if (problem) {
-      setExtraError(
-        problem === 'invalid-date'
-          ? 'Ngày trả nhà không hợp lệ (dạng năm-tháng-ngày, không ở tương lai).'
-          : 'Mỗi thiết bị cần có tên và số lượng từ 1 trở lên.'
-      )
+      setExtraError(EXTRA_PROBLEM_MESSAGE[problem])
       return
     }
     setExtraError(null)
@@ -209,8 +222,9 @@ export function LandlordMoveOutCard({
   }
 
   const { handover, statement } = state
+  const skipped = skipsHandover && !handover
 
-  if (!handover) {
+  if (!handover && !skipped) {
     if (!canRecord) return null
     return (
       <Card className="gap-3">
@@ -249,14 +263,26 @@ export function LandlordMoveOutCard({
     )
   }
 
-  const handoverOpen = handover.status === 'recorded'
+  const handoverOpen = handover?.status === 'recorded'
   const canEditStatement =
-    handover.status === 'completed' &&
+    (handover?.status === 'completed' || skipped) &&
     (!statement || statement.status === 'draft')
 
   return (
     <View className="gap-3">
-      <HandoverDetails handover={handover} />
+      {handover ? <HandoverDetails handover={handover} /> : null}
+      {skipped ? (
+        <Card>
+          <Text
+            testID="move-out-handover-skipped"
+            className="text-xs leading-5 text-muted"
+          >
+            Hợp đồng chấm dứt trước khi khách nhận nhà nên không có biên bản trả
+            nhà. Tiền cọc được quyết toán ngay theo thỏa thuận chấm dứt và khoản
+            2 Điều 328 Bộ luật Dân sự 2015.
+          </Text>
+        </Card>
+      ) : null}
       {errors}
       {handoverOpen ? (
         <Card className="gap-2">
@@ -298,7 +324,7 @@ export function LandlordMoveOutCard({
           />
         </Card>
       ) : null}
-      {handover.status === 'completed' ? (
+      {handover?.status === 'completed' ? (
         <HandoverPdfButton contractId={contractId} />
       ) : null}
       {canEditStatement ? (

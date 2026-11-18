@@ -9,6 +9,7 @@ import {
 } from './move-out-state'
 import { NoteAction } from './NoteAction'
 import { RefundRecordForm } from './RefundRecordForm'
+import { LandlordRefundViaMocbank } from './RefundViaMocbank'
 import {
   canRecordRefund,
   refundPayable,
@@ -133,6 +134,12 @@ export function LandlordStatementView({
         <Text className="text-xs text-danger">
           Tranh chấp: {statement.dispute.note}
         </Text>
+      ) : null}
+      {canRecordRefund(statement) ? (
+        <LandlordRefundViaMocbank
+          contractId={statement.contractId}
+          remaining={remaining}
+        />
       ) : null}
       {canRecordRefund(statement) ? (
         <RefundRecordForm
