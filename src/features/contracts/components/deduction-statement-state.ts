@@ -134,7 +134,10 @@ export function toDateText(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-/** Đổi `yyyy-mm-dd` thành thời điểm ISO; `null` khi không phải ngày thật hoặc ở tương lai. */
+/**
+ * Đổi `yyyy-mm-dd` thành thời điểm ISO (12:00 ngày đó); `null` khi không phải ngày thật
+ * hoặc là ngày sau hôm nay. Chọn hôm nay trước 12:00 thì lấy thời điểm hiện tại.
+ */
 export function parseRefundDate(text: string, now: Date): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text.trim())
   if (!match) return null
@@ -148,8 +151,9 @@ export function parseRefundDate(text: string, now: Date): string | null {
     date.getFullYear() === year &&
     date.getMonth() === month - 1 &&
     date.getDate() === day
-  if (!real || date.getTime() > now.getTime()) return null
-  return date.toISOString()
+  if (!real) return null
+  if (date.getTime() <= now.getTime()) return date.toISOString()
+  return toDateText(date) === toDateText(now) ? now.toISOString() : null
 }
 
 export interface RefundDraft {

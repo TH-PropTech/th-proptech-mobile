@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import * as Sharing from 'expo-sharing'
+import { describeSaveResult, saveFileToDevice } from '@/shared/lib/save-file'
 import { themeColors } from '@/shared/config/theme'
 import { Button } from '@/shared/ui/button'
 import { downloadContractPdf } from '../api/contract-pdf-api'
@@ -29,16 +29,15 @@ export function ContractPdfButtons({
     setSaved(null)
     try {
       const file = await downloadContractPdf(contractId, variant)
-      if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, {
-          mimeType: 'application/pdf',
-          dialogTitle:
-            variant === 'signed'
-              ? 'Lưu hoặc chia sẻ bản hợp đồng đã ký'
-              : 'Lưu hoặc chia sẻ bản hợp đồng',
-        })
-      }
-      setSaved(file.filename)
+      const result = await saveFileToDevice(
+        file.uri,
+        file.filename,
+        'application/pdf',
+        variant === 'signed'
+          ? 'Lưu hoặc chia sẻ bản hợp đồng đã ký'
+          : 'Lưu hoặc chia sẻ bản hợp đồng'
+      )
+      setSaved(describeSaveResult(result, file.filename))
     } catch (cause: unknown) {
       setError(
         cause instanceof Error
@@ -83,9 +82,7 @@ export function ContractPdfButtons({
           {error}
         </Text>
       ) : null}
-      {saved ? (
-        <Text className="text-xs text-success">Đã tải {saved}</Text>
-      ) : null}
+      {saved ? <Text className="text-xs text-success">{saved}</Text> : null}
     </View>
   )
 }

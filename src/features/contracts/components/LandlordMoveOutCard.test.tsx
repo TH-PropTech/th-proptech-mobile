@@ -37,9 +37,9 @@ vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 vi.mock('@/features/payments/components/HandoverForm', () => ({
   HandoverForm: 'HandoverForm',
 }))
-vi.mock('expo-sharing', () => ({
-  isAvailableAsync: vi.fn().mockResolvedValue(false),
-  shareAsync: vi.fn(),
+vi.mock('@/shared/lib/save-file', () => ({
+  saveFileToDevice: vi.fn().mockResolvedValue('cancelled'),
+  describeSaveResult: vi.fn(() => ''),
 }))
 vi.mock('../api/move-out-pdf-api', () => ({
   downloadMoveOutHandoverPdf: vi

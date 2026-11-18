@@ -106,6 +106,8 @@ export interface MobileContractSettlement {
   lines: { kind: string; amount: number; paymentId?: string | null }[]
   handover?: {
     revision: number
+    /** Thời điểm nhận nhà; bản ghi cũ có thể thiếu. */
+    handedOverAt?: string | null
     completedAt?: string | null
     handoverHash?: string | null
     meterPhotos?: { electricity: string[]; water: string[] } | null

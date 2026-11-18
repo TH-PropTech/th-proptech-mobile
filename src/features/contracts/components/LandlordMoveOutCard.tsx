@@ -27,6 +27,7 @@ import { MoveOutExtraFields } from './MoveOutExtraFields'
 import {
   initialExtraDraft,
   moveOutExtraProblem,
+  type MoveOutExtraProblem,
   toRecordExtra,
   type MoveOutExtraDraft,
 } from './move-out-record-state'
@@ -47,6 +48,16 @@ const readableError = (cause: unknown, fallback = RECORD_FALLBACK): string =>
 
 type HandoverMode = 'record' | 'revise'
 
+const EXTRA_PROBLEM_MESSAGE: Record<
+  NonNullable<MoveOutExtraProblem>,
+  string
+> = {
+  'invalid-date':
+    'Ngày trả nhà không hợp lệ (dạng năm-tháng-ngày, không sau hôm nay).',
+  'before-move-in': 'Ngày trả nhà không được trước ngày nhận nhà.',
+  'incomplete-item': 'Mỗi thiết bị cần có tên và số lượng từ 1 trở lên.',
+}
+
 interface LandlordMoveOutCardProps {
   contractId: string
   state: MoveOutState
@@ -55,6 +66,8 @@ interface LandlordMoveOutCardProps {
   depositAmount: number
   /** Hợp đồng chấm dứt trước khi nhận nhà: không có biên bản trả nhà. */
   skipsHandover?: boolean
+  /** Thời điểm nhận nhà; ngày trả nhà không được trước ngày này. */
+  moveInHandedOverAt?: string | null
 }
 
 /**
@@ -67,6 +80,7 @@ export function LandlordMoveOutCard({
   canRecord,
   depositAmount,
   skipsHandover = false,
+  moveInHandedOverAt = null,
 }: LandlordMoveOutCardProps): React.ReactElement | null {
   const [formOpen, setFormOpen] = useState(false)
   const [extra, setExtra] = useState<MoveOutExtraDraft>(() =>
@@ -132,13 +146,9 @@ export function LandlordMoveOutCard({
     input: HandoverFormInput
   ): Promise<void> => {
     const now = new Date()
-    const problem = moveOutExtraProblem(extra, now)
+    const problem = moveOutExtraProblem(extra, now, moveInHandedOverAt)
     if (problem) {
-      setExtraError(
-        problem === 'invalid-date'
-          ? 'Ngày trả nhà không hợp lệ (dạng năm-tháng-ngày, không ở tương lai).'
-          : 'Mỗi thiết bị cần có tên và số lượng từ 1 trở lên.'
-      )
+      setExtraError(EXTRA_PROBLEM_MESSAGE[problem])
       return
     }
     setExtraError(null)
