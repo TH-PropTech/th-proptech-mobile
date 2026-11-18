@@ -17,6 +17,7 @@ import {
   certificateChoiceProblem,
   defaultCertificateSerial,
 } from '../lib/smartca-certificate-label'
+import { describeSmartCaV2Error } from '../lib/smartca-v2-error'
 import { createDefaultSmartCaNativeAdapter } from '../smartca/smartca-native-bridge'
 import {
   completeSmartCaReconciliation,
@@ -313,7 +314,11 @@ export function useSmartCaSigning(
       applySession(next)
       await openSessionInSmartCa(next)
     } catch (cause: unknown) {
-      setError(errorMessage(cause, 'Không thể gửi yêu cầu ký SmartCA.'))
+      setError(
+        cause instanceof Error
+          ? describeSmartCaV2Error(cause.message)
+          : 'Không thể gửi yêu cầu ký SmartCA.'
+      )
     } finally {
       setSubmitting(false)
     }
