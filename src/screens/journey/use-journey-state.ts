@@ -3,7 +3,7 @@ import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
 import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
-import { mobileRepository } from '@/data/repository'
+import { loadJourney } from '@/features/journey/api/journey-api'
 import { useApp } from '@/hooks/use-app'
 import { getMobileContracts } from '@/features/contracts/api/contracts-api'
 import {
@@ -83,24 +83,9 @@ export interface UseJourneyStateResult {
   setStepsAndTrigger: (updatedSteps: JourneyStep[]) => void
 }
 
-/** Raw journey steps plus the final digital handover step. */
-function prepSteps(raw: JourneyStep[], mode: AppRole): JourneyStep[] {
-  return [
-    ...raw,
-    {
-      id: 'handover',
-      label: 'Bàn giao số',
-      status: 'upcoming',
-      description:
-        mode === 'tenant'
-          ? 'Kiểm tra hiện trạng thiết bị và ký số nhận phòng.'
-          : 'Xác nhận hiện trạng thiết bị bàn giao cho khách.',
-    },
-  ]
-}
-
 export function useJourneyState(): UseJourneyStateResult {
   const { user } = useApp()
+  const kycStatus = user.kycStatus
   const [roleTab, setRoleTab] = useState<AppRole>(getDefaultRole(user))
   useEffect(() => {
     setRoleTab(current => resolveRole(current, user))
@@ -143,15 +128,10 @@ export function useJourneyState(): UseJourneyStateResult {
     setLoadError(null)
     setIsLoading(true)
 
-    const loader =
-      roleTab === 'tenant'
-        ? mobileRepository.getJourney()
-        : mobileRepository.getLandlordJourney()
-
-    loader
+    loadJourney(roleTab, kycStatus)
       .then(data => {
         if (!active) return
-        setSteps(prepSteps(data.steps, roleTab))
+        setSteps(data.steps)
         setBookings(data.bookings)
         setContracts(data.contracts)
         setPayments(data.payments)
@@ -170,7 +150,7 @@ export function useJourneyState(): UseJourneyStateResult {
     return (): void => {
       active = false
     }
-  }, [roleTab])
+  }, [roleTab, kycStatus])
 
   // Bước trả nhà & hoàn cọc dùng dữ liệu hợp đồng thật, không thuộc luồng demo.
   useEffect(() => {
@@ -198,15 +178,13 @@ export function useJourneyState(): UseJourneyStateResult {
 
   /** Re-reads the journey from the server without resetting the signing forms. */
   const reload = useCallback(async (): Promise<void> => {
-    const data = await (roleTab === 'tenant'
-      ? mobileRepository.getJourney()
-      : mobileRepository.getLandlordJourney())
-    setSteps(prepSteps(data.steps, roleTab))
+    const data = await loadJourney(roleTab, kycStatus)
+    setSteps(data.steps)
     setBookings(data.bookings)
     setContracts(data.contracts)
     setPayments(data.payments)
     setRecords(data.blockchainRecords)
-  }, [roleTab])
+  }, [roleTab, kycStatus])
 
   const moveOut = useMoveOut(moveOutContractId)
 

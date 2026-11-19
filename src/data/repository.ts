@@ -1,10 +1,5 @@
 import type {
   PropertyDetail,
-  JourneyStep,
-  Booking,
-  Contract,
-  Payment,
-  BlockchainRecord,
   UserProfile,
   PropertyFilters,
   SurveyState,
@@ -15,19 +10,7 @@ import type { LandlordListing } from '@/domain/landlord-listing'
 import { normalizeFloorplanDesigns } from '@/features/apartment-floorplan/floorplan-design'
 import type { FloorplanDesign } from '@/features/apartment-floorplan/floorplan-design'
 import { getPropertyById, properties } from './properties'
-import {
-  blockchainRecords,
-  bookings,
-  contracts,
-  journeySteps,
-  payments,
-  profile,
-  landlordJourneySteps,
-  landlordBookings,
-  landlordContracts,
-  landlordPayments,
-  landlordBlockchainRecords,
-} from './rental'
+import { profile } from './rental'
 import { apiClient } from '@/shared/api/api-client'
 
 const AMENITY_MAP_TO_DB: Record<string, string> = {
@@ -118,34 +101,6 @@ export const mobileRepository = {
       return getPropertyById(id)
     }
   },
-  getJourney: (): Promise<{
-    steps: JourneyStep[]
-    bookings: Booking[]
-    contracts: Contract[]
-    payments: Payment[]
-    blockchainRecords: BlockchainRecord[]
-  }> =>
-    resolveAfter({
-      steps: journeySteps,
-      bookings,
-      contracts,
-      payments,
-      blockchainRecords,
-    }),
-  getLandlordJourney: (): Promise<{
-    steps: JourneyStep[]
-    bookings: Booking[]
-    contracts: Contract[]
-    payments: Payment[]
-    blockchainRecords: BlockchainRecord[]
-  }> =>
-    resolveAfter({
-      steps: landlordJourneySteps,
-      bookings: landlordBookings,
-      contracts: landlordContracts,
-      payments: landlordPayments,
-      blockchainRecords: landlordBlockchainRecords,
-    }),
   getProfile: (): Promise<UserProfile> => resolveAfter(profile),
   /** Lỗi request được ném ra để màn hình hiển thị thông báo lỗi. */
   getMyListings: async (): Promise<LandlordListing[]> => {
