@@ -192,3 +192,17 @@ export function toRefundInput(draft: RefundDraft, now: Date): RefundInput {
     ...(note ? { note } : {}),
   }
 }
+
+/** Nhãn cho khoản khấu trừ mà khách thuê chưa có phản hồi riêng. */
+export function getLineNoResponseText(statement: {
+  status: string
+  acceptedReason?: string | null
+  dispute?: unknown
+}): string {
+  if (statement.status === 'awaiting-tenant') return 'Khách thuê chưa phản hồi.'
+  if (statement.acceptedReason === 'tenant-no-response')
+    return 'Khách thuê không phản hồi nên được xem là đã đồng ý.'
+  if (statement.dispute)
+    return 'Khách thuê không phản hồi riêng khoản này; tranh chấp nêu ở bên dưới.'
+  return 'Khách thuê không phản hồi riêng khoản này.'
+}
