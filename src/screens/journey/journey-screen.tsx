@@ -21,7 +21,6 @@ import { canSwitchRole } from '@/domain/role'
 import { TenantActionCards } from './components/tenant-action-cards'
 import { LandlordActionCards } from './components/landlord-action-cards'
 import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
-import { DEMO_MODE_LABEL } from '@/shared/ui/demo-mode-label'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
@@ -33,11 +32,6 @@ export function JourneyScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       {/* Title & App Header */}
-      <View className="px-5">
-        <Text className="self-start rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
-          {DEMO_MODE_LABEL}
-        </Text>
-      </View>
       <View className="px-5">
         <AppHeader title="Hồ sơ thuê" />
       </View>
@@ -153,9 +147,6 @@ export function JourneyScreen(): React.ReactElement {
                     ? 'Hành trình thuê nhà'
                     : 'Tiến trình cho thuê'}
                 </Text>
-                <Text className="font-body text-xs text-muted">
-                  Vinhomes Central Park
-                </Text>
               </View>
               <ProgressBar value={state.progress} label="Tiến độ hoàn thành" />
               {state.nextStep && (
@@ -244,8 +235,8 @@ export function JourneyScreen(): React.ReactElement {
               <TransactionCard
                 key={ct.id}
                 icon="document-text"
-                title={`Hợp đồng: ${ct.id}`}
-                subtitle={`Thời hạn: ${ct.startDate} - ${ct.endDate}`}
+                title={`Hợp đồng: ${ct.code ?? ct.id}`}
+                subtitle={ct.propertyTitle}
                 status={ct.status === 'active' ? 'Đang hiệu lực' : 'Chờ ký'}
                 onPress={() =>
                   state.setSelectedTx({ type: 'contract', data: ct })

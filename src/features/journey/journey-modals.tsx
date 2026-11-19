@@ -11,9 +11,7 @@ export interface TxData {
   visitAt?: string
   method?: string
   consultant?: string
-  landlord?: string
-  startDate?: string
-  endDate?: string
+  code?: string
   monthlyRent?: number
   deposit?: number
   signedByTenant?: boolean
@@ -91,22 +89,12 @@ export function TransactionDetailsModal({
           {tx.type === 'contract' && (
             <View className="gap-3">
               <Text className="font-body text-xs text-muted">
-                SỐ HỢP ĐỒNG: {tx.data.id}
+                SỐ HỢP ĐỒNG: {tx.data.code ?? tx.data.id}
               </Text>
               <Text className="font-display font-semibold text-base text-fg">
                 {tx.data.propertyTitle}
               </Text>
               <View className="gap-2 mt-2">
-                <Text className="font-body text-sm text-fg">
-                  Bên cho thuê:{' '}
-                  <Text className="font-semibold">{tx.data.landlord}</Text>
-                </Text>
-                <Text className="font-body text-sm text-fg">
-                  Thời gian thuê:{' '}
-                  <Text className="font-semibold">
-                    {tx.data.startDate} đến {tx.data.endDate}
-                  </Text>
-                </Text>
                 <Text className="font-body text-sm text-fg">
                   Giá thuê hàng tháng:{' '}
                   <Text className="font-semibold text-primary">

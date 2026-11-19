@@ -26,6 +26,7 @@ import {
   summarizeStatement,
   type ResponseDraft,
 } from './move-out-state'
+import { DisputeNotice } from './DisputeNotice'
 import { HandoverPdfButton } from './HandoverPdfButton'
 import { TenantRefundWallet } from './RefundViaMocbank'
 import type { MoveOutState } from './use-move-out'
@@ -37,24 +38,6 @@ const meterPhotoUrls = (handover: MoveOutHandover): string[] => [
   ...(handover.meterPhotos?.electricity ?? []),
   ...(handover.meterPhotos?.water ?? []),
 ]
-
-/** Ai mở tranh chấp, lúc nào, lý do gì; hiện cho cả hai bên. */
-function DisputeNotice({
-  dispute,
-}: {
-  dispute: { by: string; note: string; at: string } | null | undefined
-}): React.ReactElement | null {
-  if (!dispute) return null
-  return (
-    <View className="gap-1 rounded-xl border border-danger p-3">
-      <Text className="text-xs font-bold text-danger">
-        Tranh chấp do {dispute.by === 'landlord' ? 'chủ nhà' : 'khách thuê'} mở
-        ngày {formatDate(dispute.at)}
-      </Text>
-      <Text className="text-xs text-fg">Lý do: {dispute.note}</Text>
-    </View>
-  )
-}
 
 export function HandoverDetails({
   handover,

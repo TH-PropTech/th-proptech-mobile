@@ -132,15 +132,14 @@ export interface Booking {
 
 export interface Contract {
   id: string
+  /** Mã hợp đồng hiển thị cho người dùng (contractCode). */
+  code?: string
   propertyTitle: string
-  landlord: string
-  startDate: string
-  endDate: string
   monthlyRent: number
   deposit: number
   status: 'awaiting-signature' | 'active'
   signedByTenant: boolean
-  blockchainAddress: string
+  blockchainAddress?: string
 }
 
 export interface Payment {

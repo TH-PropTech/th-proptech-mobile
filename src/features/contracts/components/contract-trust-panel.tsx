@@ -13,6 +13,7 @@ import {
 import { ContractPdfButtons } from './ContractPdfButtons'
 import { TechnicalDetails } from './contract-technical-details'
 import { buildContractTechnicalRows } from './contract-technical-rows'
+import { SmartCaVideoGuide } from './SmartCaVideoGuide'
 import { KycRequiredSheet } from './KycRequiredSheet'
 import { SigningMethodsSheet } from './signing-methods-sheet'
 
@@ -210,6 +211,7 @@ export function MobileContractTrustPanel({
           Mã xác nhận và xác minh danh tính chỉ hỗ trợ xác thực; không thay thế
           chữ ký số.
         </Text>
+        <SmartCaVideoGuide />
         {artifact && canSign ? (
           <Pressable
             accessibilityRole="button"
@@ -225,7 +227,9 @@ export function MobileContractTrustPanel({
         ) : (
           <Text className="text-xs text-muted">
             {signer.hasSigned
-              ? 'Bạn đã có bằng chứng chữ ký; chờ phía còn lại hoàn tất.'
+              ? view.parties.tenant.hasSigned && view.parties.landlord.hasSigned
+                ? 'Hai bên đã ký xong.'
+                : 'Bạn đã có bằng chứng chữ ký; chờ phía còn lại hoàn tất.'
               : view.access?.canSign === false
                 ? 'Tài khoản hiện tại không được ủy quyền ký hợp đồng này.'
                 : (view.actions.signingEligibility.message ??

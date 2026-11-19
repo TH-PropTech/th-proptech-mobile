@@ -7,10 +7,12 @@ import {
   getStatementStatusLabel,
   isStatementDisputable,
 } from './move-out-state'
+import { DisputeNotice } from './DisputeNotice'
 import { NoteAction } from './NoteAction'
 import { LandlordRefundViaMocbank } from './RefundViaMocbank'
 import {
   canRecordRefund,
+  getLineNoResponseText,
   refundPayable,
   refundRemaining,
 } from './deduction-statement-state'
@@ -87,7 +89,7 @@ export function LandlordStatementView({
               </Text>
             ) : (
               <Text className="text-xs text-muted">
-                Khách thuê chưa phản hồi.
+                {getLineNoResponseText(statement)}
               </Text>
             )}
           </View>
@@ -127,11 +129,7 @@ export function LandlordStatementView({
       {closeText ? (
         <Text className="text-xs text-success">{closeText}</Text>
       ) : null}
-      {statement.dispute ? (
-        <Text className="text-xs text-danger">
-          Tranh chấp: {statement.dispute.note}
-        </Text>
-      ) : null}
+      <DisputeNotice dispute={statement.dispute} />
       {canRecordRefund(statement) ? (
         <LandlordRefundViaMocbank
           contractId={statement.contractId}
