@@ -15,6 +15,7 @@ import {
   respondRentalApplicationMobile,
   type MobileRentalApplication,
 } from '../api/rental-application-api'
+import { paginate } from './paginate'
 import { resolveContractHandoffId } from './rental-application-handoff'
 import { describeRentalApplication } from './rental-application-view'
 
@@ -29,6 +30,7 @@ export function RentalApplicationsPanel({
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [savingId, setSavingId] = useState<string | null>(null)
+  const [pageNumber, setPageNumber] = useState(1)
   const loadToken = useRef(0)
 
   const load = useCallback(async (): Promise<void> => {
@@ -59,6 +61,8 @@ export function RentalApplicationsPanel({
   useEffect(() => {
     void load()
   }, [load])
+
+  const view = paginate(items, pageNumber)
 
   const respond = async (
     item: MobileRentalApplication,
@@ -102,7 +106,7 @@ export function RentalApplicationsPanel({
       {!loading && !error && items.length === 0 ? (
         <Text className="text-xs text-muted">Chưa có đơn thuê.</Text>
       ) : null}
-      {items.map(item => {
+      {view.items.map(item => {
         const card = describeRentalApplication(item, titles)
         return (
           <View
@@ -177,7 +181,45 @@ export function RentalApplicationsPanel({
           </View>
         )
       })}
+      {view.totalPages > 1 ? (
+        <View className="flex-row items-center justify-between pt-1">
+          <PageButton
+            label="Trước"
+            disabled={view.page <= 1}
+            onPress={() => setPageNumber(view.page - 1)}
+          />
+          <Text className="text-xs text-muted">
+            Trang {view.page}/{view.totalPages} · {items.length} đơn
+          </Text>
+          <PageButton
+            label="Sau"
+            disabled={view.page >= view.totalPages}
+            onPress={() => setPageNumber(view.page + 1)}
+          />
+        </View>
+      ) : null}
     </View>
+  )
+}
+
+function PageButton({
+  label,
+  disabled,
+  onPress,
+}: {
+  label: string
+  disabled: boolean
+  onPress: () => void
+}): React.ReactElement {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      disabled={disabled}
+      onPress={onPress}
+      className="min-h-11 min-w-20 items-center justify-center rounded-lg border border-border bg-surface px-3 disabled:opacity-40"
+    >
+      <Text className="text-xs font-bold text-fg">{label}</Text>
+    </Pressable>
   )
 }
 
