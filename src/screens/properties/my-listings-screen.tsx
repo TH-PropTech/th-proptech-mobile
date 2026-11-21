@@ -36,7 +36,6 @@ export function MyListingsScreen(): React.ReactElement {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [filter, setFilter] = useState<FilterType>('all')
-  const [renewingId, setRenewingId] = useState<string | undefined>(undefined)
 
   const fetchListings = async (): Promise<void> => {
     try {
@@ -57,19 +56,6 @@ export function MyListingsScreen(): React.ReactElement {
   const handleRefresh = (): void => {
     setRefreshing(true)
     fetchListings()
-  }
-
-  const handleRenew = async (id: string): Promise<void> => {
-    setRenewingId(id)
-    try {
-      await mobileRepository.renewApartment(id)
-      showToast('Gia hạn bài đăng thành công thêm 30 ngày', 'success')
-      await fetchListings()
-    } catch {
-      showToast('Gia hạn thất bại. Vui lòng thử lại.', 'error')
-    } finally {
-      setRenewingId(undefined)
-    }
   }
 
   const handleEdit = (item: LandlordListing): void => {
@@ -158,10 +144,8 @@ export function MyListingsScreen(): React.ReactElement {
             renderItem={({ item }) => (
               <PostingStatusCard
                 item={item}
-                onRenew={handleRenew}
                 onEdit={handleEdit}
                 onPressDetails={handlePressDetails}
-                renewingId={renewingId}
               />
             )}
             contentContainerStyle={{ padding: 16, paddingBottom: 80 }}

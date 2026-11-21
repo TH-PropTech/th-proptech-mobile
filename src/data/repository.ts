@@ -121,9 +121,6 @@ export const mobileRepository = {
     )
     return res?.urls || []
   },
-  renewApartment: async (id: string): Promise<PropertyDetail> => {
-    return apiClient.patch<PropertyDetail>(`/apartments/${id}/renew`, {})
-  },
   resubmitApartment: async (
     id: string,
     data: Record<string, unknown>

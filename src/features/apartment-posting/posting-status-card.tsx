@@ -13,18 +13,14 @@ import {
 
 interface PostingStatusCardProps {
   item: LandlordListing
-  onRenew?: (id: string) => void
   onEdit?: (item: LandlordListing) => void
   onPressDetails?: (id: string) => void
-  renewingId?: string | undefined
 }
 
 export function PostingStatusCard({
   item,
-  onRenew,
   onEdit,
   onPressDetails,
-  renewingId,
 }: PostingStatusCardProps): React.ReactElement {
   const priceText = formatListingPrice(item.priceMonthly)
   const areaText = formatListingArea(item.area)
@@ -32,7 +28,6 @@ export function PostingStatusCard({
   const { text: statusText, variant: statusVariant } = getStatusConfig(
     item.status
   )
-  const isRenewing = renewingId === item.id
 
   // Calculate days remaining if active
   let daysRemaining: number | null = null
@@ -111,20 +106,6 @@ export function PostingStatusCard({
             Sửa & Nộp lại
           </Button>
         )}
-
-        {(item.status === 'expired' || item.status === 'available') &&
-          onRenew && (
-            <Button
-              variant="primary"
-              onPress={() => onRenew(item.id)}
-              loading={isRenewing}
-              disabled={isRenewing}
-              className="px-4 min-h-9 rounded-lg"
-              icon={<Ionicons name="refresh-outline" size={14} color="white" />}
-            >
-              {item.status === 'expired' ? 'Gia hạn (30 ngày)' : 'Gia hạn sớm'}
-            </Button>
-          )}
 
         <Button
           variant="ghost"
