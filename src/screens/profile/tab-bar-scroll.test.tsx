@@ -5,17 +5,15 @@ describe('Profile tab-bar scroll and layout tracking', () => {
     { id: 'progress', label: 'Tiến trình' },
     { id: 'handbook', label: 'Cẩm nang' },
     { id: 'bills', label: 'Hóa đơn' },
-    { id: 'maintenance', label: 'Bảo trì' },
     { id: 'blockchain', label: 'Nhật ký' },
     { id: 'security', label: 'Bảo mật' },
   ]
 
-  it('contains all 6 profile tabs in correct order', () => {
+  it('contains all 5 profile tabs in correct order', () => {
     expect(TABS.map(t => t.id)).toEqual([
       'progress',
       'handbook',
       'bills',
-      'maintenance',
       'blockchain',
       'security',
     ])

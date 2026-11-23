@@ -27,10 +27,4 @@ export const PROFILE_FEATURE_LINKS: ProfileFeatureLink[] = [
     icon: 'shield-checkmark-outline',
     href: '/profile/safety-reports',
   },
-  {
-    label: 'Hỗ trợ và SLA',
-    description: 'Gửi và theo dõi yêu cầu',
-    icon: 'help-buoy-outline',
-    href: '/profile/support-tickets',
-  },
 ]

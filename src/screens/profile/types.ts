@@ -49,20 +49,10 @@ export interface RentalBill {
   contractCode?: string
 }
 
-export interface MaintenanceTicket {
-  id: string
-  title: string
-  description: string
-  status: 'pending' | 'processing' | 'completed'
-  createdAt: string
-  cost?: number
-}
-
 export type ProfileTab =
   | 'progress'
   | 'handbook'
   | 'bills'
-  | 'maintenance'
   | 'blockchain'
   | 'security'
 
@@ -79,11 +69,6 @@ export interface UseProfileStateResult {
   contracts: MobileContract[]
   activeContract: MobileContract | null
   firstMonthPaid: boolean
-  maintenanceTickets: MaintenanceTicket[]
-  newTicketTitle: string
-  setNewTicketTitle: React.Dispatch<React.SetStateAction<string>>
-  newTicketDesc: string
-  setNewTicketDesc: React.Dispatch<React.SetStateAction<string>>
   blockchainLogs: BlockchainLog[]
   bills: RentalBill[]
   hasPasskey: boolean
@@ -92,8 +77,6 @@ export interface UseProfileStateResult {
   setActiveSessions: React.Dispatch<React.SetStateAction<ActiveSession[]>>
   notifChannels: NotificationChannels
   setNotifChannels: React.Dispatch<React.SetStateAction<NotificationChannels>>
-  handleNewMaintenanceTicket: () => void
-  handleApproveTicket: (id: string) => void
   handleRoleChange: (newRole: 'tenant' | 'landlord') => void
   handleSignOut: (signOutFn: () => void) => void
   handleToggleLogExpand: (id: string) => void
