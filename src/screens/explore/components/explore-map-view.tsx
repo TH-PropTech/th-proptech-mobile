@@ -1,9 +1,13 @@
-import React, { useRef, useEffect } from 'react'
-import { View, Text } from 'react-native'
-import MapView, { Marker } from 'react-native-maps'
-import { getPropertyCoords } from '../lib/coords'
+import React, { useEffect, useMemo, useRef } from 'react'
+import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail } from '@/domain/types'
+import {
+  buildLeafletMapHtml,
+  parseLeafletMapMessage,
+  toScriptJson,
+  type LeafletMapData,
+} from '../lib/leaflet-map-html'
 
 interface ExploreMapViewProps {
   mapRegion: {
@@ -22,59 +26,63 @@ interface ExploreMapViewProps {
   setSelectedMapProp: (item: PropertyDetail | null) => void
 }
 
+/**
+ * Bản đồ Khám phá dùng Leaflet + OpenStreetMap trong WebView: không cần Google Maps API
+ * key (bản build Android không có key nên MapView của react-native-maps làm app crash).
+ * Toạ độ từng căn lấy từ địa chỉ qua Nominatim, có cache trong WebView.
+ */
 export function ExploreMapView({
   mapRegion,
-  setMapRegion,
   filteredProperties,
   setSelectedMapProp,
 }: ExploreMapViewProps): React.ReactElement {
-  const mapRef = useRef<MapView>(null)
-  const lastCoords = useRef({
-    lat: mapRegion.latitude,
-    lng: mapRegion.longitude,
-  })
+  const webViewRef = useRef<WebView>(null)
+  const data: LeafletMapData = useMemo(
+    () => ({
+      center: {
+        latitude: mapRegion.latitude,
+        longitude: mapRegion.longitude,
+      },
+      markers: filteredProperties.map(item => ({
+        id: item.id,
+        label: formatMonthlyRent(item.priceMonthly),
+        query: item.location,
+      })),
+    }),
+    [filteredProperties, mapRegion.latitude, mapRegion.longitude]
+  )
+  // Trang chỉ dựng một lần; lọc hoặc đổi thành phố thì vẽ lại bằng script, không tải lại.
+  const [initialHtml] = React.useState(() => buildLeafletMapHtml(data))
+  const firstRender = useRef(true)
 
   useEffect(() => {
-    // Only animate to the new region programmatically if it changed significantly
-    // (e.g. when changing the selected city from HCM to HN)
-    const latDiff = Math.abs(mapRegion.latitude - lastCoords.current.lat)
-    const lngDiff = Math.abs(mapRegion.longitude - lastCoords.current.lng)
-    if (latDiff > 0.01 || lngDiff > 0.01) {
-      lastCoords.current = { lat: mapRegion.latitude, lng: mapRegion.longitude }
-      mapRef.current?.animateToRegion(mapRegion, 800)
+    if (firstRender.current) {
+      firstRender.current = false
+      return
     }
-  }, [mapRegion])
+    webViewRef.current?.injectJavaScript(
+      `window.__renderExploreMap && window.__renderExploreMap(${toScriptJson(data)}); true;`
+    )
+  }, [data])
+
+  const handleMessage = (event: WebViewMessageEvent): void => {
+    const message = parseLeafletMapMessage(event.nativeEvent.data)
+    if (!message) return
+    setSelectedMapProp(
+      filteredProperties.find(item => item.id === message.id) ?? null
+    )
+  }
 
   return (
-    <MapView
-      ref={mapRef}
+    <WebView
+      ref={webViewRef}
       style={{ flex: 1 }}
-      initialRegion={mapRegion}
-      onRegionChangeComplete={region => {
-        // Prevent continuous updates from tiny rounding fluctuations
-        const latDiff = Math.abs(region.latitude - mapRegion.latitude)
-        const lngDiff = Math.abs(region.longitude - mapRegion.longitude)
-        if (latDiff > 0.001 || lngDiff > 0.001) {
-          lastCoords.current = { lat: region.latitude, lng: region.longitude }
-          setMapRegion(region)
-        }
-      }}
-    >
-      {filteredProperties.map(item => (
-        <Marker
-          key={item.id}
-          coordinate={getPropertyCoords(item.id)}
-          onPress={() => {
-            setSelectedMapProp(item)
-          }}
-        >
-          <View className="bg-primary px-2.5 py-1 rounded-full shadow-lg border border-white items-center">
-            <Text className="text-[9px] font-bold text-white">
-              {formatMonthlyRent(item.priceMonthly)}
-            </Text>
-          </View>
-        </Marker>
-      ))}
-    </MapView>
+      originWhitelist={['*']}
+      source={{ html: initialHtml, baseUrl: 'https://th-proptech.store/' }}
+      onMessage={handleMessage}
+      javaScriptEnabled
+      domStorageEnabled
+      setSupportMultipleWindows={false}
+    />
   )
 }
