@@ -20,6 +20,7 @@ import { useExploreState } from './use-explore-state'
 import { PropertyPopup } from './components/map-popups'
 import { CompareModal } from '../properties/components/compare-modal'
 import { ExploreMapView } from './components/explore-map-view'
+import { isMapAvailable } from './lib/map-availability'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
@@ -57,24 +58,30 @@ export function ExploreScreen(): React.ReactElement {
     />
   )
 
+  const mapAvailable = isMapAvailable()
+
   return (
     <Screen scroll={false} padded={false}>
       {/* Aligned Header Row */}
       <View className="px-5 flex-row justify-between items-center bg-bg pt-3 pb-1.5 border-b border-border/40">
         <Text className="font-display text-xl font-bold text-fg">Khám phá</Text>
         <View className="flex-row items-center gap-0.5">
-          <Pressable
-            onPress={() =>
-              state.setViewMode(prev => (prev === 'list' ? 'map' : 'list'))
-            }
-            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
-          >
-            <Ionicons
-              name={state.viewMode === 'list' ? 'map-outline' : 'list-outline'}
-              size={19}
-              color="#C65A3A"
-            />
-          </Pressable>
+          {mapAvailable ? (
+            <Pressable
+              onPress={() =>
+                state.setViewMode(prev => (prev === 'list' ? 'map' : 'list'))
+              }
+              className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
+            >
+              <Ionicons
+                name={
+                  state.viewMode === 'list' ? 'map-outline' : 'list-outline'
+                }
+                size={19}
+                color="#C65A3A"
+              />
+            </Pressable>
+          ) : null}
           <Pressable
             onPress={() => {
               if (!authenticated) {
@@ -115,7 +122,7 @@ export function ExploreScreen(): React.ReactElement {
       />
 
       {/* Map View or List View */}
-      {state.viewMode === 'map' ? (
+      {mapAvailable && state.viewMode === 'map' ? (
         <View className="flex-1 bg-[#E5E9F0] relative">
           <ExploreMapView
             mapRegion={state.mapRegion}
