@@ -66,7 +66,8 @@ export const DEFAULT_RENT_VND = 10_000_000
 
 export const LEASE_TERM_DEFAULTS = {
   paymentDay: 1,
-  latePenaltyRate: 0,
+  /** Để trống = áp mức luật định 10%/năm (Điều 357, 468 BLDS 2015). */
+  latePenaltyRate: 10,
   terminationNoticeDays: 30,
 } as const
 
