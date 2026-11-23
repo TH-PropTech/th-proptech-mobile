@@ -17,7 +17,6 @@ import { LandlordWalletCard } from '@/features/wallet/components/LandlordWalletC
 import { ProfileHeader } from './profile-header'
 import { TabProgress } from './tab-progress'
 import { TabBills } from './tab-bills'
-import { TabMaintenance } from './tab-maintenance'
 import { TabBlockchain } from './tab-blockchain'
 import { TabSecurity } from './tab-security'
 import { TabHandbook } from './tab-handbook'
@@ -33,7 +32,6 @@ const TABS: readonly { id: ProfileTab; label: string }[] = [
   { id: 'progress', label: 'Tiến trình' },
   { id: 'handbook', label: 'Cẩm nang' },
   { id: 'bills', label: 'Hóa đơn' },
-  { id: 'maintenance', label: 'Bảo trì' },
   { id: 'blockchain', label: 'Nhật ký' },
   { id: 'security', label: 'Bảo mật' },
 ]
@@ -265,19 +263,6 @@ export function ProfileScreen(): React.ReactElement {
                 bills={state.bills}
                 firstMonthPaid={state.firstMonthPaid}
                 activeContract={state.activeContract}
-              />
-            )}
-
-            {state.activeTab === 'maintenance' && (
-              <TabMaintenance
-                role={state.role}
-                maintenanceTickets={state.maintenanceTickets}
-                newTicketTitle={state.newTicketTitle}
-                setNewTicketTitle={state.setNewTicketTitle}
-                newTicketDesc={state.newTicketDesc}
-                setNewTicketDesc={state.setNewTicketDesc}
-                handleNewMaintenanceTicket={state.handleNewMaintenanceTicket}
-                handleApproveTicket={state.handleApproveTicket}
               />
             )}
 
