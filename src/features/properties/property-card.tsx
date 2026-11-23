@@ -52,7 +52,7 @@ export function PropertyCard({
       accessibilityRole="button"
       accessibilityLabel={`${property.title}, ${formatMonthlyRent(property.priceMonthly)}`}
       onPress={onPress}
-      className="min-h-[340px] overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
+      className="overflow-hidden rounded-2xl border border-border bg-surface active:opacity-90"
     >
       <View className="relative">
         <Image
@@ -99,7 +99,7 @@ export function PropertyCard({
           />
         </Pressable>
       </View>
-      <View className="flex-1 justify-between p-4">
+      <View className="gap-3 p-4">
         <View className="gap-1">
           {property.projectName || property.verified ? (
             <View className="flex-row items-center gap-1.5">

@@ -176,7 +176,7 @@ export function HomeScreen(): React.ReactElement {
 
             <View className="gap-1 mt-2">
               <Text className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">
-                Trustworthy PropTech SaaS
+                Thuê nhà minh bạch
               </Text>
               <Text className="font-display text-2xl font-bold text-fg leading-8">
                 Tìm căn hộ phù hợp,{'\n'}minh bạch từng bước.
@@ -274,7 +274,7 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">
-                  Blockchain Proofs
+                  Chứng cứ blockchain
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -294,15 +294,15 @@ export function HomeScreen(): React.ReactElement {
             <View className="flex-row items-center gap-1.5 bg-[#6B8E4E]/10 border border-[#6B8E4E]/20 rounded-full px-2.5 py-1 self-start">
               <Ionicons name="sparkles" size={10} color="#6B8E4E" />
               <Text className="font-mono text-[9px] font-bold uppercase text-[#6B8E4E]">
-                AI-Powered Matching
+                Gợi ý bằng AI
               </Text>
             </View>
             <Text className="font-display text-base font-bold text-fg">
               Tìm căn hộ phù hợp bằng AI
             </Text>
             <Text className="font-body text-xs text-[#7A6A61] leading-relaxed">
-              Khảo sát nhu cầu tài chính, khu vực và tiện ích của bạn để máy học
-              Bayes tìm ra căn hộ hoàn hảo khớp 99%.
+              Khảo sát nhu cầu tài chính, khu vực và tiện ích của bạn để gợi ý
+              những căn hộ phù hợp nhất.
             </Text>
             <Pressable
               onPress={handleOpenSurvey}
