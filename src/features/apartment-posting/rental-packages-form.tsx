@@ -377,6 +377,7 @@ function PackageDetails({
           keyboardType="decimal-pad"
           placeholder={String(LEASE_TERM_DEFAULTS.latePenaltyRate)}
           testID={`late-penalty-rate-${duration}`}
+          hint="Để trống: 10%/năm theo luật. Nhập 0 nếu không tính lãi. Tối đa 20%/năm. Lãi = tiền chậm trả × tỷ lệ × số ngày trễ / 365."
           value={
             pkg.latePenaltyRate !== undefined ? String(pkg.latePenaltyRate) : ''
           }

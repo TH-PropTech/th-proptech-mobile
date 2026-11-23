@@ -26,6 +26,10 @@ const ERROR_MESSAGES: Record<string, string> = {
   TERMINATION_GROUND_NOT_ALLOWED_FOR_ROLE:
     'Căn cứ này không áp dụng cho vai trò của bạn.',
   TERMINATION_EFFECTIVE_DATE_INVALID: 'Ngày chấm dứt không hợp lệ.',
+  TERMINATION_EFFECTIVE_DATE_AFTER_END:
+    'Ngày chấm dứt không được sau ngày hết hạn hợp đồng.',
+  TERMINATION_CONTRACT_ENDS_BEFORE_NOTICE:
+    'Hợp đồng hết hạn trước khi đủ thời hạn báo trước, sẽ tự kết thúc khi hết hạn.',
 }
 
 export function readApiErrorCode(cause: unknown): string | null {
