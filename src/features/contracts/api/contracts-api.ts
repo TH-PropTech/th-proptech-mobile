@@ -193,6 +193,8 @@ export interface MobileContractView {
     canLockContent?: boolean
     /** Nội dung đã khóa nhưng chưa có bản PDF chuẩn. */
     canLockArtifact?: boolean
+    /** Hợp đồng chưa có hiệu lực, cọc chưa ghi nhận: bên tham gia được hủy. */
+    canCancel?: boolean
     signingEligibility: {
       eligible: boolean
       reasonCode: string | null
@@ -290,6 +292,17 @@ export async function lockMobileContractContent(
   return apiClient.post<MobileContract>(
     `/contracts/${encodeURIComponent(contractId)}/lock-content`,
     { expectedRevision }
+  )
+}
+
+/** Hủy hợp đồng chưa có hiệu lực (qua thỏa thuận đặt cọc chưa thanh toán). */
+export async function cancelMobileContractBeforeActive(
+  depositAgreementId: string,
+  reason: string
+): Promise<unknown> {
+  return apiClient.post<unknown>(
+    `/deposit-agreements/${encodeURIComponent(depositAgreementId)}/cancel`,
+    { reason }
   )
 }
 

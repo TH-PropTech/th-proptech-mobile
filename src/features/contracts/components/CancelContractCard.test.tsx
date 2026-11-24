@@ -1,0 +1,80 @@
+import { createElement } from 'react'
+import {
+  act,
+  create,
+  type ReactTestInstance,
+  type ReactTestRenderer,
+} from 'react-test-renderer'
+import { describe, expect, it, vi } from 'vitest'
+import { cancelMobileContractBeforeActive } from '../api/contracts-api'
+import { CancelContractCard } from './CancelContractCard'
+
+vi.mock('react-native', () => ({
+  ActivityIndicator: 'ActivityIndicator',
+  Pressable: 'Pressable',
+  Text: 'Text',
+  TextInput: 'TextInput',
+  View: 'View',
+}))
+vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
+vi.mock('./use-contract-termination', () => ({ readApiErrorCode: () => null }))
+vi.mock('../api/contracts-api', () => ({
+  cancelMobileContractBeforeActive: vi.fn(),
+}))
+;(
+  globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+).IS_REACT_ACT_ENVIRONMENT = true
+
+function textOf(node: ReactTestInstance | string): string {
+  if (typeof node === 'string') return node
+  return node.children.map(c => textOf(c)).join('')
+}
+
+const pressable = (
+  r: ReactTestRenderer,
+  label: string
+): ReactTestInstance | undefined =>
+  r.root
+    .findAll(n => String(n.type) === 'Pressable' && textOf(n) === label)
+    .at(0)
+
+function render(onCancelled = vi.fn()): ReactTestRenderer {
+  let renderer: ReactTestRenderer | undefined
+  act(() => {
+    renderer = create(
+      createElement(CancelContractCard, {
+        depositAgreementId: 'd1',
+        onCancelled,
+      })
+    )
+  })
+  if (!renderer) throw new Error('NOT_RENDERED')
+  return renderer
+}
+
+describe('CancelContractCard', () => {
+  it('asks for a reason, then cancels with the trimmed reason', async () => {
+    vi.mocked(cancelMobileContractBeforeActive).mockResolvedValue({})
+    const onCancelled = vi.fn()
+    const r = render(onCancelled)
+
+    act(() => pressable(r, 'Hủy hợp đồng')?.props.onPress())
+    expect(pressable(r, 'Xác nhận hủy')?.props.disabled).toBe(true)
+
+    act(() =>
+      r.root
+        .findByType('TextInput' as never)
+        .props.onChangeText('  Đổi kế hoạch  ')
+    )
+    await act(async () => {
+      pressable(r, 'Xác nhận hủy')?.props.onPress()
+      await Promise.resolve()
+    })
+
+    expect(cancelMobileContractBeforeActive).toHaveBeenCalledWith(
+      'd1',
+      'Đổi kế hoạch'
+    )
+    expect(onCancelled).toHaveBeenCalled()
+  })
+})
