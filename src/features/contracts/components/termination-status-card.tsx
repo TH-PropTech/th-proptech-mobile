@@ -318,19 +318,42 @@ export function TerminationStatusCard({
                   onPress={() => void onCancel?.(request._id)}
                   loading={busy}
                   disabled={busy}
-                  accessibilityLabel="Hủy yêu cầu chấm dứt"
+                  accessibilityLabel="Thu hồi đề nghị chấm dứt"
                   icon={
                     <Ionicons
-                      name="trash-outline"
+                      name="arrow-undo-outline"
                       size={16}
                       color={themeColors.fg}
                     />
                   }
                 >
-                  Hủy yêu cầu
+                  Thu hồi đề nghị
                 </Button>
               ) : null}
             </>
+          ) : null}
+
+          {/* Người gửi thu hồi thông báo đơn phương khi bên kia chưa phản hồi */}
+          {request.mode === 'unilateral' &&
+          request.status === 'delivered' &&
+          isInitiator &&
+          !request.response ? (
+            <Button
+              variant="secondary"
+              onPress={() => void onCancel?.(request._id)}
+              loading={busy}
+              disabled={busy}
+              accessibilityLabel="Thu hồi thông báo chấm dứt"
+              icon={
+                <Ionicons
+                  name="arrow-undo-outline"
+                  size={16}
+                  color={themeColors.fg}
+                />
+              }
+            >
+              Thu hồi thông báo
+            </Button>
           ) : null}
 
           {/* Unilateral delivered without counterparty response */}

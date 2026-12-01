@@ -38,6 +38,19 @@ const sampleGrounds: TerminationGround[] = [
     citation: 'Điểm a khoản 3 Điều 172 Luật Nhà ở 2023',
     description: 'Chủ nhà không sửa nhà',
   },
+  {
+    code: 'NO_STATED_GROUND',
+    citation: 'Không nêu căn cứ',
+    description: 'Chế tài phạt cọc và bồi thường',
+  },
+]
+
+const landlordGrounds: TerminationGround[] = [
+  {
+    code: 'LNO_172_2_B',
+    citation: 'Điểm b khoản 2 Điều 172 Luật Nhà ở 2023',
+    description: 'Bên thuê không trả đủ tiền thuê từ 03 tháng trở lên',
+  },
 ]
 
 function getTextContent(node: ReactTestInstance): string {
@@ -172,6 +185,84 @@ describe('TerminationWizard', () => {
     expect(callArg?.groundCode).toBe('MUTUAL')
     expect(callArg?.reason).toBe('Hai bên thỏa thuận chấm dứt sớm.')
     expect(onClose).toHaveBeenCalled()
+  })
+
+  describe('ground list by role', () => {
+    const openUnilateralStep2 = async (
+      grounds: TerminationGround[]
+    ): Promise<ReactTestRenderer> => {
+      let renderer!: ReactTestRenderer
+      await act(async () => {
+        renderer = create(
+          createElement(TerminationWizard, {
+            visible: true,
+            onClose,
+            contractId: 'c1',
+            grounds,
+            noticeDays: 30,
+            onSubmit,
+          })
+        )
+      })
+      await act(async () => {
+        findByLabel(
+          renderer.root,
+          'Thông báo đơn phương chấm dứt'
+        )?.props.onPress()
+      })
+      await act(async () => {
+        findByLabel(renderer.root, 'Tiếp tục')?.props.onPress()
+      })
+      return renderer
+    }
+
+    it('does not offer "không nêu căn cứ" to the landlord and points to the agreement', async () => {
+      const renderer = await openUnilateralStep2(landlordGrounds)
+
+      expect(
+        findByLabel(renderer.root, 'Không nêu căn cứ (tự nguyện đơn phương)')
+      ).toBeUndefined()
+      expect(
+        findByText(
+          renderer.root,
+          'Chưa có căn cứ theo luật? Hãy gửi đề nghị thỏa thuận chấm dứt để hai bên tự thương lượng.'
+        )
+      ).toBeDefined()
+    })
+
+    it('offers it once to the tenant and hides the hint', async () => {
+      const renderer = await openUnilateralStep2(sampleGrounds)
+
+      const radios = renderer.root.findAll(
+        node =>
+          node.props.accessibilityLabel ===
+          'Không nêu căn cứ (tự nguyện đơn phương)'
+      )
+      expect(radios.length).toBeGreaterThan(0)
+      expect(
+        renderer.root.findAll(
+          node => node.props.accessibilityLabel === 'Không nêu căn cứ'
+        )
+      ).toHaveLength(0)
+      expect(
+        findByText(renderer.root, 'Chưa có căn cứ theo luật? Hãy gửi đề nghị')
+      ).toBeUndefined()
+    })
+
+    it('never lists the mutual ground among the unilateral grounds', async () => {
+      const renderer = await openUnilateralStep2([
+        {
+          code: 'MUTUAL',
+          citation: 'Điểm b khoản 2 Điều 171 Luật Nhà ở 2023',
+          description: 'Hai bên thỏa thuận chấm dứt hợp đồng',
+        },
+        ...sampleGrounds,
+      ])
+
+      expect(
+        findByLabel(renderer.root, 'Điểm b khoản 2 Điều 171 Luật Nhà ở 2023')
+      ).toBeUndefined()
+    })
   })
 
   it('enforces 30 days notice for unilateral and shows warning for NO_STATED_GROUND', async () => {
