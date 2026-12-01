@@ -14,7 +14,11 @@ export interface MobileSmartCaStatusPresentation {
 export interface MobileContractGatePresentation {
   label: string
   guidance: string
-  icon: 'time-outline' | 'checkmark-circle-outline' | 'shield-checkmark-outline'
+  icon:
+    | 'time-outline'
+    | 'checkmark-circle-outline'
+    | 'shield-checkmark-outline'
+    | 'close-circle-outline'
 }
 
 export function getMobileContractGatePresentation(
@@ -26,6 +30,15 @@ export function getMobileContractGatePresentation(
       label: 'Hợp đồng đang có hiệu lực',
       guidance: 'Đã đủ khoản cọc bắt buộc và hai chữ ký SmartCA hợp lệ.',
       icon: 'checkmark-circle-outline',
+    }
+  }
+
+  if (status === 'cancelled') {
+    return {
+      label: 'Hợp đồng đã hủy',
+      guidance:
+        'Hợp đồng không còn hiệu lực, hai bên không cần ký hay đặt cọc nữa.',
+      icon: 'close-circle-outline',
     }
   }
 

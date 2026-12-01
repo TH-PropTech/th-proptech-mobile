@@ -8,6 +8,7 @@ import type {
   MobileContract,
   MobileContractFlow,
   MobileContractParty,
+  MobileContractStatus,
 } from '../api/contracts-api'
 import {
   displayOrNotUpdated,
@@ -78,10 +79,12 @@ export function ContractSummaryCard({
 
 export function NextActionCard({
   flow,
+  contractStatus,
 }: {
   flow: MobileContractFlow | null | undefined
+  contractStatus?: MobileContractStatus
 }): React.ReactElement | null {
-  const view = resolveNextAction(flow)
+  const view = resolveNextAction(flow, contractStatus)
   if (!view) return null
   const icon: keyof typeof Ionicons.glyphMap =
     view.tone === 'action'

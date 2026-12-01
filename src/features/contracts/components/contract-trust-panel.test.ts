@@ -102,6 +102,18 @@ describe('mobile contract trust panel state helpers', () => {
     ).toBe(false)
   })
 
+  it('does not ask a cancelled contract to finish signing or paying', () => {
+    const gate = getMobileContractGatePresentation('cancelled', {
+      ...baseView.contract.executionPolicy,
+      strategy: 'SIGN_FIRST',
+      depositConfirmed: false,
+      nextAction: 'Ký hợp đồng',
+    })
+    expect(gate.label).toBe('Hợp đồng đã hủy')
+    expect(gate.guidance).toContain('không còn hiệu lực')
+    expect(gate.label).not.toContain('chờ')
+  })
+
   it('explains both execution orders and separates pending deposit from active', () => {
     expect(
       getMobileContractGatePresentation('awaiting-signature', {

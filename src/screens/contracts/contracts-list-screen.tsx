@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-import { router, type Href } from 'expo-router'
+import { router, useFocusEffect, type Href } from 'expo-router'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
@@ -32,9 +32,12 @@ export function ContractsListScreen(): React.ReactElement {
     }
   }, [])
 
-  useEffect(() => {
-    void load()
-  }, [load])
+  // Tải lại mỗi khi quay về màn này (vừa hủy/ký ở màn chi tiết thì danh sách phải đúng).
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load])
+  )
 
   const refreshControl = usePullRefresh(load)
 

@@ -189,9 +189,17 @@ export interface NextActionView {
 
 /** Đọc `flow.nextActions` (server đã lọc theo người dùng), không tự suy quyền ở client. */
 export function resolveNextAction(
-  flow: MobileContractFlow | null | undefined
+  flow: MobileContractFlow | null | undefined,
+  contractStatus?: MobileContractStatus
 ): NextActionView | null {
   if (!flow) return null
+  if (contractStatus === 'cancelled') {
+    return {
+      tone: 'done',
+      title: 'Hợp đồng đã được hủy',
+      detail: 'Không còn việc nào cần làm. Căn hộ đã được mở lại cho thuê.',
+    }
+  }
   // Đối soát lưu vết luôn bấm được, chỉ là công cụ kiểm tra, không phải việc cần làm.
   const actions = (flow.nextActions ?? []).filter(
     item => item.action !== 'VERIFY_LEDGER'

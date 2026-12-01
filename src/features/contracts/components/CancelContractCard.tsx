@@ -12,6 +12,13 @@ const ERROR_MESSAGES: Record<string, string> = {
     'Khách đang thanh toán tiền cọc. Vui lòng thử lại sau ít phút.',
 }
 
+export const CANCEL_CONTRACT_EXPLANATION =
+  'Hợp đồng chưa có hiệu lực vì tiền cọc chưa được ghi nhận. Lúc này bên nào cũng có thể hủy: không ai bị mất cọc hay phải đền cọc, và căn hộ được mở lại cho người khác thuê.'
+
+/** Khoản 9 Điều 12 mẫu hợp đồng: trước khi cọc được ghi nhận, mỗi bên được hủy. */
+export const CANCEL_CONTRACT_LEGAL_BASIS =
+  'Căn cứ: khoản 9 Điều 12 và khoản 4 Điều 5 hợp đồng thuê; khoản 2 Điều 328 Bộ luật Dân sự 2015 (mất hoặc đền cọc chỉ áp dụng khi đã có tiền cọc).'
+
 interface CancelContractCardProps {
   depositAgreementId: string
   onCancelled: () => void
@@ -51,10 +58,8 @@ export function CancelContractCard({
   return (
     <View className="gap-2">
       <Text className="text-sm font-bold text-fg">Hủy hợp đồng</Text>
-      <Text className="text-xs text-muted">
-        Hợp đồng chưa có hiệu lực vì tiền cọc chưa được ghi nhận. Mỗi bên có thể
-        hủy; căn hộ được mở lại cho thuê và không bên nào chịu chế tài cọc.
-      </Text>
+      <Text className="text-xs text-muted">{CANCEL_CONTRACT_EXPLANATION}</Text>
+      <Text className="text-xs text-muted">{CANCEL_CONTRACT_LEGAL_BASIS}</Text>
       {confirming ? (
         <View className="gap-2">
           <Text className="text-xs font-bold text-fg">

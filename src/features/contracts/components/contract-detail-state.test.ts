@@ -118,6 +118,19 @@ describe('resolveNextAction', () => {
     expect(view?.detail).toBe('Tài khoản chưa hoàn tất định danh eKYC.')
   })
 
+  it('says a cancelled contract was cancelled, never "completed"', () => {
+    expect(
+      resolveNextAction(
+        { activeStage: 'completed', nextActions: [] },
+        'cancelled'
+      )
+    ).toEqual({
+      tone: 'done',
+      title: 'Hợp đồng đã được hủy',
+      detail: 'Không còn việc nào cần làm. Căn hộ đã được mở lại cho thuê.',
+    })
+  })
+
   it('reports completion and the idle state', () => {
     expect(
       resolveNextAction({ activeStage: 'completed', nextActions: [] })?.tone

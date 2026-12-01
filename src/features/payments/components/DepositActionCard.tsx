@@ -13,21 +13,35 @@ import {
   getDepositStatusLabel,
   isDepositConflict,
   isDepositProviderUnsupported,
+  resolveDepositCardMode,
 } from './deposit-action-state'
 import { shouldOpenGateway } from './gateway-choice'
 import { GatewayChooser } from './GatewayChooser'
 import { useGatewayChoice } from './use-gateway-choice'
 import { usePaymentReturn } from './use-payment-return'
+import type { MobileContractFlow } from '@/features/contracts/api/contracts-api'
 
 export interface DepositActionCardProps {
   agreement: MobileDepositAgreement
   onRefresh: (agreement: MobileDepositAgreement) => void
+  contractStatus?: string | null
+  viewerRole?: 'tenant' | 'landlord' | null
+  flow?: MobileContractFlow | null
 }
 
 export function DepositActionCard({
   agreement,
   onRefresh,
+  contractStatus,
+  viewerRole,
+  flow,
 }: DepositActionCardProps): React.ReactElement {
+  const card = resolveDepositCardMode({
+    agreementStatus: agreement.status,
+    contractStatus,
+    viewerRole,
+    flow,
+  })
   const [request, setRequest] = useState<MobilePaymentInit | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -119,13 +133,16 @@ export function DepositActionCard({
   return (
     <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
       <Text className="text-sm font-bold text-fg">
-        Tiền cọc · {agreement.amount.toLocaleString('vi-VN')} đ
+        Tiền đặt cọc · {agreement.amount.toLocaleString('vi-VN')} đ
       </Text>
       <Text className="text-xs text-muted">
         Trạng thái: {getDepositStatusLabel(agreement.status)}
       </Text>
+      {card.note ? (
+        <Text className="text-xs leading-5 text-muted">{card.note}</Text>
+      ) : null}
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
-      {agreement.status === 'draft' ? (
+      {card.mode === 'consent' ? (
         <Pressable
           disabled={busy}
           onPress={() => void consent()}
@@ -136,16 +153,14 @@ export function DepositActionCard({
           </Text>
         </Pressable>
       ) : null}
-      {agreement.status === 'accepted' ||
-      agreement.status === 'payment-pending' ? (
+      {card.mode === 'pay' ? (
         <GatewayChooser
           gateway={gateway}
           amount={agreement.amount}
           busy={busy}
         />
       ) : null}
-      {agreement.status === 'accepted' ||
-      agreement.status === 'payment-pending' ? (
+      {card.mode === 'pay' ? (
         <Pressable
           disabled={
             busy || !gateway.loaded || !gateway.provider || limitNote !== null

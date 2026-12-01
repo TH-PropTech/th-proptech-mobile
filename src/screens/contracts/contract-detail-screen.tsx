@@ -320,8 +320,11 @@ export function ContractDetailScreen({
           style={{ width: '100%', maxWidth: 720, alignSelf: 'center' }}
         >
           {contract ? <ContractSummaryCard contract={contract} /> : null}
-          <NextActionCard flow={contract?.flow} />
-          {contract ? (
+          <NextActionCard
+            flow={contract?.flow}
+            {...(contract ? { contractStatus: contract.status } : {})}
+          />
+          {contract && contract.status !== 'cancelled' ? (
             <ContractProgressCard
               contract={contract}
               strategy={view.contract.executionPolicy.strategy}
@@ -343,11 +346,13 @@ export function ContractDetailScreen({
           {actionMessage ? (
             <Text className="text-xs text-info">{actionMessage}</Text>
           ) : null}
-          <ChangeRequestCards
-            state={changeRequests}
-            userId={user.id ?? ''}
-            isParty={Boolean(signerRole)}
-          />
+          {contract?.status === 'cancelled' ? null : (
+            <ChangeRequestCards
+              state={changeRequests}
+              userId={user.id ?? ''}
+              isParty={Boolean(signerRole)}
+            />
+          )}
           {signerRole === 'tenant' && moveOut.stage !== 'not-started' ? (
             <MoveOutCards state={moveOut} />
           ) : null}
@@ -369,6 +374,9 @@ export function ContractDetailScreen({
             <DepositActionCard
               agreement={depositAgreement}
               onRefresh={setDepositAgreement}
+              contractStatus={contract?.status ?? null}
+              viewerRole={signerRole}
+              flow={contract?.flow ?? null}
             />
           ) : null}
           {settlement && signerRole ? (
