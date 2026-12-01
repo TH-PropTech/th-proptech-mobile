@@ -195,6 +195,8 @@ export interface MobileContractView {
     canLockArtifact?: boolean
     /** Hợp đồng chưa có hiệu lực, cọc chưa ghi nhận: bên tham gia được hủy. */
     canCancel?: boolean
+    /** Đang hiệu lực, hoặc đã ký đủ nhưng cọc chưa ghi nhận: được chấm dứt. */
+    canTerminate?: boolean
     signingEligibility: {
       eligible: boolean
       reasonCode: string | null

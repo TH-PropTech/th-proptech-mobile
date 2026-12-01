@@ -352,4 +352,62 @@ describe('TerminationWizard', () => {
       )
     ).toBeDefined()
   })
+
+  it('does not warn about losing a deposit when none was recorded yet', async () => {
+    let renderer!: ReactTestRenderer
+    await act(async () => {
+      renderer = create(
+        createElement(TerminationWizard, {
+          visible: true,
+          onClose,
+          contractId: 'c1',
+          grounds: sampleGrounds,
+          noticeDays: 30,
+          depositRecorded: false,
+          onSubmit,
+        })
+      )
+    })
+    await act(async () => {
+      findByLabel(
+        renderer.root,
+        'Thông báo đơn phương chấm dứt'
+      )?.props.onPress()
+    })
+    await act(async () => {
+      findByLabel(renderer.root, 'Tiếp tục')?.props.onPress()
+    })
+    await act(async () => {
+      findByLabel(
+        renderer.root,
+        'Không nêu căn cứ (tự nguyện đơn phương)'
+      )?.props.onPress()
+    })
+    const dateInput = renderer.root.findAll(
+      node =>
+        String(node.type) === 'TextInput' &&
+        node.props.accessibilityLabel?.includes('Ngày hiệu lực')
+    )[0]
+    await act(async () => {
+      dateInput?.props.onChangeText('2099-12-31')
+    })
+    const reasonInput = renderer.root.findAll(
+      node =>
+        String(node.type) === 'TextInput' &&
+        node.props.placeholder?.includes('lý do')
+    )[0]
+    await act(async () => {
+      reasonInput?.props.onChangeText('Đơn phương nghỉ thuê.')
+    })
+    await act(async () => {
+      findByLabel(renderer.root, 'Tiếp tục')?.props.onPress()
+    })
+
+    expect(
+      findByText(renderer.root, 'chưa có khoản tiền đặt cọc')
+    ).toBeDefined()
+    expect(
+      findByText(renderer.root, 'mất toàn bộ tiền đặt cọc')
+    ).toBeUndefined()
+  })
 })

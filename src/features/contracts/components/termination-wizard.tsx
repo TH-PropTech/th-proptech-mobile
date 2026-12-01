@@ -27,6 +27,8 @@ export interface TerminationWizardProps {
   onClose: () => void
   contractId: string
   grounds: TerminationGround[]
+  /** Chưa có tiền đặt cọc (đã ký đủ nhưng chưa cọc): không có chuyện mất hay đền cọc. */
+  depositRecorded?: boolean
   noticeDays?: number
   onSubmit: (input: CreateTerminationInput) => Promise<boolean>
 }
@@ -36,6 +38,7 @@ export function TerminationWizard({
   onClose,
   contractId: _contractId,
   grounds,
+  depositRecorded = true,
   noticeDays = TERMINATION_MIN_NOTICE_DAYS,
   onSubmit,
 }: TerminationWizardProps): React.ReactElement | null {
@@ -455,7 +458,11 @@ export function TerminationWizard({
                   <Notice
                     variant="warning"
                     title="Cảnh báo hậu quả pháp lý"
-                    message="Theo Điều 328 khoản 2 và Điều 428 Bộ luật Dân sự 2015, đơn phương chấm dứt hợp đồng mà không có căn cứ luật định có thể dẫn đến việc mất toàn bộ tiền đặt cọc và phải bồi thường thiệt hại cho bên còn lại."
+                    message={
+                      depositRecorded
+                        ? 'Theo Điều 328 khoản 2 và Điều 428 Bộ luật Dân sự 2015, đơn phương chấm dứt hợp đồng mà không có căn cứ luật định có thể dẫn đến việc mất toàn bộ tiền đặt cọc và phải bồi thường thiệt hại cho bên còn lại.'
+                        : 'Hợp đồng đã được hai bên ký nên đã giao kết. Vì chưa có khoản tiền đặt cọc nên không có việc mất hay đền cọc (khoản 2 Điều 328), nhưng theo Điều 428 Bộ luật Dân sự 2015, đơn phương chấm dứt không nêu căn cứ luật định vẫn có thể phải bồi thường thiệt hại cho bên còn lại.'
+                    }
                   />
                 ) : null}
 

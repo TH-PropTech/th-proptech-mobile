@@ -451,7 +451,8 @@ export function ContractDetailScreen({
               isLandlord={signerRole === 'landlord'}
               onCompleted={() => void handleRefresh()}
             />
-          ) : contract?.status === 'active' && signerRole ? (
+          ) : (view?.actions?.canTerminate ?? contract?.status === 'active') &&
+            signerRole ? (
             <View className="flex-row items-center gap-2">
               <Button
                 variant="secondary"
@@ -481,6 +482,7 @@ export function ContractDetailScreen({
             onClose={() => setShowTerminationWizard(false)}
             contractId={contractId}
             grounds={termination.grounds}
+            depositRecorded={contract?.status === 'active'}
             noticeDays={
               contract && 'terminationNoticeDays' in contract
                 ? Number(
