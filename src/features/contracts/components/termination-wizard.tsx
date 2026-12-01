@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { themeColors } from '@/shared/config/theme'
 import { Button } from '@/shared/ui/button'
+import { DatePickerField } from '@/shared/ui/date-picker-field'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 import { Notice } from '@/shared/ui/notice'
 import { TextField } from '@/shared/ui/text-field'
@@ -11,6 +12,10 @@ import type {
   TerminationGround,
   TerminationMode,
 } from '../api/termination-api'
+import {
+  CANCEL_VS_TERMINATE_BASIS,
+  TERMINATE_NOT_CANCEL_WARNING,
+} from '../lib/cancel-vs-terminate-copy'
 import {
   earliestUnilateralDate,
   formatTerminationDate,
@@ -33,7 +38,7 @@ export interface TerminationWizardProps {
   onSubmit: (input: CreateTerminationInput) => Promise<boolean>
 }
 
-export function TerminationWizard({
+function TerminationWizardForm({
   visible,
   onClose,
   contractId: _contractId,
@@ -201,6 +206,12 @@ export function TerminationWizard({
 
             {step === 1 ? (
               <View className="gap-3">
+                <Text
+                  testID="terminate-not-cancel-warning"
+                  className="rounded-lg border border-warning/40 p-3 text-xs text-fg"
+                >
+                  {TERMINATE_NOT_CANCEL_WARNING} {CANCEL_VS_TERMINATE_BASIS}
+                </Text>
                 <Text className="text-xs text-muted">
                   Vui lòng chọn phương thức chấm dứt hợp đồng phù hợp với tình
                   huống thực tế:
@@ -403,13 +414,13 @@ export function TerminationWizard({
                   hint={`${reason.length} / ${TERMINATION_NOTE_MAX} ký tự`}
                 />
 
-                <TextField
-                  label="Ngày hiệu lực chấm dứt (YYYY-MM-DD)"
-                  placeholder={
+                <DatePickerField
+                  label="Ngày hiệu lực chấm dứt"
+                  value={effectiveDate}
+                  onChange={setEffectiveDate}
+                  minDate={
                     mode === 'unilateral' ? defaultEarliestUnilateral : todayStr
                   }
-                  value={effectiveDate}
-                  onChangeText={setEffectiveDate}
                   hint={
                     mode === 'unilateral'
                       ? `Báo trước tối thiểu ${Math.max(noticeDays, TERMINATION_MIN_NOTICE_DAYS)} ngày (sớm nhất: ${defaultEarliestUnilateral})`
@@ -559,4 +570,11 @@ export function TerminationWizard({
       </KeyboardSafeView>
     </Modal>
   )
+}
+
+/** Gỡ hẳn form khi đóng để mở lại luôn bắt đầu từ bước 1, không giữ ô xác nhận đã tích. */
+export function TerminationWizard(
+  props: TerminationWizardProps
+): React.ReactElement | null {
+  return props.visible ? <TerminationWizardForm {...props} /> : null
 }

@@ -2,6 +2,12 @@ import { useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { Button } from '@/shared/ui/button'
 import { cancelMobileContractBeforeActive } from '../api/contracts-api'
+import {
+  CANCEL_CONFIRM_WARNING,
+  CANCEL_VS_TERMINATE_BASIS,
+  CANCEL_VS_TERMINATE_CANCEL,
+  CANCEL_VS_TERMINATE_TERMINATE,
+} from '../lib/cancel-vs-terminate-copy'
 import { readApiErrorCode } from './use-contract-termination'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -62,8 +68,24 @@ export function CancelContractCard({
       <Text className="text-sm font-bold text-fg">Hủy hợp đồng</Text>
       <Text className="text-xs text-muted">{CANCEL_CONTRACT_EXPLANATION}</Text>
       <Text className="text-xs text-muted">{CANCEL_CONTRACT_LEGAL_BASIS}</Text>
+      <View
+        testID="cancel-vs-terminate"
+        className="gap-1 rounded-lg border border-border bg-surface-muted p-3"
+      >
+        <Text className="text-xs text-muted">{CANCEL_VS_TERMINATE_CANCEL}</Text>
+        <Text className="text-xs text-muted">
+          {CANCEL_VS_TERMINATE_TERMINATE}
+        </Text>
+        <Text className="text-xs text-muted">{CANCEL_VS_TERMINATE_BASIS}</Text>
+      </View>
       {confirming ? (
         <View className="gap-2">
+          <Text
+            testID="cancel-confirm-warning"
+            className="rounded-lg border border-danger/40 p-3 text-xs font-bold text-danger"
+          >
+            {CANCEL_CONFIRM_WARNING}
+          </Text>
           <Text className="text-xs font-bold text-fg">
             Lý do hủy (gửi cho bên kia)
           </Text>
