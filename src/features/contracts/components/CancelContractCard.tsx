@@ -7,17 +7,19 @@ import { readApiErrorCode } from './use-contract-termination'
 const ERROR_MESSAGES: Record<string, string> = {
   DEPOSIT_CANCELLATION_NOT_ALLOWED:
     'Tiền cọc đã được ghi nhận: hợp đồng đã có hiệu lực, chỉ chấm dứt được.',
+  CONTRACT_ALREADY_FULLY_SIGNED:
+    'Hai bên đã ký xong nên hợp đồng đã giao kết và không hủy được nữa, chỉ chấm dứt hợp đồng.',
   DEPOSIT_ACCESS_DENIED: 'Bạn không phải một bên của hợp đồng này.',
   DEPOSIT_PAYMENT_IN_PROGRESS:
     'Khách đang thanh toán tiền cọc. Vui lòng thử lại sau ít phút.',
 }
 
 export const CANCEL_CONTRACT_EXPLANATION =
-  'Hợp đồng chưa có hiệu lực vì tiền cọc chưa được ghi nhận. Lúc này bên nào cũng có thể hủy: không ai bị mất cọc hay phải đền cọc, và căn hộ được mở lại cho người khác thuê.'
+  'Hợp đồng chưa được hai bên ký đủ nên chưa giao kết. Lúc này bên nào cũng có thể hủy: không ai bị mất cọc hay phải đền cọc, và căn hộ được mở lại cho người khác thuê. Khi hai bên đã ký đủ thì không hủy được nữa, chỉ chấm dứt hợp đồng.'
 
-/** Khoản 9 Điều 12 mẫu hợp đồng: trước khi cọc được ghi nhận, mỗi bên được hủy. */
+/** Khoản 9 Điều 12 mẫu hợp đồng: trước khi cả hai bên ký, mỗi bên được hủy. */
 export const CANCEL_CONTRACT_LEGAL_BASIS =
-  'Căn cứ: khoản 9 Điều 12 và khoản 4 Điều 5 hợp đồng thuê; khoản 2 Điều 328 Bộ luật Dân sự 2015 (mất hoặc đền cọc chỉ áp dụng khi đã có tiền cọc).'
+  'Căn cứ: khoản 9 Điều 12 hợp đồng thuê; Điều 400 và Điều 401 Bộ luật Dân sự 2015 (hợp đồng giao kết và có hiệu lực ràng buộc khi hai bên ký đủ); khoản 4 Điều 5 hợp đồng thuê và khoản 2 Điều 328 Bộ luật Dân sự 2015 (mất hoặc đền cọc chỉ áp dụng khi đã có tiền cọc).'
 
 interface CancelContractCardProps {
   depositAgreementId: string
