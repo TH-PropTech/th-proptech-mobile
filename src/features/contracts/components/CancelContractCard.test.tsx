@@ -56,6 +56,17 @@ function render(onCancelled = vi.fn()): ReactTestRenderer {
 }
 
 describe('CancelContractCard', () => {
+  it('explains in plain words and cites the legal basis', () => {
+    const text = textOf(render().root as unknown as ReactTestInstance)
+
+    expect(text).toContain('bên nào cũng có thể hủy')
+    expect(text).toContain('không ai bị mất cọc')
+    expect(text).toContain(
+      'Căn cứ: khoản 9 Điều 12 và khoản 4 Điều 5 hợp đồng thuê'
+    )
+    expect(text).toContain('khoản 2 Điều 328 Bộ luật Dân sự 2015')
+  })
+
   it('asks for a reason, then cancels with the trimmed reason', async () => {
     vi.mocked(cancelMobileContractBeforeActive).mockResolvedValue({})
     const onCancelled = vi.fn()

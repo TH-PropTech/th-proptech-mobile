@@ -10,6 +10,7 @@ import type { UseNotificationListResult } from '@/features/notifications/model/u
 import { NotificationsScreen } from './notifications-screen'
 
 const mocks = vi.hoisted(() => ({
+  push: vi.fn(),
   useNotificationList: vi.fn(),
   refreshUnreadCount: vi.fn(),
   showToast: vi.fn(),
@@ -18,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/features/notifications/model/use-notification-list', () => ({
   useNotificationList: mocks.useNotificationList,
 }))
+vi.mock('expo-router', () => ({ router: { push: mocks.push } }))
 vi.mock('@/hooks/use-app', () => ({
   useApp: () => ({
     refreshUnreadCount: mocks.refreshUnreadCount,
@@ -161,6 +163,33 @@ describe('NotificationsScreen', () => {
     act(() => row?.props.onPress())
 
     expect(result.markRead).toHaveBeenCalledWith('n1')
+  })
+
+  it('thông báo có hợp đồng: đánh dấu đã đọc rồi mở đúng hợp đồng', async () => {
+    const result = list({
+      items: [{ ...item('n1', false), data: { contractId: 'c-9' } }],
+    })
+    const root = render(result)
+
+    const row = root
+      .findAllByType('Pressable' as never)
+      .find(node => node.props.accessibilityLabel?.includes('Tiêu đề n1'))
+    await act(async () => row?.props.onPress())
+
+    expect(result.markRead).toHaveBeenCalledWith('n1')
+    expect(mocks.push).toHaveBeenCalledWith('/contracts/c-9')
+  })
+
+  it('thông báo không gắn hợp đồng: chỉ đánh dấu đã đọc, không điều hướng', async () => {
+    const result = list({ items: [item('n1', false)] })
+    const root = render(result)
+
+    const row = root
+      .findAllByType('Pressable' as never)
+      .find(node => node.props.accessibilityLabel?.includes('Tiêu đề n1'))
+    await act(async () => row?.props.onPress())
+
+    expect(mocks.push).not.toHaveBeenCalled()
   })
 
   it('markRead thất bại: báo lỗi bằng toast', async () => {

@@ -7,7 +7,10 @@ import {
   View,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { router, type Href } from 'expo-router'
 import { NotificationRow } from '@/features/notifications/components/notification-row'
+import type { NotificationItem } from '@/features/notifications/api/notifications-api'
+import { getNotificationContractHref } from '@/features/notifications/lib/notification-link'
 import { useNotificationList } from '@/features/notifications/model/use-notification-list'
 import { useApp } from '@/hooks/use-app'
 import { themeColors } from '@/shared/config/theme'
@@ -27,10 +30,12 @@ export function NotificationsScreen(): React.ReactElement {
     }
   }
 
-  const open = async (id: string): Promise<void> => {
-    if (!(await list.markRead(id))) {
+  const open = async (item: NotificationItem): Promise<void> => {
+    if (!(await list.markRead(item._id))) {
       showToast('Không thể đánh dấu đã đọc. Vui lòng thử lại.', 'error')
     }
+    const href = getNotificationContractHref(item)
+    if (href) router.push(href as Href)
   }
 
   return (
@@ -106,7 +111,7 @@ export function NotificationsScreen(): React.ReactElement {
             </View>
           }
           renderItem={({ item }) => (
-            <NotificationRow item={item} onPress={n => void open(n._id)} />
+            <NotificationRow item={item} onPress={n => void open(n)} />
           )}
         />
       )}

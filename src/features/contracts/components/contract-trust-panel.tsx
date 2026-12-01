@@ -140,6 +140,8 @@ export function MobileContractTrustPanel({
     view.contract.status,
     view.contract.executionPolicy
   )
+  // Hợp đồng đã hủy: không còn ký hay đặt cọc, nên ẩn các hướng dẫn ký/cọc.
+  const isCancelled = view.contract.status === 'cancelled'
 
   return (
     <View className="gap-3">
@@ -159,7 +161,7 @@ export function MobileContractTrustPanel({
               Bản sửa đổi {artifact.revision}
             </Text>
           </View>
-        ) : (
+        ) : isCancelled ? null : (
           <Text className="rounded-xl border border-warning/30 bg-surface-muted p-3 text-xs text-fg">
             Bản PDF hợp đồng chưa sẵn sàng; chưa thể khởi tạo chữ ký số.
           </Text>
@@ -190,53 +192,58 @@ export function MobileContractTrustPanel({
           </Text>
         </View>
         <Text className="text-xs text-muted">{contractGate.guidance}</Text>
-        <Text className="text-[11px] text-muted">
-          Thứ tự thực hiện:{' '}
-          {view.contract.executionPolicy.strategy === 'DEPOSIT_FIRST'
-            ? 'Cọc trước, ký sau'
-            : 'Ký trước, cọc sau'}{' '}
-          · Cọc:{' '}
-          {view.contract.executionPolicy.depositConfirmed
-            ? 'đã xác nhận'
-            : 'chưa xác nhận'}
-        </Text>
-      </View>
-
-      <View className="rounded-2xl border border-border bg-surface p-4 gap-3">
-        <View className="flex-row items-center gap-2">
-          <Ionicons name="shield-checkmark-outline" size={18} />
-          <Text className="font-bold text-sm text-fg">VNPT SmartCA</Text>
-        </View>
-        <Text className="text-xs text-muted">
-          Mã xác nhận và xác minh danh tính chỉ hỗ trợ xác thực; không thay thế
-          chữ ký số.
-        </Text>
-        <SmartCaVideoGuide />
-        {artifact && canSign ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mở ký hợp đồng"
-            onPress={() => setShowSmartCaSheet(true)}
-            className="rounded-xl bg-primary py-3 flex-row items-center justify-center gap-2"
-          >
-            <Ionicons name="create-outline" size={16} />
-            <Text className="font-bold text-xs text-primary-foreground">
-              Ký hợp đồng
-            </Text>
-          </Pressable>
-        ) : (
-          <Text className="text-xs text-muted">
-            {signer.hasSigned
-              ? view.parties.tenant.hasSigned && view.parties.landlord.hasSigned
-                ? 'Hai bên đã ký xong.'
-                : 'Bạn đã có bằng chứng chữ ký; chờ phía còn lại hoàn tất.'
-              : view.access?.canSign === false
-                ? 'Tài khoản hiện tại không được ủy quyền ký hợp đồng này.'
-                : (view.actions.signingEligibility.message ??
-                  'Chưa đủ điều kiện ký.')}
+        {isCancelled ? null : (
+          <Text className="text-[11px] text-muted">
+            Thứ tự thực hiện:{' '}
+            {view.contract.executionPolicy.strategy === 'DEPOSIT_FIRST'
+              ? 'Cọc trước, ký sau'
+              : 'Ký trước, cọc sau'}{' '}
+            · Cọc:{' '}
+            {view.contract.executionPolicy.depositConfirmed
+              ? 'đã xác nhận'
+              : 'chưa xác nhận'}
           </Text>
         )}
       </View>
+
+      {isCancelled ? null : (
+        <View className="rounded-2xl border border-border bg-surface p-4 gap-3">
+          <View className="flex-row items-center gap-2">
+            <Ionicons name="shield-checkmark-outline" size={18} />
+            <Text className="font-bold text-sm text-fg">VNPT SmartCA</Text>
+          </View>
+          <Text className="text-xs text-muted">
+            Mã xác nhận và xác minh danh tính chỉ hỗ trợ xác thực; không thay
+            thế chữ ký số.
+          </Text>
+          <SmartCaVideoGuide />
+          {artifact && canSign ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Mở ký hợp đồng"
+              onPress={() => setShowSmartCaSheet(true)}
+              className="rounded-xl bg-primary py-3 flex-row items-center justify-center gap-2"
+            >
+              <Ionicons name="create-outline" size={16} />
+              <Text className="font-bold text-xs text-primary-foreground">
+                Ký hợp đồng
+              </Text>
+            </Pressable>
+          ) : (
+            <Text className="text-xs text-muted">
+              {signer.hasSigned
+                ? view.parties.tenant.hasSigned &&
+                  view.parties.landlord.hasSigned
+                  ? 'Hai bên đã ký xong.'
+                  : 'Bạn đã có bằng chứng chữ ký; chờ phía còn lại hoàn tất.'
+                : view.access?.canSign === false
+                  ? 'Tài khoản hiện tại không được ủy quyền ký hợp đồng này.'
+                  : (view.actions.signingEligibility.message ??
+                    'Chưa đủ điều kiện ký.')}
+            </Text>
+          )}
+        </View>
+      )}
 
       <KycRequiredSheet
         reasonCode={view.actions.signingEligibility.reasonCode}
