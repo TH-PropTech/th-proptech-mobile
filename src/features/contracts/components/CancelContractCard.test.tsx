@@ -17,7 +17,10 @@ vi.mock('react-native', () => ({
   View: 'View',
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
-vi.mock('./use-contract-termination', () => ({ readApiErrorCode: () => null }))
+vi.mock('./use-contract-termination', () => ({
+  readApiErrorCode: (cause: unknown) =>
+    (cause as { code?: string } | null)?.code ?? null,
+}))
 vi.mock('../api/contracts-api', () => ({
   cancelMobileContractBeforeActive: vi.fn(),
 }))
@@ -76,5 +79,25 @@ describe('CancelContractCard', () => {
       'Đổi kế hoạch'
     )
     expect(onCancelled).toHaveBeenCalled()
+  })
+
+  it('says the tenant is paying the deposit right now', async () => {
+    vi.mocked(cancelMobileContractBeforeActive).mockRejectedValue({
+      code: 'DEPOSIT_PAYMENT_IN_PROGRESS',
+    })
+    const r = render()
+
+    act(() => pressable(r, 'Hủy hợp đồng')?.props.onPress())
+    act(() =>
+      r.root.findByType('TextInput' as never).props.onChangeText('Đổi kế hoạch')
+    )
+    await act(async () => {
+      pressable(r, 'Xác nhận hủy')?.props.onPress()
+      await Promise.resolve()
+    })
+
+    expect(textOf(r.root as unknown as ReactTestInstance)).toContain(
+      'đang thanh toán tiền cọc'
+    )
   })
 })
