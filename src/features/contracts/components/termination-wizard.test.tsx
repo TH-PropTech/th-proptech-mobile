@@ -306,16 +306,13 @@ describe('TerminationWizard', () => {
       noGroundRadio?.props.onPress()
     })
 
-    // Input too early effective date
-    const dateInput = renderer.root.findAll(
+    // Ngày hiệu lực chọn bằng lịch (không còn ô gõ tay), mặc định là ngày sớm nhất hợp lệ.
+    const dateButton = renderer.root.findAll(
       node =>
-        String(node.type) === 'TextInput' &&
-        node.props.accessibilityLabel?.includes('Ngày hiệu lực')
+        String(node.type) === 'Pressable' &&
+        node.props.accessibilityLabel?.startsWith('Ngày hiệu lực chấm dứt:')
     )[0]
-    expect(dateInput).toBeDefined()
-    await act(async () => {
-      dateInput?.props.onChangeText('2020-01-01')
-    })
+    expect(dateButton).toBeDefined()
 
     const reasonInput = renderer.root.findAll(
       node =>
@@ -326,18 +323,11 @@ describe('TerminationWizard', () => {
       reasonInput?.props.onChangeText('Đơn phương nghỉ thuê.')
     })
 
-    // Click next -> fails with date too early error
-    const nextBtn2 = findByLabel(renderer.root, 'Tiếp tục')
-    await act(async () => {
-      nextBtn2?.props.onPress()
-    })
+    // Hint cho biết ngày sớm nhất theo số ngày báo trước.
+    expect(
+      findByText(renderer.root, 'Báo trước tối thiểu 30 ngày')
+    ).toBeDefined()
 
-    expect(findByText(renderer.root, 'báo trước')).toBeDefined()
-
-    // Fix date to valid future date (>= 30 days)
-    await act(async () => {
-      dateInput?.props.onChangeText('2099-12-31')
-    })
     const nextBtn2Fresh = findByLabel(renderer.root, 'Tiếp tục')
     await act(async () => {
       nextBtn2Fresh?.props.onPress()
@@ -383,14 +373,6 @@ describe('TerminationWizard', () => {
         'Không nêu căn cứ (tự nguyện đơn phương)'
       )?.props.onPress()
     })
-    const dateInput = renderer.root.findAll(
-      node =>
-        String(node.type) === 'TextInput' &&
-        node.props.accessibilityLabel?.includes('Ngày hiệu lực')
-    )[0]
-    await act(async () => {
-      dateInput?.props.onChangeText('2099-12-31')
-    })
     const reasonInput = renderer.root.findAll(
       node =>
         String(node.type) === 'TextInput' &&
@@ -409,5 +391,38 @@ describe('TerminationWizard', () => {
     expect(
       findByText(renderer.root, 'mất toàn bộ tiền đặt cọc')
     ).toBeUndefined()
+  })
+
+  it('starts again from step 1 when it is closed and reopened', async () => {
+    const props = {
+      onClose: vi.fn(),
+      contractId: 'c1',
+      grounds: sampleGrounds,
+      noticeDays: 30,
+      onSubmit: vi.fn(),
+    }
+    let renderer!: ReactTestRenderer
+    await act(async () => {
+      renderer = create(
+        createElement(TerminationWizard, { ...props, visible: true })
+      )
+    })
+    await act(async () => {
+      findByLabel(renderer.root, 'Tiếp tục')?.props.onPress()
+    })
+    expect(findByText(renderer.root, 'Bước 2 / 3')).toBeDefined()
+
+    await act(async () => {
+      renderer.update(
+        createElement(TerminationWizard, { ...props, visible: false })
+      )
+    })
+    await act(async () => {
+      renderer.update(
+        createElement(TerminationWizard, { ...props, visible: true })
+      )
+    })
+
+    expect(findByText(renderer.root, 'Bước 1 / 3')).toBeDefined()
   })
 })

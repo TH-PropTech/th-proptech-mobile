@@ -68,6 +68,20 @@ describe('CancelContractCard', () => {
     expect(text).toContain('khoản 2 Điều 328 Bộ luật Dân sự 2015')
   })
 
+  it('tells when to cancel vs terminate and warns before confirming', () => {
+    const r = render()
+    const text = (): string => textOf(r.root as unknown as ReactTestInstance)
+
+    expect(text()).toContain('chưa ký đủ')
+    expect(text()).toContain('đã ký đủ, dù tiền cọc đã nộp hay chưa')
+    expect(text()).toContain('Điều 422')
+    expect(text()).toContain('Điều 428')
+    expect(text()).not.toContain('không thể hoàn tác')
+
+    act(() => pressable(r, 'Hủy hợp đồng')?.props.onPress())
+    expect(text()).toContain('không thể hoàn tác')
+  })
+
   it('asks for a reason, then cancels with the trimmed reason', async () => {
     vi.mocked(cancelMobileContractBeforeActive).mockResolvedValue({})
     const onCancelled = vi.fn()

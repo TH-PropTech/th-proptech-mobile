@@ -146,20 +146,23 @@ export function TerminationStatusCard({
   return (
     <Card className="gap-3 border-warning/40 bg-surface">
       {/* Header */}
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1">
-          <View className="flex-row items-center gap-1.5">
-            <Ionicons
-              name="alert-circle"
-              size={16}
-              color={themeColors.primary}
-            />
-            <Text className="text-[11px] font-bold uppercase tracking-wider text-muted">
-              {getTerminationModeLabel(request.mode)}
-            </Text>
-            <HelpTip entry={CONTRACT_HELP.termination} />
-          </View>
-          <Text className="mt-1 font-display text-base font-bold text-fg">
+      <View className="gap-2">
+        <View className="flex-row items-center gap-1.5">
+          <Ionicons name="alert-circle" size={16} color={themeColors.primary} />
+          <Text className="flex-1 text-[11px] font-bold uppercase tracking-wider text-muted">
+            {getTerminationModeLabel(request.mode)}
+          </Text>
+          <HelpTip entry={CONTRACT_HELP.termination} />
+        </View>
+
+        <View className="flex-row">
+          <Badge variant={getBadgeVariant()}>
+            {getTerminationStatusLabel(request.status)}
+          </Badge>
+        </View>
+
+        <View>
+          <Text className="font-display text-base font-bold text-fg">
             Ngày hiệu lực: {formatTerminationDate(request.effectiveDate)}
           </Text>
           <Text className="text-xs font-semibold text-primary">
@@ -168,10 +171,6 @@ export function TerminationStatusCard({
               : `Còn ${daysLeft} ngày nữa`}
           </Text>
         </View>
-
-        <Badge variant={getBadgeVariant()}>
-          {getTerminationStatusLabel(request.status)}
-        </Badge>
       </View>
 
       {/* Details Section */}

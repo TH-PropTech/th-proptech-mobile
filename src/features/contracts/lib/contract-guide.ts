@@ -1,3 +1,9 @@
+import {
+  CANCEL_VS_TERMINATE_BASIS,
+  CANCEL_VS_TERMINATE_CANCEL,
+  CANCEL_VS_TERMINATE_TERMINATE,
+} from './cancel-vs-terminate-copy'
+
 export interface ContractGuideSection {
   id: string
   title: string
@@ -25,12 +31,23 @@ export const CONTRACT_GUIDE_SECTIONS: readonly ContractGuideSection[] = [
     ],
   },
   {
+    id: 'cancel-vs-terminate',
+    title: 'Hủy hay chấm dứt hợp đồng?',
+    summary: 'Mốc phân biệt là chữ ký của hai bên, không phải tiền cọc.',
+    points: [
+      CANCEL_VS_TERMINATE_CANCEL,
+      CANCEL_VS_TERMINATE_TERMINATE,
+      CANCEL_VS_TERMINATE_BASIS,
+    ],
+  },
+  {
     id: 'amendment',
     title: 'Muốn thay đổi sau khi đã khóa hoặc đã ký',
     summary: 'Hợp đồng đã khóa nội dung thì không sửa được nữa.',
     points: [
       'Chỉ sửa được bằng "Yêu cầu chỉnh sửa" khi hợp đồng còn là bản nháp, trước khi khóa nội dung.',
-      'Đã khóa hoặc đã ký mà muốn đổi điều khoản: hai bên hủy hợp đồng này, tạo lại hợp đồng mới rồi gửi yêu cầu chỉnh sửa trước khi khóa.',
+      'Muốn đổi điều khoản khi chưa ký đủ: hai bên hủy hợp đồng này, tạo lại hợp đồng mới rồi gửi yêu cầu chỉnh sửa trước khi khóa.',
+      'Đã ký đủ thì không hủy được nữa: bên nào muốn rút thì chấm dứt hợp đồng.',
     ],
   },
   {
