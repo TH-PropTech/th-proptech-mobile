@@ -163,7 +163,10 @@ const settlement = {
   },
 }
 
-const view = (withSettlement: boolean): MobileContractView =>
+const view = (
+  withSettlement: boolean,
+  actions?: Record<string, boolean>
+): MobileContractView =>
   ({
     contract: {
       id: 'c1',
@@ -174,15 +177,19 @@ const view = (withSettlement: boolean): MobileContractView =>
     document: { amendmentHistory: [] },
     parties: { tenant: {}, landlord: {} },
     ledger: { networkMode: 'simulation', status: 'confirmed', txHash: null },
+    ...(actions ? { actions } : {}),
     ...(withSettlement ? { settlement } : {}),
   }) as unknown as MobileContractView
 
 async function renderScreen(
   nextContract: MobileContract,
-  withSettlement = true
+  withSettlement = true,
+  actions?: Record<string, boolean>
 ): Promise<ReactTestRenderer> {
   vi.mocked(getMobileContract).mockResolvedValue(nextContract)
-  vi.mocked(getMobileContractView).mockResolvedValue(view(withSettlement))
+  vi.mocked(getMobileContractView).mockResolvedValue(
+    view(withSettlement, actions)
+  )
   let renderer: ReactTestRenderer | undefined
   await act(async () => {
     renderer = create(createElement(ContractDetailScreen, { contractId: 'c1' }))
@@ -273,6 +280,32 @@ describe('ContractDetailScreen contract termination', () => {
       buttons[0]?.props.onPress()
     })
     expect(propsOf(r, 'TerminationWizard')[0]?.visible).toBe(true)
+  })
+
+  const terminateButtons = (r: ReactTestRenderer): unknown[] =>
+    r.root.findAll(
+      node =>
+        String(node.type) === 'Pressable' &&
+        node.props.accessibilityLabel === 'Chấm dứt hợp đồng'
+    )
+
+  it('offers termination once both parties signed even though the deposit is unpaid', async () => {
+    const r = await renderScreen(
+      contract({ status: 'fully-signed-pending-deposit' }),
+      false,
+      { canTerminate: true, canCancel: false }
+    )
+    expect(terminateButtons(r)).toHaveLength(1)
+    expect(propsOf(r, 'CancelContractCard')).toHaveLength(0)
+  })
+
+  it('keeps termination hidden when the server does not allow it', async () => {
+    const r = await renderScreen(
+      contract({ status: 'awaiting-signature', signedByLandlord: false }),
+      false,
+      { canTerminate: false, canCancel: false }
+    )
+    expect(terminateButtons(r)).toHaveLength(0)
   })
 
   it('renders TerminationStatusCard when there is an open request', async () => {
