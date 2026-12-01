@@ -59,10 +59,11 @@ describe('CancelContractCard', () => {
   it('explains in plain words and cites the legal basis', () => {
     const text = textOf(render().root as unknown as ReactTestInstance)
 
+    expect(text).toContain('chưa được hai bên ký đủ')
     expect(text).toContain('bên nào cũng có thể hủy')
     expect(text).toContain('không ai bị mất cọc')
     expect(text).toContain(
-      'Căn cứ: khoản 9 Điều 12 và khoản 4 Điều 5 hợp đồng thuê'
+      'Căn cứ: khoản 9 Điều 12 hợp đồng thuê; Điều 400 và Điều 401 Bộ luật Dân sự 2015'
     )
     expect(text).toContain('khoản 2 Điều 328 Bộ luật Dân sự 2015')
   })
@@ -109,6 +110,26 @@ describe('CancelContractCard', () => {
 
     expect(textOf(r.root as unknown as ReactTestInstance)).toContain(
       'đang thanh toán tiền cọc'
+    )
+  })
+
+  it('tells the user a fully signed contract can only be terminated', async () => {
+    vi.mocked(cancelMobileContractBeforeActive).mockRejectedValue({
+      code: 'CONTRACT_ALREADY_FULLY_SIGNED',
+    })
+    const r = render()
+
+    act(() => pressable(r, 'Hủy hợp đồng')?.props.onPress())
+    act(() =>
+      r.root.findByType('TextInput' as never).props.onChangeText('Đổi kế hoạch')
+    )
+    await act(async () => {
+      pressable(r, 'Xác nhận hủy')?.props.onPress()
+      await Promise.resolve()
+    })
+
+    expect(textOf(r.root as unknown as ReactTestInstance)).toContain(
+      'chỉ chấm dứt hợp đồng'
     )
   })
 })
