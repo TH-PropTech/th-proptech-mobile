@@ -3,7 +3,6 @@ import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import type {
   BlockchainLog,
-  MaintenanceTicket,
   ProfileTab,
   UseProfileStateResult,
   ProfileDataStatus,
@@ -57,13 +56,6 @@ export function useProfileState(): UseProfileStateResult {
 
   // KYC States
   const isKycVerified = user.kycStatus === 'verified'
-
-  // Maintenance Tickets
-  const [maintenanceTickets, setMaintenanceTickets] = useState<
-    MaintenanceTicket[]
-  >([])
-  const [newTicketTitle, setNewTicketTitle] = useState('')
-  const [newTicketDesc, setNewTicketDesc] = useState('')
 
   // Passkey placeholder for backward compatibility
   const [hasPasskey, setHasPasskey] = useState(false)
@@ -148,42 +140,6 @@ export function useProfileState(): UseProfileStateResult {
     }
     return logs
   }, [activeContract])
-
-  const handleNewMaintenanceTicket = useCallback((): void => {
-    if (!newTicketTitle.trim() || !newTicketDesc.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập đầy đủ tiêu đề và mô tả sự cố.')
-      return
-    }
-    const newTicket: MaintenanceTicket = {
-      id: `TCK-${Date.now()}`,
-      title: newTicketTitle,
-      description: newTicketDesc,
-      status: 'pending',
-      createdAt: new Date().toISOString(),
-    }
-    setMaintenanceTickets(prev => [newTicket, ...prev])
-    setNewTicketTitle('')
-    setNewTicketDesc('')
-    Alert.alert('Thành công', 'Đã gửi yêu cầu bảo trì sự cố thiết bị!')
-  }, [newTicketTitle, newTicketDesc])
-
-  const handleApproveTicket = useCallback(
-    (id: string): void => {
-      if (role !== 'landlord') {
-        Alert.alert('Không có quyền', 'Chỉ chủ nhà mới có thể phê duyệt.')
-        return
-      }
-      setMaintenanceTickets(prev =>
-        prev.map(t =>
-          t.id === id
-            ? { ...t, status: 'processing', cost: t.cost || 350000 }
-            : t
-        )
-      )
-      Alert.alert('Thành công', 'Đã phê duyệt yêu cầu bảo trì sửa chữa.')
-    },
-    [role]
-  )
 
   const handleRoleChange = useCallback(
     (newRole: AppRole): void => {
@@ -273,11 +229,6 @@ export function useProfileState(): UseProfileStateResult {
     contracts,
     activeContract,
     firstMonthPaid,
-    maintenanceTickets,
-    newTicketTitle,
-    setNewTicketTitle,
-    newTicketDesc,
-    setNewTicketDesc,
     blockchainLogs,
     bills,
     hasPasskey,
@@ -286,8 +237,6 @@ export function useProfileState(): UseProfileStateResult {
     setActiveSessions,
     notifChannels,
     setNotifChannels,
-    handleNewMaintenanceTicket,
-    handleApproveTicket,
     handleRoleChange,
     handleSignOut,
     handleToggleLogExpand,

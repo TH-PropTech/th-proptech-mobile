@@ -76,7 +76,10 @@ export function parseChangeInput(
 }
 
 const ERROR_MESSAGES: readonly (readonly [string, string])[] = [
-  ['CONTRACT_CONTENT_LOCKED', 'Hợp đồng đã khóa nội dung. Hãy dùng phụ lục.'],
+  [
+    'CONTRACT_CONTENT_LOCKED',
+    'Hợp đồng đã khóa nội dung. Muốn thay đổi, hãy hủy hợp đồng và tạo lại.',
+  ],
   [
     'CONTRACT_CHANGE_REQUEST_IN_PROGRESS',
     'Đang có một yêu cầu chờ phản hồi, chưa gửi thêm được.',

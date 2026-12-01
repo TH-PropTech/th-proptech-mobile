@@ -46,6 +46,7 @@ import { useContractTermination } from '@/features/contracts/components/use-cont
 import { TerminationStatusCard } from '@/features/contracts/components/termination-status-card'
 import { TerminationWizard } from '@/features/contracts/components/termination-wizard'
 import { CompleteContractCard } from '@/features/contracts/components/CompleteContractCard'
+import { CancelContractCard } from '@/features/contracts/components/CancelContractCard'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
 import {
@@ -461,6 +462,11 @@ export function ContractDetailScreen({
               </Button>
               <HelpTip entry={CONTRACT_HELP.termination} />
             </View>
+          ) : view?.actions?.canCancel && view.deposit?.agreementId ? (
+            <CancelContractCard
+              depositAgreementId={view.deposit.agreementId}
+              onCancelled={() => void handleRefresh()}
+            />
           ) : null}
           <TerminationWizard
             visible={showTerminationWizard}

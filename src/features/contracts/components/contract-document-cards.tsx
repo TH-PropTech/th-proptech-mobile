@@ -6,6 +6,7 @@ import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import { HelpTip } from '@/shared/ui/help-tip'
 import { CONTRACT_HELP } from '../lib/contract-help'
+import { parseClauseLine } from '../lib/clause-line'
 import type {
   MobileContractAmendmentSummary,
   MobileContractDocument,
@@ -69,7 +70,18 @@ export function ContractDocumentCard({
             </Pressable>
             {open ? (
               <Text className="border-t border-border px-3 py-3 text-xs leading-5 text-muted">
-                {section.content}
+                {section.content.split('\n').map((line, index) => {
+                  const { text, emphasis } = parseClauseLine(line)
+                  return (
+                    <Text
+                      key={index}
+                      className={emphasis ? 'font-bold text-fg' : ''}
+                    >
+                      {index > 0 ? '\n' : ''}
+                      {text}
+                    </Text>
+                  )
+                })}
               </Text>
             ) : null}
           </View>

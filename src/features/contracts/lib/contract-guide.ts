@@ -26,13 +26,11 @@ export const CONTRACT_GUIDE_SECTIONS: readonly ContractGuideSection[] = [
   },
   {
     id: 'amendment',
-    title: 'Phụ lục sau khi đã khóa hoặc đã ký',
-    summary: 'Đổi giá thuê hoặc điều khoản riêng mà không sửa hợp đồng gốc.',
+    title: 'Muốn thay đổi sau khi đã khóa hoặc đã ký',
+    summary: 'Hợp đồng đã khóa nội dung thì không sửa được nữa.',
     points: [
-      'Dùng khi hợp đồng đã khóa nội dung, đã ký hoặc đang hiệu lực.',
-      'Hợp đồng gốc không bị sửa. Phụ lục là văn bản riêng đi kèm, có mã xác thực.',
-      'Phụ lục chỉ có hiệu lực khi đủ chữ ký hai bên và tới ngày áp dụng.',
-      'Bên còn lại có thể từ chối; phụ lục chưa ký có thể hủy.',
+      'Chỉ sửa được bằng "Yêu cầu chỉnh sửa" khi hợp đồng còn là bản nháp, trước khi khóa nội dung.',
+      'Đã khóa hoặc đã ký mà muốn đổi điều khoản: hai bên hủy hợp đồng này, tạo lại hợp đồng mới rồi gửi yêu cầu chỉnh sửa trước khi khóa.',
     ],
   },
   {
