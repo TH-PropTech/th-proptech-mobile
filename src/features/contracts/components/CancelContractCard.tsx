@@ -8,6 +8,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   DEPOSIT_CANCELLATION_NOT_ALLOWED:
     'Tiền cọc đã được ghi nhận: hợp đồng đã có hiệu lực, chỉ chấm dứt được.',
   DEPOSIT_ACCESS_DENIED: 'Bạn không phải một bên của hợp đồng này.',
+  DEPOSIT_PAYMENT_IN_PROGRESS:
+    'Khách đang thanh toán tiền cọc. Vui lòng thử lại sau ít phút.',
 }
 
 interface CancelContractCardProps {

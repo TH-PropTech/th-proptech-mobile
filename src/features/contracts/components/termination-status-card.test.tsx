@@ -212,12 +212,73 @@ describe('TerminationStatusCard', () => {
       )
     })
 
-    const cancelBtn = findByLabel(renderer.root, 'Hủy yêu cầu chấm dứt')
+    const cancelBtn = findByLabel(renderer.root, 'Thu hồi đề nghị chấm dứt')
     expect(cancelBtn).toBeDefined()
     await act(async () => {
       cancelBtn?.props.onPress()
     })
     expect(onCancel).toHaveBeenCalledWith('r-agree')
+  })
+
+  describe('withdrawing a unilateral notice', () => {
+    const renderCard = async (
+      request: TerminationRequest,
+      currentUserId: string,
+      userRole: 'tenant' | 'landlord'
+    ): Promise<ReactTestRenderer> => {
+      let renderer!: ReactTestRenderer
+      await act(async () => {
+        renderer = create(
+          createElement(TerminationStatusCard, {
+            contractId: 'c1',
+            request,
+            grounds: sampleGrounds,
+            currentUserId,
+            userRole,
+            onCancel,
+          })
+        )
+      })
+      return renderer
+    }
+
+    it('lets the sender withdraw a notice nobody has answered', async () => {
+      const renderer = await renderCard(unilateralRequest, 'u-tenant', 'tenant')
+
+      const withdrawBtn = findByLabel(
+        renderer.root,
+        'Thu hồi thông báo chấm dứt'
+      )
+      expect(withdrawBtn).toBeDefined()
+      await act(async () => {
+        withdrawBtn?.props.onPress()
+      })
+      expect(onCancel).toHaveBeenCalledWith('r-unilateral')
+    })
+
+    it('hides the withdraw button once the receiver has responded', async () => {
+      const answered = {
+        ...unilateralRequest,
+        response: { kind: 'acknowledged', at: '2026-11-09T00:00:00.000Z' },
+      } as TerminationRequest
+      const renderer = await renderCard(answered, 'u-tenant', 'tenant')
+
+      expect(
+        findByLabel(renderer.root, 'Thu hồi thông báo chấm dứt')
+      ).toBeUndefined()
+    })
+
+    it('does not show the withdraw button to the receiving party', async () => {
+      const renderer = await renderCard(
+        unilateralRequest,
+        'u-landlord',
+        'landlord'
+      )
+
+      expect(
+        findByLabel(renderer.root, 'Thu hồi thông báo chấm dứt')
+      ).toBeUndefined()
+    })
   })
 
   it('renders unilateral request and allows counterparty to acknowledge or object', async () => {

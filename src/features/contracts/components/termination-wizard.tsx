@@ -56,6 +56,15 @@ export function TerminationWizard({
   const [submitting, setSubmitting] = useState<boolean>(false)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
 
+  // Server quyết định danh sách theo vai: chủ nhà không có "không nêu căn cứ" (Điều 172
+  // khoản 1). "Thỏa thuận" và "không nêu căn cứ" có mục riêng, không lặp trong danh sách.
+  const statedGrounds = grounds.filter(
+    g => g.code !== 'MUTUAL' && g.code !== TERMINATION_NO_GROUND_CODE
+  )
+  const offersNoGround = grounds.some(
+    g => g.code === TERMINATION_NO_GROUND_CODE
+  )
+
   if (!visible) return null
 
   const handleSelectMode = (nextMode: TerminationMode): void => {
@@ -65,7 +74,9 @@ export function TerminationWizard({
       setGroundCode('MUTUAL')
       setEffectiveDate(todayStr)
     } else {
-      const firstGround = grounds[0]?.code ?? TERMINATION_NO_GROUND_CODE
+      const firstGround =
+        statedGrounds[0]?.code ??
+        (offersNoGround ? TERMINATION_NO_GROUND_CODE : '')
       setGroundCode(firstGround)
       setEffectiveDate(defaultEarliestUnilateral)
     }
@@ -281,7 +292,7 @@ export function TerminationWizard({
                       Căn cứ đơn phương chấm dứt
                     </Text>
 
-                    {grounds.map(g => (
+                    {statedGrounds.map(g => (
                       <Pressable
                         key={g.code}
                         accessibilityRole="radio"
@@ -320,45 +331,54 @@ export function TerminationWizard({
                       </Pressable>
                     ))}
 
-                    {/* Option: No stated ground */}
-                    <Pressable
-                      accessibilityRole="radio"
-                      accessibilityLabel="Không nêu căn cứ (tự nguyện đơn phương)"
-                      accessibilityState={{
-                        selected: groundCode === TERMINATION_NO_GROUND_CODE,
-                      }}
-                      onPress={() => setGroundCode(TERMINATION_NO_GROUND_CODE)}
-                      className={`min-h-11 rounded-xl border p-3 ${
-                        groundCode === TERMINATION_NO_GROUND_CODE
-                          ? 'border-primary bg-primary/5'
-                          : 'border-border bg-surface'
-                      }`}
-                    >
-                      <View className="flex-row items-start gap-2">
-                        <Ionicons
-                          name={
-                            groundCode === TERMINATION_NO_GROUND_CODE
-                              ? 'radio-button-on'
-                              : 'radio-button-off'
-                          }
-                          size={18}
-                          color={
-                            groundCode === TERMINATION_NO_GROUND_CODE
-                              ? themeColors.primary
-                              : themeColors.muted
-                          }
-                        />
-                        <View className="flex-1">
-                          <Text className="text-xs font-bold text-fg">
-                            Không nêu căn cứ (tự nguyện đơn phương)
-                          </Text>
-                          <Text className="text-xs text-muted mt-0.5">
-                            Chấm dứt tự nguyện không thuộc các căn cứ quy định
-                            tại Điều 172 Luật Nhà ở 2023.
-                          </Text>
+                    {/* Option: No stated ground — chỉ khách thuê */}
+                    {offersNoGround ? (
+                      <Pressable
+                        accessibilityRole="radio"
+                        accessibilityLabel="Không nêu căn cứ (tự nguyện đơn phương)"
+                        accessibilityState={{
+                          selected: groundCode === TERMINATION_NO_GROUND_CODE,
+                        }}
+                        onPress={() =>
+                          setGroundCode(TERMINATION_NO_GROUND_CODE)
+                        }
+                        className={`min-h-11 rounded-xl border p-3 ${
+                          groundCode === TERMINATION_NO_GROUND_CODE
+                            ? 'border-primary bg-primary/5'
+                            : 'border-border bg-surface'
+                        }`}
+                      >
+                        <View className="flex-row items-start gap-2">
+                          <Ionicons
+                            name={
+                              groundCode === TERMINATION_NO_GROUND_CODE
+                                ? 'radio-button-on'
+                                : 'radio-button-off'
+                            }
+                            size={18}
+                            color={
+                              groundCode === TERMINATION_NO_GROUND_CODE
+                                ? themeColors.primary
+                                : themeColors.muted
+                            }
+                          />
+                          <View className="flex-1">
+                            <Text className="text-xs font-bold text-fg">
+                              Không nêu căn cứ (tự nguyện đơn phương)
+                            </Text>
+                            <Text className="text-xs text-muted mt-0.5">
+                              Chấm dứt tự nguyện không thuộc các căn cứ quy định
+                              tại Điều 172 Luật Nhà ở 2023.
+                            </Text>
+                          </View>
                         </View>
-                      </View>
-                    </Pressable>
+                      </Pressable>
+                    ) : (
+                      <Text className="text-xs text-muted">
+                        Chưa có căn cứ theo luật? Hãy gửi đề nghị thỏa thuận
+                        chấm dứt để hai bên tự thương lượng.
+                      </Text>
+                    )}
                   </View>
                 ) : (
                   <View className="rounded-xl border border-border bg-surface-muted p-3">
