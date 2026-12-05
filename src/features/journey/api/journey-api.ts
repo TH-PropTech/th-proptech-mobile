@@ -256,6 +256,11 @@ export function buildJourney(
   }
 }
 
+/** Khách thuê hủy lịch hẹn của mình (Backend chỉ nhận lịch còn chờ hoặc đã xác nhận). */
+export async function cancelBooking(bookingId: string): Promise<void> {
+  await apiClient.patch(`/bookings/${encodeURIComponent(bookingId)}/cancel`, {})
+}
+
 export async function loadJourney(
   role: AppRole,
   kycStatus: UserProfile['kycStatus']

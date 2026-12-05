@@ -1,9 +1,10 @@
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Modal, Pressable, ScrollView, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 import { formatCurrency, shortenHash } from '@/shared/lib/format'
 import { MobileContractTrustPanel } from '@/features/contracts/components/contract-trust-panel'
+import { bookingStatusLabel, isBookingCancellable } from './booking-status'
 
 export interface TxData {
   id: string
@@ -30,14 +31,46 @@ interface TransactionDetailsModalProps {
     data: TxData
   } | null
   onClose: () => void
+  /** Có khi người xem là khách thuê: hiện nút hủy cho lịch còn chờ hoặc đã xác nhận. */
+  onCancelBooking?: ((bookingId: string) => Promise<void>) | undefined
 }
 
 export function TransactionDetailsModal({
   visible,
   tx,
   onClose,
+  onCancelBooking,
 }: TransactionDetailsModalProps): React.ReactElement {
+  const [cancelling, setCancelling] = useState(false)
   if (!tx) return <></>
+
+  const confirmCancel = (): void => {
+    if (!onCancelBooking) return
+    Alert.alert(
+      'Hủy lịch hẹn?',
+      `Lịch xem "${tx.data.propertyTitle ?? 'căn hộ'}" lúc ${tx.data.visitAt ?? ''} sẽ bị hủy và chủ nhà được thông báo.`,
+      [
+        { text: 'Không', style: 'cancel' },
+        {
+          text: 'Hủy lịch',
+          style: 'destructive',
+          onPress: (): void => {
+            setCancelling(true)
+            onCancelBooking(tx.data.id)
+              .catch((err: unknown) => {
+                Alert.alert(
+                  'Không thể hủy lịch hẹn',
+                  err instanceof Error && err.message
+                    ? err.message
+                    : 'Vui lòng thử lại sau!'
+                )
+              })
+              .finally(() => setCancelling(false))
+          },
+        },
+      ]
+    )
+  }
 
   return (
     <Modal
@@ -82,7 +115,24 @@ export function TransactionDetailsModal({
                   Tư vấn viên:{' '}
                   <Text className="font-semibold">{tx.data.consultant}</Text>
                 </Text>
+                <Text className="font-body text-sm text-fg">
+                  Trạng thái:{' '}
+                  <Text className="font-semibold">
+                    {bookingStatusLabel(tx.data.status)}
+                  </Text>
+                </Text>
               </View>
+              {onCancelBooking && isBookingCancellable(tx.data.status) ? (
+                <Button
+                  className="mt-2"
+                  variant="danger"
+                  loading={cancelling}
+                  disabled={cancelling}
+                  onPress={confirmCancel}
+                >
+                  Hủy lịch hẹn
+                </Button>
+              ) : null}
             </View>
           )}
 
