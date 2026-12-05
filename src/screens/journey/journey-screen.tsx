@@ -21,6 +21,8 @@ import { canSwitchRole } from '@/domain/role'
 import { TenantActionCards } from './components/tenant-action-cards'
 import { LandlordActionCards } from './components/landlord-action-cards'
 import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
+import { cancelBooking } from '@/features/journey/api/journey-api'
+import { bookingStatusLabel } from '@/features/journey/booking-status'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
@@ -219,7 +221,7 @@ export function JourneyScreen(): React.ReactElement {
                 icon="calendar"
                 title={bk.propertyTitle}
                 subtitle={`Lịch hẹn: ${bk.visitAt}`}
-                status={bk.status === 'confirmed' ? 'Đã xác nhận' : 'Chờ duyệt'}
+                status={bookingStatusLabel(bk.status)}
                 onPress={() =>
                   state.setSelectedTx({ type: 'booking', data: bk })
                 }
@@ -324,6 +326,15 @@ export function JourneyScreen(): React.ReactElement {
         visible={state.selectedTx !== null}
         tx={state.selectedTx}
         onClose={() => state.setSelectedTx(null)}
+        onCancelBooking={
+          state.roleTab === 'tenant'
+            ? async (bookingId: string): Promise<void> => {
+                await cancelBooking(bookingId)
+                state.setSelectedTx(null)
+                await state.reload()
+              }
+            : undefined
+        }
       />
 
       {/* Contract Sign Modal */}

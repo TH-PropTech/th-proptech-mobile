@@ -620,13 +620,19 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               </Text>
             </View>
           ) : !availability.isApplicationAllowed ? (
-            // Căn đã giữ chỗ/cọc/thuê không nhận lịch xem (Backend cũng chặn)
+            // Căn đã giữ chỗ/cọc/thuê không nhận lịch xem (Backend cũng chặn).
+            // Trạng thái đã hiện ngay phía trên nên nhãn chỉ nói ngắn, đọc đủ cho trình đọc màn hình.
             <View
+              accessible
               accessibilityRole="text"
-              className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border bg-surface-muted"
+              accessibilityLabel={`${availability.label}, không nhận lịch xem`}
+              className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border bg-surface-muted px-2"
             >
-              <Text className="text-muted font-semibold text-xs">
-                {availability.label} · Không nhận lịch xem
+              <Text
+                numberOfLines={1}
+                className="text-muted font-semibold text-xs"
+              >
+                Không nhận lịch xem
               </Text>
             </View>
           ) : (
