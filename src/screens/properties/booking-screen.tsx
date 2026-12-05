@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -8,12 +8,11 @@ import { ChoiceChip } from '@/shared/ui/choice-chip'
 import { Button } from '@/shared/ui/button'
 import { useApp } from '@/hooks/use-app'
 import { TextField } from '@/shared/ui/text-field'
-
-const dates = [
-  { label: 'Thứ Bảy, 13/06', value: '13/06/2026' },
-  { label: 'Chủ Nhật, 14/06', value: '14/06/2026' },
-  { label: 'Thứ Hai, 15/06', value: '15/06/2026' },
-]
+import {
+  bookingSlotDate,
+  isPastBookingSlot,
+  upcomingBookingDates,
+} from '@/shared/lib/booking-slots'
 
 const timeSlots = ['09:30', '11:00', '14:30', '16:00']
 
@@ -21,8 +20,14 @@ export function BookingScreen(): React.ReactElement {
   const { id, title } = useLocalSearchParams<{ id: string; title: string }>()
   const { createBooking, authenticated } = useApp()
 
+  const dates = useMemo(() => upcomingBookingDates(3), [])
   const [selectedDate, setSelectedDate] = useState(dates[0]!)
-  const [selectedTime, setSelectedTime] = useState(timeSlots[0]!)
+  const [pickedTime, setSelectedTime] = useState('')
+  // Đổi ngày làm khung giờ đang chọn rơi vào quá khứ thì coi như chưa chọn
+  const selectedTime =
+    pickedTime && !isPastBookingSlot(selectedDate.value, pickedTime)
+      ? pickedTime
+      : ''
   const [method, setMethod] = useState<'onsite' | 'video'>('onsite')
   const [loading, setLoading] = useState(false)
 
@@ -31,6 +36,11 @@ export function BookingScreen(): React.ReactElement {
 
   const handleBooking = async (): Promise<void> => {
     if (!id || !title) return
+
+    if (!selectedTime || isPastBookingSlot(selectedDate.value, selectedTime)) {
+      Alert.alert('Lỗi', 'Vui lòng chọn khung giờ chưa qua')
+      return
+    }
 
     if (!authenticated) {
       if (!fullName.trim() || !phone.trim()) {
@@ -44,7 +54,10 @@ export function BookingScreen(): React.ReactElement {
       await createBooking({
         propertyId: id,
         propertyTitle: title,
-        visitAt: `${selectedTime}, ${selectedDate.value}`,
+        visitAt: bookingSlotDate(
+          selectedDate.value,
+          selectedTime
+        ).toISOString(),
         method,
         tenantName: !authenticated ? fullName.trim() : undefined,
         tenantPhone: !authenticated ? phone.trim() : undefined,
@@ -64,7 +77,13 @@ export function BookingScreen(): React.ReactElement {
       )
     } catch (err) {
       console.error('Failed to book:', err)
-      Alert.alert('Lỗi', 'Không thể đặt lịch hẹn. Vui lòng thử lại!')
+      // Hiện đúng lý do Backend trả về (trùng lịch, căn hộ đã cho thuê, ...)
+      Alert.alert(
+        'Không thể đặt lịch hẹn',
+        err instanceof Error && err.message
+          ? err.message
+          : 'Vui lòng thử lại sau!'
+      )
     } finally {
       setLoading(false)
     }
@@ -143,6 +162,7 @@ export function BookingScreen(): React.ReactElement {
                   key={slot}
                   label={slot}
                   selected={selectedTime === slot}
+                  disabled={isPastBookingSlot(selectedDate.value, slot)}
                   onPress={() => setSelectedTime(slot)}
                 />
               ))}
