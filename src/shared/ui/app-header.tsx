@@ -101,6 +101,16 @@ export function AppHeader({
         {showNotifications ? (
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="Tin nhắn"
+            onPress={() => router.push('/messages' as Href)}
+            className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
+          >
+            <Ionicons name="chatbubbles-outline" size={21} color="#2B211E" />
+          </Pressable>
+        ) : null}
+        {showNotifications ? (
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel={`Thông báo, ${notificationCount} chưa đọc`}
             onPress={() => router.push('/notifications' as Href)}
             className="relative h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"

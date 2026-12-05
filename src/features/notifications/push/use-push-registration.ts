@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { getPushHref } from '../lib/notification-link'
 import * as Notifications from 'expo-notifications'
 import { router, type Href } from 'expo-router'
 import {
@@ -51,8 +52,14 @@ export function usePushRegistration({
     const received = Notifications.addNotificationReceivedListener(() =>
       onReceivedRef.current()
     )
-    const response = Notifications.addNotificationResponseReceivedListener(() =>
-      router.push(NOTIFICATIONS_ROUTE)
+    const response = Notifications.addNotificationResponseReceivedListener(
+      event =>
+        router.push(
+          getPushHref(
+            event?.notification?.request?.content?.data,
+            NOTIFICATIONS_ROUTE as string
+          ) as typeof NOTIFICATIONS_ROUTE
+        )
     )
 
     registerForPushNotifications()
@@ -67,7 +74,12 @@ export function usePushRegistration({
     Notifications.getLastNotificationResponseAsync()
       .then(last => {
         if (cancelled || !last) return
-        router.push(NOTIFICATIONS_ROUTE)
+        router.push(
+          getPushHref(
+            last?.notification?.request?.content?.data,
+            NOTIFICATIONS_ROUTE as string
+          ) as typeof NOTIFICATIONS_ROUTE
+        )
         Notifications.clearLastNotificationResponse()
       })
       .catch((error: unknown) =>

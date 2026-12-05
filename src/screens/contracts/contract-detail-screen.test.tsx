@@ -32,6 +32,15 @@ vi.mock('@/features/contracts/api/contracts-api', () => ({
 vi.mock('@/features/contracts/lib/contract-labels', () => ({
   displayOrNotUpdated: (value: string) => value,
 }))
+vi.mock('@/features/contracts/components/MaintenanceSection', () => ({
+  MaintenanceSection: () => null,
+}))
+vi.mock('@/features/contracts/components/DisputeCard', () => ({
+  DisputeCard: () => null,
+}))
+vi.mock('@/features/contracts/components/ContractReviewCard', () => ({
+  ContractReviewCard: () => null,
+}))
 vi.mock('@/features/contracts/components/use-contract-termination', () => ({
   useContractTermination: vi.fn(() => ({
     requests: [],

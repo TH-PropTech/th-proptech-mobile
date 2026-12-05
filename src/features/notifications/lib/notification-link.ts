@@ -8,3 +8,19 @@ export function getNotificationContractHref(
   if (typeof contractId !== 'string' || contractId.trim() === '') return null
   return `/contracts/${encodeURIComponent(contractId.trim())}`
 }
+
+/** Chạm vào push: tin nhắn mới mở thẳng hội thoại, loại khác mở trang thông báo. */
+export function getPushHref(
+  data: Record<string, unknown> | null | undefined,
+  fallback: string
+): string {
+  const conversationId = data?.conversationId
+  if (
+    data?.type === 'chat' &&
+    typeof conversationId === 'string' &&
+    conversationId
+  ) {
+    return `/messages/${encodeURIComponent(conversationId)}`
+  }
+  return fallback
+}
