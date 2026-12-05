@@ -19,3 +19,16 @@ describe('getNotificationContractHref', () => {
     expect(getNotificationContractHref({})).toBeNull()
   })
 })
+
+describe('getPushHref', () => {
+  it('push tin nhắn mở thẳng hội thoại, loại khác về trang thông báo', async () => {
+    const { getPushHref } = await import('./notification-link')
+    expect(
+      getPushHref({ type: 'chat', conversationId: 'c1' }, '/notifications')
+    ).toBe('/messages/c1')
+    expect(
+      getPushHref({ type: 'contract-maintenance' }, '/notifications')
+    ).toBe('/notifications')
+    expect(getPushHref(undefined, '/notifications')).toBe('/notifications')
+  })
+})

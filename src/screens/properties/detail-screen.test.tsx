@@ -74,8 +74,8 @@ vi.mock('./components/property-reviews', () => ({
 vi.mock('./components/property-specifications', () => ({
   PropertySpecifications: () => null,
 }))
-vi.mock('./components/landlord-chat-modal', () => ({
-  LandlordChatModal: () => null,
+vi.mock('@/features/direct-messaging/chat-api', () => ({
+  openConversation: vi.fn(),
 }))
 vi.mock('./components/gallery-lightbox-modal', () => ({
   GalleryLightboxModal: () => null,

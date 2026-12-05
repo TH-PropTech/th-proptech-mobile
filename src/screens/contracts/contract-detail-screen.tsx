@@ -48,6 +48,9 @@ import { TerminationWizard } from '@/features/contracts/components/termination-w
 import { CompleteContractCard } from '@/features/contracts/components/CompleteContractCard'
 import { CancelContractCard } from '@/features/contracts/components/CancelContractCard'
 import { LedgerEvidenceList } from '@/features/contracts/components/LedgerEvidenceList'
+import { MaintenanceSection } from '@/features/contracts/components/MaintenanceSection'
+import { DisputeCard } from '@/features/contracts/components/DisputeCard'
+import { ContractReviewCard } from '@/features/contracts/components/ContractReviewCard'
 import { PublicServicePanel } from '@/features/contracts/components/public-service-panel'
 import {
   confirmMobileHandover,
@@ -428,6 +431,23 @@ export function ContractDetailScreen({
               contractId={contractId}
             />
           ) : null}
+          {signerRole &&
+          ['active', 'terminated', 'completed'].includes(
+            contract?.status ?? ''
+          ) ? (
+            <MaintenanceSection
+              key={`maintenance-${refreshKey}`}
+              contractId={contractId}
+              role={signerRole}
+              contractStatus={contract?.status}
+            />
+          ) : null}
+          {signerRole === 'tenant' &&
+          (contract?.status === 'completed' ||
+            (contract?.status === 'terminated' &&
+              moveOut.stage === 'closed')) ? (
+            <ContractReviewCard contractId={contractId} />
+          ) : null}
           {/* Chấm dứt hợp đồng */}
           {termination.openRequest ? (
             <TerminationStatusCard
@@ -506,6 +526,20 @@ export function ContractDetailScreen({
             contractId={contractId}
             contractCode={view.contract.code}
           />
+          {signerRole ? (
+            <DisputeCard
+              contractId={contractId}
+              disputed={
+                moveOut.stage === 'handover-disputed' ||
+                moveOut.stage === 'statement-disputed'
+              }
+              canDownloadEvidence={
+                Boolean(view?.actions?.canDownloadArtifact) &&
+                Boolean(view?.parties?.tenant?.hasSigned) &&
+                Boolean(view?.parties?.landlord?.hasSigned)
+              }
+            />
+          ) : null}
           <LedgerEvidenceList
             networkMode={view.ledger.networkMode}
             entries={[

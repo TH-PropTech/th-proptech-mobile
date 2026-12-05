@@ -8,9 +8,10 @@ import {
   FlatList,
   Linking,
   Platform,
+  Alert,
   useWindowDimensions,
 } from 'react-native'
-import { router } from 'expo-router'
+import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { Badge } from '@/shared/ui/badge'
@@ -22,7 +23,8 @@ import type { PropertyDetail, AmenityKey } from '@/domain/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
 import { PropertyAnalytics } from './property-analytics'
-import { LandlordChatModal } from './components/landlord-chat-modal'
+import { openConversation } from '@/features/direct-messaging/chat-api'
+import { isListingOwner } from './components/is-listing-owner'
 import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
 import { PropertySpecifications } from './components/property-specifications'
 import { PropertyReviews } from './components/property-reviews'
@@ -88,14 +90,9 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const [isLightboxVisible, setIsLightboxVisible] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
 
-  // Direct landlord chat states
-  const [showChat, setShowChat] = useState(false)
   const [showSafetyReport, setShowSafetyReport] = useState(false)
   const [showViewingNotes, setShowViewingNotes] = useState(false)
-  const [chatMessages, setChatMessages] = useState<
-    { sender: 'user' | 'landlord'; text: string }[]
-  >([])
-  const [inputText, setInputText] = useState('')
+  const [openingChat, setOpeningChat] = useState(false)
 
   const favorite = favorites.includes(property?.id || '')
 
@@ -128,21 +125,28 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
     )
   }
 
-  const handleSendMessage = (): void => {
-    const trimmed = inputText.trim()
-    if (!trimmed) return
-    setChatMessages(prev => [...prev, { sender: 'user', text: trimmed }])
-    setInputText('')
-    setTimeout(() => {
-      const landlordName = property?.landlord?.fullName || 'Chủ nhà'
-      setChatMessages(prev => [
-        ...prev,
-        {
-          sender: 'landlord',
-          text: `Chào bạn, mình là ${landlordName}. Cảm ơn bạn đã quan tâm đến căn hộ này. Mình sẵn sàng hỗ trợ bạn đi xem nhà trực tiếp nhé.`,
+  /** Mở hội thoại thật với chủ nhà rồi chuyển sang màn chat. */
+  const handleOpenChat = async (): Promise<void> => {
+    if (!property || openingChat) return
+    if (!authenticated) {
+      router.push('/(auth)/login' as Href)
+      return
+    }
+    setOpeningChat(true)
+    try {
+      const conversation = await openConversation(property.id)
+      router.push({
+        pathname: '/messages/[id]',
+        params: {
+          id: conversation.id,
+          title: property.landlord?.fullName ?? 'Chủ nhà',
         },
-      ])
-    }, 1000)
+      } as unknown as Href)
+    } catch {
+      Alert.alert('Không mở được hội thoại', 'Vui lòng thử lại sau.')
+    } finally {
+      setOpeningChat(false)
+    }
   }
 
   if (loading) {
@@ -560,7 +564,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           </View>
 
           {/* Reviews Section */}
-          <PropertyReviews />
+          <PropertyReviews apartmentId={property.id} />
         </View>
       </ScrollView>
 
@@ -578,18 +582,21 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         ) : null}
 
         <View className="flex-row gap-2.5 items-center">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Nhắn tin với chủ nhà"
-            onPress={() => setShowChat(true)}
-            className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
-          >
-            <Ionicons
-              name="chatbubble-ellipses-outline"
-              size={22}
-              color={themeColors.primary}
-            />
-          </Pressable>
+          {isListingOwner(property, user) ? null : (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Nhắn tin với chủ nhà"
+              disabled={openingChat}
+              onPress={() => void handleOpenChat()}
+              className="h-[48px] w-[48px] items-center justify-center rounded-xl border border-border bg-surface-muted active:bg-border/60"
+            >
+              <Ionicons
+                name="chatbubble-ellipses-outline"
+                size={22}
+                color={themeColors.primary}
+              />
+            </Pressable>
+          )}
 
           {has360 ? (
             <Pressable
@@ -655,17 +662,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           ) : null}
         </View>
       </View>
-      {/* Landlord Chat Modal */}
-      <LandlordChatModal
-        visible={showChat}
-        onClose={() => setShowChat(false)}
-        chatMessages={chatMessages}
-        inputText={inputText}
-        setInputText={setInputText}
-        onSendMessage={handleSendMessage}
-        landlord={property.landlord}
-      />
-
       {/* Lightbox Fullscreen Modal */}
       <GalleryLightboxModal
         visible={isLightboxVisible}
