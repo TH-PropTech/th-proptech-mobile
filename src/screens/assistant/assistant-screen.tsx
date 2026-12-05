@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react'
+import { isPastBookingSlot } from '@/shared/lib/booking-slots'
 import {
   FlatList,
   KeyboardAvoidingView,
@@ -682,7 +683,10 @@ function BookingRequestCardMobile({
   const [selectedDate, setSelectedDate] = useState<string>(
     () => dates[0]?.value || ''
   )
-  const [selectedTime, setSelectedTime] = useState<string>('')
+  const [pickedTime, setSelectedTime] = useState<string>('')
+  // Khung giờ đã qua (chỉ xảy ra với "Hôm nay") coi như chưa chọn; Backend cũng chặn.
+  const selectedTime =
+    pickedTime && !isPastBookingSlot(selectedDate, pickedTime) ? pickedTime : ''
   const [fullName, setFullName] = useState<string>('')
   const [phone, setPhone] = useState<string>('')
   const [isSubmitted, setIsSubmitted] = useState(false)
@@ -931,10 +935,17 @@ function BookingRequestCardMobile({
           <View className="flex-row gap-1.5 flex-wrap">
             {times.map(t => {
               const isSelected = selectedTime === t
+              const isPast = isPastBookingSlot(selectedDate, t)
               return (
                 <Pressable
                   key={t}
                   onPress={() => setSelectedTime(t)}
+                  disabled={isPast}
+                  accessibilityState={{
+                    selected: isSelected,
+                    disabled: isPast,
+                  }}
+                  style={isPast ? { opacity: 0.4 } : undefined}
                   className={`px-2.5 py-1 rounded-lg border ${
                     isSelected
                       ? 'bg-primary border-primary'

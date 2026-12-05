@@ -612,6 +612,16 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                 Căn hộ của bạn
               </Text>
             </View>
+          ) : !availability.isApplicationAllowed ? (
+            // Căn đã giữ chỗ/cọc/thuê không nhận lịch xem (Backend cũng chặn)
+            <View
+              accessibilityRole="text"
+              className="min-h-11 flex-1 items-center justify-center rounded-xl border border-border bg-surface-muted"
+            >
+              <Text className="text-muted font-semibold text-xs">
+                {availability.label} · Không nhận lịch xem
+              </Text>
+            </View>
           ) : (
             <Button
               className="flex-1"
