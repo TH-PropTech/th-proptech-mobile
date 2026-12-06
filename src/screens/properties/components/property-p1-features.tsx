@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { Text, View } from 'react-native'
 import { FreshnessCard } from '@/features/listing-freshness/components/FreshnessCard'
 import { ListingQualitySection } from '@/features/listing-quality/components/ListingQualitySection'
-import { PriceBenchmarkCard } from '@/features/price-benchmark/components/PriceBenchmarkCard'
 import type { PropertyDetail, UserProfile } from '@/domain/types'
 import { isListingOwner } from './is-listing-owner'
 
@@ -23,21 +22,6 @@ export function PropertyP1Features({
   return (
     <View className="gap-6">
       <FreshnessCard apartmentId={property.id} />
-      {property.district ? (
-        <PriceBenchmarkCard
-          criteria={{
-            district: property.district,
-            bedrooms: property.bedrooms,
-            priceMonthly: property.priceMonthly * 1_000_000,
-            area: property.area,
-            furniture: property.furniture,
-          }}
-        />
-      ) : (
-        <Text className="text-xs text-muted">
-          Chưa có quận/huyện để tính benchmark giá.
-        </Text>
-      )}
       <ListingQualitySection
         apartmentId={property.id}
         enabled={Boolean(
