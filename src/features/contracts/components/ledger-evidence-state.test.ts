@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ledgerEventLabel,
   ledgerNetworkLabel,
+  ledgerStatusLabel,
   shouldShowBlockNumber,
 } from './ledger-evidence-state'
 
@@ -20,5 +21,16 @@ describe('ledger evidence presentation', () => {
     expect(ledgerEventLabel('MOVE_IN_SETTLED')).toBe('Quyết toán nhận nhà')
     expect(ledgerEventLabel('HANDOVER_RECORDED')).toBe('Bàn giao nhận nhà')
     expect(ledgerEventLabel('<new_event>')).toBe('new event')
+  })
+
+  it('labels every ledger status in Vietnamese and keeps unknown ones visible', () => {
+    expect(ledgerStatusLabel('confirmed-fabric')).toBe(
+      'Đã xác nhận trên sổ cái'
+    )
+    expect(ledgerStatusLabel('not-requested')).toBe('Chưa yêu cầu ghi nhận')
+    expect(ledgerStatusLabel('integrity-mismatch')).toBe(
+      'Nội dung không khớp bản đã khóa'
+    )
+    expect(ledgerStatusLabel('brand-new')).toBe('brand-new')
   })
 })
