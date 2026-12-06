@@ -4,11 +4,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mobileRepository } from '@/data/repository'
 import { buildImagesFormData, useUploadImages } from './use-upload-images'
 
-vi.mock('expo-file-system', () => ({
-  File: class {
-    constructor(public uri: string) {}
-  },
-}))
 vi.mock('@/data/repository', () => ({
   mobileRepository: { uploadApartmentImages: vi.fn() },
 }))
@@ -37,15 +32,15 @@ function mount(): () => ReturnType<typeof useUploadImages> {
 describe('useUploadImages', () => {
   beforeEach(() => vi.clearAllMocks())
 
-  it('appends each image as a File part under "images"', () => {
+  it('appends each image as a uri/name/type part under "images"', () => {
     const append = vi.spyOn(FormData.prototype, 'append')
     buildImagesFormData([img(1), img(2)])
-    const calls = append.mock.calls as unknown as [string, { uri: string }][]
+    const calls = append.mock.calls as unknown as [
+      string,
+      { uri: string; name: string; type: string },
+    ][]
     expect(calls.map(c => c[0])).toEqual(['images', 'images'])
-    expect(calls.map(c => c[1].uri)).toEqual([
-      'file:///p1.jpg',
-      'file:///p2.jpg',
-    ])
+    expect(calls.map(c => c[1])).toEqual([img(1), img(2)])
     append.mockRestore()
   })
 

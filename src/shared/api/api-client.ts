@@ -271,6 +271,49 @@ export async function authorizedFetch(
   return result
 }
 
+/**
+ * Multipart upload through XMLHttpRequest. Expo's fetch stalls on file parts
+ * (the request hangs until the timeout aborts it), while React Native's XHR
+ * streams `{ uri, name, type }` parts natively. Same Bearer + one 401-refresh
+ * retry as authorizedFetch; the form is re-read from disk on the retry.
+ */
+async function sendFormData(
+  url: string,
+  body: FormData,
+  options: { timeoutMs: number; baseUrl: string; skipRefresh: boolean }
+): Promise<Response> {
+  const send = (token: string | null): Promise<Response> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', url)
+      xhr.setRequestHeader('Accept', 'application/json')
+      if (token) xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      xhr.timeout = options.timeoutMs
+      xhr.onload = (): void =>
+        resolve(new Response(xhr.responseText, { status: xhr.status }))
+      xhr.onerror = (): void =>
+        reject(new Error('Không kết nối được tới máy chủ'))
+      xhr.ontimeout = (): void =>
+        reject(new Error('Kết nối tới máy chủ quá hạn (Timeout)'))
+      xhr.send(body)
+    })
+
+  const sentToken = getAuthToken()
+  let response = await send(sentToken)
+  if (
+    response.status === 401 &&
+    !options.skipRefresh &&
+    getRefreshToken() !== null
+  ) {
+    const rotated = getAuthToken() !== null && getAuthToken() !== sentToken
+    const newTokens = rotated
+      ? { accessToken: getAuthToken() }
+      : await refreshSession(normalizeBase(options.baseUrl))
+    if (newTokens?.accessToken) response = await send(getAuthToken())
+  }
+  return response
+}
+
 export class ApiClient {
   private readonly baseUrl: string
 
@@ -402,11 +445,21 @@ export class ApiClient {
     }
 
     const isRefreshCall = path.includes('/auth/refresh')
-    const { response, done } = await authorizedFetch(url, init, {
-      timeoutMs,
-      baseUrl: this.baseUrl,
-      skipRefresh: isRefreshCall,
-    })
+    const { response, done } =
+      body instanceof FormData
+        ? {
+            response: await sendFormData(url, body, {
+              timeoutMs,
+              baseUrl: this.baseUrl,
+              skipRefresh: isRefreshCall,
+            }),
+            done: (): void => undefined,
+          }
+        : await authorizedFetch(url, init, {
+            timeoutMs,
+            baseUrl: this.baseUrl,
+            skipRefresh: isRefreshCall,
+          })
     let payload: ApiResponse<TData>
     try {
       payload = await readPayload(response)
