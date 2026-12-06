@@ -18,6 +18,12 @@ const EVENT_LABELS: Record<string, string> = {
 const STATUS_LABELS: Record<string, string> = {
   'not-requested': 'Chưa yêu cầu ghi nhận',
   pending: 'Đang chờ xác nhận',
+  processing: 'Đang ghi nhận',
+  'confirmed-simulation': 'Đã xác nhận (thử nghiệm)',
+  'confirmed-fabric': 'Đã xác nhận trên sổ cái',
+  'failed-retryable': 'Ghi nhận lỗi, đang thử lại',
+  'failed-terminal': 'Ghi nhận thất bại',
+  'integrity-mismatch': 'Nội dung không khớp bản đã khóa',
   confirmed: 'Đã xác nhận',
   failed: 'Ghi nhận thất bại',
 }
