@@ -7,6 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { WebView, type WebViewMessageEvent } from 'react-native-webview'
 import { resolveImages360, safeJsonForScript } from './vr-tour-utils'
 
+// S3 CORS only allows the web origin; an html-only WebView has origin "null"
+// and WebGL then refuses the cross-origin 360 textures.
+const VR_WEBVIEW_ORIGIN = 'https://www.th-proptech.store'
+
 export function VrTourScreen(): React.ReactElement {
   const insets = useSafeAreaInsets()
   const params = useLocalSearchParams()
@@ -536,10 +540,12 @@ export function VrTourScreen(): React.ReactElement {
             key={retryKey}
             onMessage={onMessage}
             onShouldStartLoadWithRequest={req =>
-              req.url.startsWith('about:blank')
+              req.url.startsWith('about:blank') ||
+              req.url === VR_WEBVIEW_ORIGIN ||
+              req.url === `${VR_WEBVIEW_ORIGIN}/`
             }
-            originWhitelist={['about:blank']}
-            source={{ html: htmlContent }}
+            originWhitelist={['about:blank', VR_WEBVIEW_ORIGIN]}
+            source={{ html: htmlContent, baseUrl: VR_WEBVIEW_ORIGIN }}
             className="flex-1"
             style={{ backgroundColor: '#000000' }}
             javaScriptEnabled={true}

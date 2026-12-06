@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
+  KeyboardAvoidingView,
   Pressable,
   Text,
   TextInput,
@@ -12,7 +13,6 @@ import { useApp } from '@/hooks/use-app'
 import { useChatThread } from '@/features/direct-messaging/use-chat-thread'
 import { themeColors } from '@/shared/config/theme'
 import { AppHeader } from '@/shared/ui/app-header'
-import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 import { Screen } from '@/shared/ui/screen'
 
 export function ChatScreen({
@@ -40,7 +40,8 @@ export function ChatScreen({
   return (
     <Screen scroll={false} padded={false}>
       <AppHeader title={title || 'Trò chuyện'} showBack />
-      <KeyboardSafeView className="flex-1">
+      {/* Màn hình thường (không phải Modal): "padding" đẩy ô nhập lên trên bàn phím cả Android edge-to-edge. */}
+      <KeyboardAvoidingView behavior="padding" className="flex-1">
         {loading ? (
           <ActivityIndicator className="mt-6" color={themeColors.primary} />
         ) : null}
@@ -107,7 +108,7 @@ export function ChatScreen({
             <Ionicons name="send" size={18} color="#FFFDF9" />
           </Pressable>
         </View>
-      </KeyboardSafeView>
+      </KeyboardAvoidingView>
     </Screen>
   )
 }

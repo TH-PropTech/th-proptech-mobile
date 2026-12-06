@@ -12,6 +12,18 @@ const EVENT_LABELS: Record<string, string> = {
   move_in_settled: 'Quyết toán nhận nhà',
   handover_recorded: 'Bàn giao nhận nhà',
   handover_completed: 'Bàn giao nhận nhà',
+  contract_ledger: 'Ghi nhận hợp đồng',
+}
+
+const STATUS_LABELS: Record<string, string> = {
+  'not-requested': 'Chưa yêu cầu ghi nhận',
+  pending: 'Đang chờ xác nhận',
+  confirmed: 'Đã xác nhận',
+  failed: 'Ghi nhận thất bại',
+}
+
+export function ledgerStatusLabel(status: string): string {
+  return STATUS_LABELS[status] ?? status
 }
 
 function normalizedEventKey(event: string): string {
