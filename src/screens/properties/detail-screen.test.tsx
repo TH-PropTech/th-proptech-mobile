@@ -95,9 +95,6 @@ vi.mock(
 vi.mock('@/features/listing-freshness/components/FreshnessCard', () => ({
   FreshnessCard: () => null,
 }))
-vi.mock('@/features/price-benchmark/components/PriceBenchmarkCard', () => ({
-  PriceBenchmarkCard: () => null,
-}))
 vi.mock('@/features/listing-quality/components/ListingQualitySection', () => ({
   ListingQualitySection: () => null,
 }))
