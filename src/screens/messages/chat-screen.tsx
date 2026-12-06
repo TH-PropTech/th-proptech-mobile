@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
+  Keyboard,
   Pressable,
   Text,
   TextInput,
@@ -30,6 +30,20 @@ export function ChatScreen({
   )
   const [text, setText] = useState('')
   const listRef = useRef<FlatList>(null)
+  // Android edge-to-edge không tự co cửa sổ khi bàn phím mở: tự chừa đúng chiều cao bàn phím.
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', event =>
+      setKeyboardHeight(event.endCoordinates.height)
+    )
+    const hide = Keyboard.addListener('keyboardDidHide', () =>
+      setKeyboardHeight(0)
+    )
+    return (): void => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
 
   const handleSend = (): void => {
     if (!text.trim()) return
@@ -40,8 +54,7 @@ export function ChatScreen({
   return (
     <Screen scroll={false} padded={false}>
       <AppHeader title={title || 'Trò chuyện'} showBack />
-      {/* Màn hình thường (không phải Modal): "padding" đẩy ô nhập lên trên bàn phím cả Android edge-to-edge. */}
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
+      <View className="flex-1" style={{ paddingBottom: keyboardHeight }}>
         {loading ? (
           <ActivityIndicator className="mt-6" color={themeColors.primary} />
         ) : null}
@@ -96,6 +109,7 @@ export function ChatScreen({
             onChangeText={setText}
             maxLength={2000}
             placeholder="Nhập tin nhắn..."
+            placeholderTextColor={themeColors.muted}
             className="min-h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-fg"
           />
           <Pressable
@@ -108,7 +122,7 @@ export function ChatScreen({
             <Ionicons name="send" size={18} color="#FFFDF9" />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Screen>
   )
 }
