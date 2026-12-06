@@ -1,17 +1,20 @@
-import { File } from 'expo-file-system'
 import { useState } from 'react'
 import { mobileRepository } from '@/data/repository'
 import type { SelectedImage } from './use-image-picker'
 
 /**
- * Expo's fetch (global fetch) cannot send React Native's `{ uri, name, type }`
- * parts ("Unsupported FormDataPart implementation", expo/src/winter/fetch/
- * convertFormData.ts), so each local file is passed as a Blob-like `File`.
+ * Each local file goes in as a React Native `{ uri, name, type }` part; the
+ * api client sends FormData through XMLHttpRequest, which reads those natively
+ * (Expo's fetch hangs on file parts).
  */
 export function buildImagesFormData(images: SelectedImage[]): FormData {
   const formData = new FormData()
   images.forEach(img => {
-    formData.append('images', new File(img.uri) as unknown as Blob)
+    formData.append('images', {
+      uri: img.uri,
+      name: img.name,
+      type: img.type,
+    } as unknown as Blob)
   })
   return formData
 }
