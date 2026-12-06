@@ -117,7 +117,8 @@ export const mobileRepository = {
   uploadApartmentImages: async (formData: FormData): Promise<string[]> => {
     const res = await apiClient.post<{ urls: string[] }>(
       '/apartments/upload',
-      formData
+      formData,
+      { timeoutMs: 90000 }
     )
     return res?.urls || []
   },

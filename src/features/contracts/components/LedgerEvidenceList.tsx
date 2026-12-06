@@ -3,6 +3,7 @@ import type { LedgerEvidenceEntry } from './ledger-evidence-state'
 import {
   ledgerEventLabel,
   ledgerNetworkLabel,
+  ledgerStatusLabel,
   shouldShowBlockNumber,
 } from './ledger-evidence-state'
 
@@ -35,7 +36,7 @@ export function LedgerEvidenceList({
             {ledgerEventLabel(entry.event)}
           </Text>
           <Text className="text-[10px] text-muted">
-            Trạng thái: {entry.status}
+            Trạng thái: {ledgerStatusLabel(entry.status)}
           </Text>
           {entry.txHash ? (
             <Text selectable className="font-mono text-[10px] text-muted">
