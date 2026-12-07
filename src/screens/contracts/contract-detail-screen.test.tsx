@@ -103,7 +103,9 @@ vi.mock('@/features/contracts/components/OccupantRequestCard', () => ({
   OccupantRequestCard: 'OccupantRequestCard',
 }))
 vi.mock('@/features/contracts/components/use-occupant-requests', () => ({
-  useOccupantRequests: vi.fn(() => ({})),
+  useOccupantRequests: vi.fn(() => ({
+    reload: vi.fn(() => Promise.resolve()),
+  })),
 }))
 vi.mock('@/features/contracts/components/LedgerEvidenceList', () => ({
   LedgerEvidenceList: 'LedgerEvidenceList',

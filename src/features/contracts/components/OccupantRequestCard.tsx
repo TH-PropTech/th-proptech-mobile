@@ -33,8 +33,8 @@ function RequestRow({
   const person = request.occupants[0]
   return (
     <View className="gap-1 rounded-xl border border-border p-3">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 text-xs font-semibold text-fg">
+      <View className="items-start gap-1">
+        <Text className="text-xs font-semibold text-fg">
           {person?.fullName ?? 'Người ở'} ({person?.relationship ?? ''})
         </Text>
         <Badge variant="muted">{getOccupantStatusLabel(request.status)}</Badge>

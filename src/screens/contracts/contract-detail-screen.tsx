@@ -166,6 +166,7 @@ export function ContractDetailScreen({
     const results = await Promise.allSettled([
       reload(),
       changeRequests.reload(),
+      occupantRequests.reload(),
       moveOut.reload(),
       termination.reload(),
     ])
