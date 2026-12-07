@@ -14,6 +14,7 @@ export interface OccupantRequestsState {
   error: string | null
   submit: (input: CreateOccupantRequestInput) => Promise<boolean>
   respond: (requestId: string, accept: boolean) => Promise<void>
+  reload: () => Promise<void>
 }
 
 const errorMessage = (cause: unknown, fallback: string): string =>
@@ -68,6 +69,7 @@ export function useOccupantRequests(
     isLoading,
     busy,
     error,
+    reload,
     submit: input =>
       contractId
         ? run(() => createOccupantRequest(contractId, input))
