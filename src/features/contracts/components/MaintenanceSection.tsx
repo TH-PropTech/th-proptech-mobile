@@ -14,6 +14,7 @@ import {
 import { EvidencePhotoField } from './EvidencePhotoField'
 import {
   MAINTENANCE_DESCRIPTION_MAX,
+  MAINTENANCE_DESCRIPTION_MIN,
   MAINTENANCE_STATUS_LABELS,
   canSubmitMaintenance,
   isMaintenanceDescriptionValid,
@@ -23,6 +24,13 @@ interface MaintenanceSectionProps {
   contractId: string
   role: 'tenant' | 'landlord'
   contractStatus: string | undefined
+}
+
+/** Gợi ý dưới ô mô tả: cho khách biết vì sao nút Gửi chưa bật. */
+function descriptionHint(text: string): string {
+  const length = text.trim().length
+  if (length >= MAINTENANCE_DESCRIPTION_MIN) return `${length} ký tự`
+  return `Nhập ít nhất ${MAINTENANCE_DESCRIPTION_MIN} ký tự để gửi (đã nhập ${length}).`
 }
 
 /** Mục "Yêu cầu bảo trì" trong màn hợp đồng: khách thuê gửi, chủ nhà đánh dấu đã xử lý. */
@@ -93,6 +101,7 @@ export function MaintenanceSection({
             maxLength={MAINTENANCE_DESCRIPTION_MAX}
             multiline
             placeholder="Ví dụ: Vòi nước bồn rửa bị rỉ"
+            hint={descriptionHint(description)}
           />
           <EvidencePhotoField
             urls={images}

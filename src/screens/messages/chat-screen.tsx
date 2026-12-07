@@ -10,10 +10,20 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
+import { setActiveConversation } from '@/features/direct-messaging/active-conversation'
 import { useChatThread } from '@/features/direct-messaging/use-chat-thread'
 import { themeColors } from '@/shared/config/theme'
 import { AppHeader } from '@/shared/ui/app-header'
 import { Screen } from '@/shared/ui/screen'
+
+function formatTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleTimeString('vi-VN', {
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 export function ChatScreen({
   conversationId,
@@ -28,6 +38,10 @@ export function ChatScreen({
     conversationId,
     currentUserId
   )
+  useEffect(() => {
+    setActiveConversation(conversationId)
+    return (): void => setActiveConversation(null)
+  }, [conversationId])
   const [text, setText] = useState('')
   const listRef = useRef<FlatList>(null)
   // Android edge-to-edge không tự co cửa sổ khi bàn phím mở: tự chừa đúng chiều cao bàn phím.
@@ -44,6 +58,14 @@ export function ChatScreen({
       hide.remove()
     }
   }, [])
+
+  // Item cao không đều: scrollToEnd ngay lúc đo có thể hụt, nên cuộn lại ở frame kế tiếp.
+  const scrollToLatest = (): void => {
+    listRef.current?.scrollToEnd({ animated: false })
+    requestAnimationFrame(() =>
+      listRef.current?.scrollToEnd({ animated: false })
+    )
+  }
 
   const handleSend = (): void => {
     if (!text.trim()) return
@@ -64,9 +86,8 @@ export function ChatScreen({
           contentContainerClassName="gap-2 p-3"
           data={messages}
           keyExtractor={item => item.clientMessageId}
-          onContentSizeChange={() =>
-            listRef.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={scrollToLatest}
+          onLayout={scrollToLatest}
           ListEmptyComponent={
             loading ? null : (
               <Text className="py-8 text-center text-xs text-muted">
@@ -88,6 +109,9 @@ export function ChatScreen({
                     {item.content}
                   </Text>
                 </View>
+                <Text className="mt-0.5 text-[11px] text-muted">
+                  {formatTime(item.createdAt)}
+                </Text>
                 {isFailed ? (
                   <Pressable
                     accessibilityRole="button"

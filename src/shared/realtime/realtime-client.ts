@@ -40,6 +40,7 @@ export class RealtimeClient {
       : { event, handler }
     this.listeners.add(listener)
     if (this.listeners.size === 1) {
+      this.appState = AppState.currentState
       this.appStateSub = AppState.addEventListener('change', state =>
         this.handleAppState(state)
       )

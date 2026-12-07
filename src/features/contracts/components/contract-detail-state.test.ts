@@ -45,6 +45,16 @@ describe('buildProgressSteps', () => {
     expect(steps.find(step => step.key === 'document')?.state).toBe('done')
   })
 
+  it('does not mark the deposit done while a sign-first contract awaits signatures', () => {
+    const steps = buildProgressSteps({
+      status: 'awaiting-signature',
+      strategy: 'SIGN_FIRST',
+    })
+
+    expect(steps.find(step => step.key === 'deposit')?.state).toBe('upcoming')
+    expect(steps.find(step => step.key === 'signing')?.state).toBe('active')
+  })
+
   it('puts signing before the deposit for sign-first contracts', () => {
     const steps = buildProgressSteps({
       status: 'fully-signed-pending-deposit',
