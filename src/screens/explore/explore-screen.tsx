@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react'
 import {
+  ActivityIndicator,
   FlatList,
   Pressable,
   RefreshControl,
@@ -123,6 +124,20 @@ export function ExploreScreen(): React.ReactElement {
             filteredProperties={state.filtered}
             setSelectedMapProp={state.setSelectedMapProp}
           />
+
+          {state.loadingProperties && (
+            <View
+              className="absolute inset-0 items-center justify-center bg-bg/60"
+              accessible
+              accessibilityLabel="Đang tải căn hộ"
+              accessibilityState={{ busy: true }}
+            >
+              <ActivityIndicator size="large" color={themeColors.primary} />
+              <Text className="mt-2 text-xs font-medium text-muted">
+                Đang tải căn hộ…
+              </Text>
+            </View>
+          )}
 
           {/* Selected Property Popup Card */}
           <PropertyPopup
