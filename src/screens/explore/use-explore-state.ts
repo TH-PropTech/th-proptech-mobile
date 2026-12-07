@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { Alert, Linking, Platform } from 'react-native'
 import { mobileRepository } from '@/data/repository'
 import { filterProperties } from '@/domain/property-filter'
@@ -54,8 +54,6 @@ export function useExploreState(): UseExploreStateResult {
   const [loadingProperties, setLoadingProperties] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-
-  const [filtered, setFiltered] = useState<PropertyDetail[]>([])
 
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
   const [selectedMapProp, setSelectedMapProp] = useState<PropertyDetail | null>(
@@ -162,9 +160,8 @@ export function useExploreState(): UseExploreStateResult {
     setReloadKey(key => key + 1)
   }, [])
 
-  // Apply filtering
-  useEffect(() => {
-    // 1. Filter Properties
+  // Tính ngay trong lúc render (không qua effect) để không nháy "không tìm thấy" một khung hình sau khi tải xong.
+  const filtered = useMemo(() => {
     const filters: PropertyFilters = {
       query: query || undefined,
       city: selectedCity,
@@ -173,8 +170,7 @@ export function useExploreState(): UseExploreStateResult {
       onlyAvailable,
       amenities: selectedAmenities,
     }
-    const result = filterProperties(allProperties, filters) as PropertyDetail[]
-    setFiltered(result)
+    return filterProperties(allProperties, filters) as PropertyDetail[]
   }, [
     allProperties,
     query,
