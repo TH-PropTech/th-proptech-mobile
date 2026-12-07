@@ -9,6 +9,15 @@ import { realtime } from '@/shared/realtime/realtime-client'
 import { AppHeader } from '@/shared/ui/app-header'
 import { Screen } from '@/shared/ui/screen'
 
+function formatTime(iso: string): string {
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  const sameDay = date.toDateString() === new Date().toDateString()
+  return sameDay
+    ? date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    : date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
+}
+
 export function MessagesListScreen(): React.ReactElement {
   const [items, setItems] = useState<ConversationSummary[]>([])
   const [loading, setLoading] = useState(true)
@@ -54,11 +63,25 @@ export function MessagesListScreen(): React.ReactElement {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`Hội thoại với ${item.otherUserName}`}
-            onPress={() => router.push(`/messages/${item.id}` as Href)}
+            onPress={() =>
+              router.push({
+                pathname: `/messages/${item.id}`,
+                params: { title: item.otherUserName },
+              } as unknown as Href)
+            }
             className="flex-row items-center gap-3 border-b border-border px-4 py-3"
           >
             <View className="flex-1 gap-0.5">
-              <Text className="font-bold text-fg">{item.otherUserName}</Text>
+              <View className="flex-row items-center justify-between gap-2">
+                <Text className="flex-1 font-bold text-fg">
+                  {item.otherUserName}
+                </Text>
+                {item.lastMessage ? (
+                  <Text className="text-[11px] text-muted">
+                    {formatTime(item.lastMessage.createdAt)}
+                  </Text>
+                ) : null}
+              </View>
               <Text numberOfLines={1} className="text-xs text-muted">
                 {item.apartmentTitle}
               </Text>

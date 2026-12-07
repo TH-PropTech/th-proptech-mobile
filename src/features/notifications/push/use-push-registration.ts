@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { isConversationActive } from '@/features/direct-messaging/active-conversation'
 import { getPushHref } from '../lib/notification-link'
 import * as Notifications from 'expo-notifications'
 import { router, type Href } from 'expo-router'
@@ -40,13 +41,17 @@ export function usePushRegistration({
     let cancelled = false
 
     Notifications.setNotificationHandler({
-      handleNotification: () =>
-        Promise.resolve({
-          shouldShowBanner: true,
-          shouldShowList: true,
-          shouldPlaySound: true,
+      handleNotification: (notification?: Notifications.Notification) => {
+        const quiet = isConversationActive(
+          notification?.request?.content?.data as Record<string, unknown> | null
+        )
+        return Promise.resolve({
+          shouldShowBanner: !quiet,
+          shouldShowList: !quiet,
+          shouldPlaySound: !quiet,
           shouldSetBadge: false,
-        }),
+        })
+      },
     })
 
     const received = Notifications.addNotificationReceivedListener(() =>

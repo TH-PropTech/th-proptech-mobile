@@ -92,12 +92,16 @@ function isStageKey(value: string): value is StageKey {
 
 function fallbackStates(
   status: MobileContractStatus,
-  signedByBoth: boolean
+  signedByBoth: boolean,
+  strategy?: 'DEPOSIT_FIRST' | 'SIGN_FIRST'
 ): Record<StageKey, ProgressState> {
   const active = status === 'active' || status === 'completed'
   const ended = status === 'terminated' || status === 'cancelled'
+  // Ký trước, cọc sau: 'awaiting-signature' nghĩa là chưa cọc, không được coi là cọc đã xong.
   const depositDone =
-    active || status === 'deposit-paid' || status === 'awaiting-signature'
+    active ||
+    status === 'deposit-paid' ||
+    (status === 'awaiting-signature' && strategy !== 'SIGN_FIRST')
   return {
     document: status === 'draft' ? 'active' : 'done',
     deposit: depositDone
@@ -139,7 +143,11 @@ export function buildProgressSteps(input: {
         }
       })
   }
-  const states = fallbackStates(input.status, input.signedByBoth ?? false)
+  const states = fallbackStates(
+    input.status,
+    input.signedByBoth ?? false,
+    input.strategy
+  )
   const order: StageKey[] =
     input.strategy === 'SIGN_FIRST'
       ? ['document', 'signing', 'deposit', 'ledger']
