@@ -7,6 +7,12 @@
       "android": { "buildType": "apk" },
       "environment": "development",
       "env": { "EXPO_PUBLIC_SMARTCA_ENV": "DEMO" }
+    },
+    "production-apk": {
+      "distribution": "internal",
+      "autoIncrement": true,
+      "android": { "buildType": "apk" },
+      "environment": "production"
     }
   }
 }
