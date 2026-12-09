@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { cn } from '@/shared/lib/cn'
 import { TopoPattern } from './topo-pattern'
+import { KeyboardSafeView } from './keyboard-safe-view'
 
 interface ScreenProps {
   children: ReactNode
@@ -44,17 +45,19 @@ export function Screen({
       edges={['top']}
     >
       <TopoPattern />
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        refreshControl={refreshControl}
-        contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom, 16) + 24,
-        }}
-        contentContainerClassName={cn(padded && 'px-5', contentClassName)}
-      >
-        {children}
-      </ScrollView>
+      <KeyboardSafeView className="flex-1">
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          refreshControl={refreshControl}
+          contentContainerStyle={{
+            paddingBottom: Math.max(insets.bottom, 16) + 24,
+          }}
+          contentContainerClassName={cn(padded && 'px-5', contentClassName)}
+        >
+          {children}
+        </ScrollView>
+      </KeyboardSafeView>
     </SafeAreaView>
   )
 }

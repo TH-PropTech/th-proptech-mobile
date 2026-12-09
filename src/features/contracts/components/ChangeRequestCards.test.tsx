@@ -11,6 +11,8 @@ import { ChangeRequestCards } from './ChangeRequestCards'
 import type { ChangeRequestsState } from './use-change-requests'
 
 vi.mock('react-native', () => ({
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'ios' },
   ActivityIndicator: 'ActivityIndicator',
   Modal: 'Modal',
   Pressable: 'Pressable',

@@ -2,9 +2,7 @@ import React, { useEffect, useRef, useState } from 'react'
 import { isPastBookingSlot } from '@/shared/lib/booking-slots'
 import {
   FlatList,
-  KeyboardAvoidingView,
   Linking,
-  Platform,
   Pressable,
   Text,
   TextInput,
@@ -16,6 +14,7 @@ import {
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 import { AppHeader } from '@/shared/ui/app-header'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -262,10 +261,7 @@ export function AssistantScreen(): React.ReactElement {
           onDeletePress={handleClearHistory}
         />
       </View>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1 bg-transparent"
-      >
+      <KeyboardSafeView className="flex-1 bg-transparent">
         {/* Messages List */}
         <FlatList
           ref={flatListRef}
@@ -575,7 +571,7 @@ export function AssistantScreen(): React.ReactElement {
             />
           </Pressable>
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
 
       {/* Custom Confirmation Modal Overlay */}
       {showClearConfirm && (

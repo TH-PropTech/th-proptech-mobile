@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
-import { Text, View, KeyboardAvoidingView, Platform } from 'react-native'
+import { Text, View } from 'react-native'
 import { Screen } from '@/shared/ui/screen'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 import { AppHeader } from '@/shared/ui/app-header'
 import { useApp } from '@/hooks/use-app'
 import { useImagePicker } from '@/hooks/use-image-picker'
@@ -162,10 +163,7 @@ export function CreateListingScreen(): React.ReactElement {
         ))}
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        className="flex-1"
-      >
+      <KeyboardSafeView className="flex-1">
         <View className="flex-1 bg-surface-muted">
           {step === 1 && (
             <LocationForm
@@ -207,7 +205,7 @@ export function CreateListingScreen(): React.ReactElement {
             />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </KeyboardSafeView>
     </Screen>
   )
 }

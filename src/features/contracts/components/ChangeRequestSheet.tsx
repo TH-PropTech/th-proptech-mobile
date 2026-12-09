@@ -15,6 +15,7 @@ import {
   toMoneyDigits,
   type ChangeRequestDraft,
 } from './change-request-state'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 interface ChangeRequestSheetProps {
   visible: boolean
@@ -65,7 +66,7 @@ export function ChangeRequestSheet({
       transparent
       onRequestClose={onClose}
     >
-      <View className="flex-1 justify-end bg-black/50">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/50">
         <View className="max-h-[90%] rounded-t-3xl bg-surface p-5">
           <View className="mb-3 flex-row items-start justify-between gap-3">
             <View className="flex-1 gap-1">
@@ -159,7 +160,7 @@ export function ChangeRequestSheet({
             </Button>
           </ScrollView>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

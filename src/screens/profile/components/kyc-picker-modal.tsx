@@ -2,6 +2,7 @@ import * as React from 'react'
 import { FlatList, Modal, Pressable, Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { cn } from '@/shared/lib/cn'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 export interface PickerOption {
   value: string
@@ -57,7 +58,7 @@ export function PickerModal({
       animationType="slide"
       onRequestClose={close}
     >
-      <View className="flex-1 justify-end bg-black/40">
+      <KeyboardSafeView className="flex-1 justify-end bg-black/40">
         <View className="max-h-[75%] gap-3 rounded-t-3xl bg-white p-4">
           <View className="flex-row items-center justify-between">
             <Text className="font-display text-sm font-bold text-fg">
@@ -121,7 +122,7 @@ export function PickerModal({
             )}
           />
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }
