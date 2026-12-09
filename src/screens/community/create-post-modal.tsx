@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
 import type { useCommunityState } from './use-community-state'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 
 const TOPIC_LABEL = {
   qa: 'Hỏi đáp',
@@ -62,10 +63,11 @@ export function CreatePostModal({
             </TouchableOpacity>
           </View>
 
-          <ScrollView
+          <KeyboardAwareScrollView
+            bottomOffset={16}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             className="gap-4"
-            keyboardShouldPersistTaps="handled"
           >
             <View className="gap-1.5">
               <Text className="font-semibold text-[10px] text-muted uppercase tracking-wider">
@@ -197,7 +199,7 @@ export function CreatePostModal({
                 )}
               </ScrollView>
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           <Button
             className="w-full py-3 mt-2 bg-primary"

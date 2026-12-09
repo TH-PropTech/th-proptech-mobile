@@ -5,10 +5,10 @@ import * as Haptics from 'expo-haptics'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
 import { AssistantFab } from '@/screens/assistant/assistant-fab'
+import { TAB_BAR_HEIGHT } from '@/shared/config/tab-bar'
 
 const PRIMARY = '#C65A3A'
 const INACTIVE = '#7A6A61'
-const BAR_HEIGHT = 60
 
 const tabs = {
   index: { title: 'Trang chủ', icons: ['home-outline', 'home'] },
@@ -44,7 +44,7 @@ function TabBar({ state, navigation }: TabBarProps): React.ReactElement {
     <View
       className="flex-row bg-[#FFFDF9]"
       style={{
-        height: BAR_HEIGHT + insets.bottom,
+        height: TAB_BAR_HEIGHT + insets.bottom,
         paddingBottom: insets.bottom,
       }}
     >
@@ -134,7 +134,7 @@ export default function TabLayout(): React.ReactElement {
 
       {!isAssistantActive && (
         <AssistantFab
-          bottom={BAR_HEIGHT + insets.bottom + 8}
+          bottom={TAB_BAR_HEIGHT + insets.bottom + 8}
           onPress={() => router.push('/(tabs)/assistant')}
         />
       )}

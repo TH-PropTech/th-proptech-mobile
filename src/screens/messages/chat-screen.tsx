@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
   FlatList,
-  Keyboard,
   Pressable,
   Text,
   TextInput,
@@ -15,6 +14,11 @@ import { useChatThread } from '@/features/direct-messaging/use-chat-thread'
 import { themeColors } from '@/shared/config/theme'
 import { AppHeader } from '@/shared/ui/app-header'
 import { Screen } from '@/shared/ui/screen'
+import {
+  KeyboardComposer,
+  KeyboardListSpacer,
+} from '@/shared/ui/keyboard-composer'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 function formatTime(iso: string): string {
   const date = new Date(iso)
@@ -43,29 +47,9 @@ export function ChatScreen({
     return (): void => setActiveConversation(null)
   }, [conversationId])
   const [text, setText] = useState('')
-  const listRef = useRef<FlatList>(null)
-  // Android edge-to-edge không tự co cửa sổ khi bàn phím mở: tự chừa đúng chiều cao bàn phím.
-  const [keyboardHeight, setKeyboardHeight] = useState(0)
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', event =>
-      setKeyboardHeight(event.endCoordinates.height)
-    )
-    const hide = Keyboard.addListener('keyboardDidHide', () =>
-      setKeyboardHeight(0)
-    )
-    return (): void => {
-      show.remove()
-      hide.remove()
-    }
-  }, [])
-
-  // Item cao không đều: scrollToEnd ngay lúc đo có thể hụt, nên cuộn lại ở frame kế tiếp.
-  const scrollToLatest = (): void => {
-    listRef.current?.scrollToEnd({ animated: false })
-    requestAnimationFrame(() =>
-      listRef.current?.scrollToEnd({ animated: false })
-    )
-  }
+  const insets = useSafeAreaInsets()
+  // Danh sách đảo ngược: tin mới nhất ở index 0, nằm sát composer.
+  const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
 
   const handleSend = (): void => {
     if (!text.trim()) return
@@ -76,18 +60,17 @@ export function ChatScreen({
   return (
     <Screen scroll={false} padded={false}>
       <AppHeader title={title || 'Trò chuyện'} showBack />
-      <View className="flex-1" style={{ paddingBottom: keyboardHeight }}>
+      <View className="flex-1">
         {loading ? (
           <ActivityIndicator className="mt-6" color={themeColors.primary} />
         ) : null}
         <FlatList
-          ref={listRef}
+          inverted
           className="flex-1 bg-surface-muted"
           contentContainerClassName="gap-2 p-3"
-          data={messages}
+          data={invertedMessages}
           keyExtractor={item => item.clientMessageId}
-          onContentSizeChange={scrollToLatest}
-          onLayout={scrollToLatest}
+          ListHeaderComponent={<KeyboardListSpacer />}
           ListEmptyComponent={
             loading ? null : (
               <Text className="py-8 text-center text-xs text-muted">
@@ -126,26 +109,31 @@ export function ChatScreen({
             )
           }}
         />
-        <View className="flex-row items-center gap-2 border-t border-border bg-surface p-2">
-          <TextInput
-            accessibilityLabel="Nội dung tin nhắn"
-            value={text}
-            onChangeText={setText}
-            maxLength={2000}
-            placeholder="Nhập tin nhắn..."
-            placeholderTextColor={themeColors.muted}
-            className="min-h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-fg"
-          />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Gửi tin nhắn"
-            disabled={!text.trim()}
-            onPress={handleSend}
-            className="h-11 w-11 items-center justify-center rounded-xl bg-primary"
-          >
-            <Ionicons name="send" size={18} color="#FFFDF9" />
-          </Pressable>
-        </View>
+        <KeyboardComposer
+          closedPadding={insets.bottom}
+          className="border-t border-border bg-surface"
+        >
+          <View className="flex-row items-center gap-2 p-2">
+            <TextInput
+              accessibilityLabel="Nội dung tin nhắn"
+              value={text}
+              onChangeText={setText}
+              maxLength={2000}
+              placeholder="Nhập tin nhắn..."
+              placeholderTextColor={themeColors.muted}
+              className="min-h-11 flex-1 rounded-xl border border-border bg-surface px-3 text-fg"
+            />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Gửi tin nhắn"
+              disabled={!text.trim()}
+              onPress={handleSend}
+              className="h-11 w-11 items-center justify-center rounded-xl bg-primary"
+            >
+              <Ionicons name="send" size={18} color="#FFFDF9" />
+            </Pressable>
+          </View>
+        </KeyboardComposer>
       </View>
     </Screen>
   )

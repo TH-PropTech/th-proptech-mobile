@@ -4,7 +4,6 @@ import {
   View,
   Text,
   Pressable,
-  ScrollView,
   TextInput,
   ActivityIndicator,
   useWindowDimensions,
@@ -18,6 +17,7 @@ import {
 import { MatchScoreRing } from './match-score-ring'
 import { ContributionBars } from './contribution-bars'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 
 interface RecommendationModalProps {
   visible: boolean
@@ -114,7 +114,9 @@ export function RecommendationModal({
           </View>
 
           {/* Form / Scroll Container */}
-          <ScrollView
+          <KeyboardAwareScrollView
+            bottomOffset={16}
+            keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             className="flex-1 py-4"
             contentContainerStyle={{ paddingBottom: 40 }}
@@ -486,7 +488,7 @@ export function RecommendationModal({
                 )}
               </View>
             )}
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           {/* Footer Navigation buttons */}
           <View className="border-t border-[#E3D8D0]/60 pt-4 flex-row justify-between items-center">

@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
   Text,
   TextInput,
   View,
@@ -22,6 +21,7 @@ import {
   type ViewingNoteDraft,
 } from './viewing-note-form'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 
 const RATING_FIELDS: { key: ViewingNoteRating; label: string }[] = [
   { key: 'noise', label: 'Yên tĩnh' },
@@ -136,7 +136,12 @@ export function ViewingNoteSheet({
             </Pressable>
           </View>
 
-          <ScrollView className="mt-4" contentContainerClassName="pb-6">
+          <KeyboardAwareScrollView
+            bottomOffset={16}
+            keyboardShouldPersistTaps="handled"
+            className="mt-4"
+            contentContainerClassName="pb-6"
+          >
             {loading ? (
               <View className="items-center py-6">
                 <ActivityIndicator color={themeColors.primary} />
@@ -269,7 +274,7 @@ export function ViewingNoteSheet({
                 </Pressable>
               ) : null}
             </View>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
       </KeyboardSafeView>
     </Modal>

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
+import { Alert, Pressable, Text, View } from 'react-native'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 import { router, useLocalSearchParams } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
@@ -94,7 +95,9 @@ export function BookingScreen(): React.ReactElement {
       <View className="px-5">
         <AppHeader title="Đặt lịch xem nhà" />
       </View>
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={16}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingHorizontal: 20,
@@ -267,7 +270,7 @@ export function BookingScreen(): React.ReactElement {
             Xác nhận Đặt lịch hẹn
           </Button>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   )
 }
