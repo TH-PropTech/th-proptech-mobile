@@ -11,6 +11,7 @@
     "production-apk": {
       "distribution": "internal",
       "autoIncrement": true,
+      "channel": "production",
       "android": { "buildType": "apk" },
       "environment": "production"
     }
