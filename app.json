@@ -8,6 +8,10 @@
     "scheme": "thproptech",
     "userInterfaceStyle": "light",
     "icon": "./public/logo.png",
+    "runtimeVersion": { "policy": "fingerprint" },
+    "updates": {
+      "url": "https://u.expo.dev/9b5cc11a-c714-4e44-a386-30a45a01024e"
+    },
     "plugins": [
       "expo-router",
       "expo-font",
