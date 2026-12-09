@@ -9,6 +9,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { ProfileHeader } from './profile-header'
 
 vi.mock('react-native', () => ({
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'ios' },
   Text: 'Text',
   View: 'View',
   Modal: 'Modal',

@@ -12,6 +12,8 @@ import { KycDateField } from './kyc-date-field'
 import { PickerModal } from './kyc-picker-modal'
 
 vi.mock('react-native', () => ({
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'ios' },
   View: 'View',
   Text: 'Text',
   Pressable: 'Pressable',

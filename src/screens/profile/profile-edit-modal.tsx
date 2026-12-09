@@ -11,6 +11,7 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { apiClient, ApiClientError } from '@/shared/api/api-client'
 import { themeColors } from '@/shared/config/theme'
+import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 
 const VN_PHONE_REGEX = /^(0|\+84)(3|5|7|8|9)[0-9]{8}$/
 // Giữ đồng bộ với backend (update-user-profile.dto.ts) và web (profile-edit-form.tsx)
@@ -159,7 +160,7 @@ export function ProfileEditModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View className="flex-1 bg-black/50 justify-center items-center p-4">
+      <KeyboardSafeView className="flex-1 bg-black/50 justify-center items-center p-4">
         <View className="bg-white rounded-2xl p-5 w-full max-w-sm gap-4 border border-border shadow-lg">
           <View className="flex-row justify-between items-center pb-2 border-b border-border/50">
             <Text className="font-display font-bold text-sm text-fg">
@@ -258,7 +259,7 @@ export function ProfileEditModal({
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardSafeView>
     </Modal>
   )
 }

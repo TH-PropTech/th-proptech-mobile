@@ -16,6 +16,8 @@ import {
 } from './profile-edit-modal'
 
 vi.mock('react-native', () => ({
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'ios' },
   Text: 'Text',
   View: 'View',
   Modal: 'Modal',

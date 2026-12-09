@@ -10,6 +10,8 @@ import { useVietnamLocations } from '../lib/use-vietnam-locations'
 import { KycStep2 } from './kyc-step2'
 
 vi.mock('react-native', () => ({
+  KeyboardAvoidingView: 'KeyboardAvoidingView',
+  Platform: { OS: 'ios' },
   View: 'View',
   Text: 'Text',
   Pressable: 'Pressable',
