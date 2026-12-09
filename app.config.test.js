@@ -34,6 +34,18 @@ describe('Expo SmartCA app config', () => {
     expect(() => createExpoConfig({ config: {} }, environment)).toThrow(error)
   })
 
+  it('reads without SmartCA variables locally, for eas-cli before it loads EAS variables', () => {
+    const result = createExpoConfig({ config: {} }, {})
+
+    expect(result.android.package).toBe('vn.thproptech.mobile')
+  })
+
+  it('still rejects missing SmartCA variables on the EAS build worker', () => {
+    expect(() =>
+      createExpoConfig({ config: {} }, { EAS_BUILD: 'true' })
+    ).toThrow('SMARTCA_CLIENT_ID_MISSING')
+  })
+
   describe('google-services.json', () => {
     const base = {
       EXPO_PUBLIC_SMARTCA_CLIENT_ID: 'client-id',

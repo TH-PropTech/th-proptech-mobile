@@ -4,17 +4,23 @@ const SMARTCA_PLUGIN = './plugins/with-vnpt-smartca'
 const SMARTCA_ENVIRONMENTS = new Set(['DEMO', 'PRODUCTION'])
 
 function createExpoConfig({ config }, environment) {
-  const clientId = environment.EXPO_PUBLIC_SMARTCA_CLIENT_ID?.trim()
-  if (!clientId) throw new Error('SMARTCA_CLIENT_ID_MISSING')
-
-  const smartCaEnvironment = environment.EXPO_PUBLIC_SMARTCA_ENV?.trim()
-  if (!smartCaEnvironment || !SMARTCA_ENVIRONMENTS.has(smartCaEnvironment)) {
-    throw new Error('SMARTCA_ENV_INVALID')
-  }
-
   const baseConfig = {
     ...staticConfig.expo,
     ...config,
+  }
+
+  const clientId = environment.EXPO_PUBLIC_SMARTCA_CLIENT_ID?.trim()
+  const smartCaEnvironment = environment.EXPO_PUBLIC_SMARTCA_ENV?.trim()
+
+  // eas-cli reads this config locally before it loads the EAS variables; the
+  // build worker (EAS_BUILD=true) still gets the strict checks below.
+  if (!clientId && !smartCaEnvironment && environment.EAS_BUILD !== 'true') {
+    return baseConfig
+  }
+
+  if (!clientId) throw new Error('SMARTCA_CLIENT_ID_MISSING')
+  if (!smartCaEnvironment || !SMARTCA_ENVIRONMENTS.has(smartCaEnvironment)) {
+    throw new Error('SMARTCA_ENV_INVALID')
   }
   const plugins = (baseConfig.plugins ?? []).filter(plugin => {
     const pluginName = Array.isArray(plugin) ? plugin[0] : plugin
