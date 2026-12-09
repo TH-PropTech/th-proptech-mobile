@@ -16,7 +16,7 @@ export function AuthShell({
   children,
 }: AuthShellProps): React.ReactElement {
   return (
-    <Screen contentClassName="pt-10 px-5 pb-10">
+    <Screen keyboardToolbar contentClassName="pt-10 px-5 pb-10">
       {/* Brand Logo Header */}
       <View className="items-center gap-2 mb-8">
         <Image

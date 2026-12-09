@@ -1,10 +1,11 @@
 import React, { useId, useMemo, useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Modal, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { themeColors } from '@/shared/config/theme'
 import { Button } from '@/shared/ui/button'
 import { DatePickerField } from '@/shared/ui/date-picker-field'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 import { Notice } from '@/shared/ui/notice'
 import { TextField } from '@/shared/ui/text-field'
 import type {
@@ -197,7 +198,11 @@ function TerminationWizardForm({
           </View>
 
           {/* Body */}
-          <ScrollView className="my-3">
+          <KeyboardAwareScrollView
+            bottomOffset={16}
+            keyboardShouldPersistTaps="handled"
+            className="my-3"
+          >
             {errorMsg ? (
               <View className="mb-3">
                 <Notice title="Thông báo" message={errorMsg} variant="danger" />
@@ -497,7 +502,7 @@ function TerminationWizardForm({
                 </Pressable>
               </View>
             ) : null}
-          </ScrollView>
+          </KeyboardAwareScrollView>
 
           {/* Sticky Footer */}
           <View className="mt-2 flex-row gap-2 border-t border-border pt-3">

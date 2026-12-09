@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { isPastBookingSlot } from '@/shared/lib/booking-slots'
 import {
   FlatList,
@@ -14,7 +14,11 @@ import {
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
-import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import {
+  KeyboardComposer,
+  KeyboardListSpacer,
+} from '@/shared/ui/keyboard-composer'
+import { TAB_BAR_HEIGHT } from '@/shared/config/tab-bar'
 import { AppHeader } from '@/shared/ui/app-header'
 import { formatMonthlyRent } from '@/shared/lib/format'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -115,6 +119,7 @@ export function AssistantScreen(): React.ReactElement {
   const [deviceId, setDeviceId] = useState<string | null>(null)
 
   const flatListRef = useRef<FlatList>(null)
+  const tabBarHeight = TAB_BAR_HEIGHT + insets.bottom
 
   useEffect(() => {
     let active = true
@@ -241,11 +246,12 @@ export function AssistantScreen(): React.ReactElement {
 
   // Welcome state: only the greeting so far. Hero scales with screen height so small phones keep room for chat.
   const isWelcome = messages.length <= 1 && !isTyping
+  const invertedMessages = useMemo(() => [...messages].reverse(), [messages])
   const heroSize = Math.round(Math.min(120, Math.max(72, windowHeight * 0.14)))
 
   useEffect(() => {
     setTimeout(() => {
-      flatListRef.current?.scrollToEnd({ animated: true })
+      flatListRef.current?.scrollToOffset({ offset: 0, animated: true })
     }, 200)
   }, [messages, isTyping])
 
@@ -261,11 +267,12 @@ export function AssistantScreen(): React.ReactElement {
           onDeletePress={handleClearHistory}
         />
       </View>
-      <KeyboardSafeView className="flex-1 bg-transparent">
-        {/* Messages List */}
+      <View className="flex-1 bg-transparent">
+        {/* Messages List (inverted: index 0 is the newest, so the header sits at the bottom) */}
         <FlatList
           ref={flatListRef}
-          data={messages}
+          inverted
+          data={invertedMessages}
           keyExtractor={item => item.id}
           contentContainerStyle={{
             paddingHorizontal: 20,
@@ -274,26 +281,29 @@ export function AssistantScreen(): React.ReactElement {
             gap: 16,
           }}
           showsVerticalScrollIndicator={false}
-          ListHeaderComponent={
+          ListFooterComponent={
             isWelcome ? (
               <View className="items-center pt-2">
                 <AssistantMascot size={heroSize} isAnimated />
               </View>
             ) : null
           }
-          ListFooterComponent={
-            isTyping ? (
-              <View className="flex-row justify-start mt-2">
-                <View className="mr-2.5 mt-1">
-                  <AssistantMascot headOnly size={AVATAR_SIZE} />
+          ListHeaderComponent={
+            <>
+              <KeyboardListSpacer coveredHeight={tabBarHeight} />
+              {isTyping ? (
+                <View className="flex-row justify-start mt-2">
+                  <View className="mr-2.5 mt-1">
+                    <AssistantMascot headOnly size={AVATAR_SIZE} />
+                  </View>
+                  <View className="max-w-[78%] bg-surface border border-border rounded-2xl rounded-tl-none px-4 py-3">
+                    <Text className="font-body text-sm text-muted">
+                      Trợ lý đang trả lời...
+                    </Text>
+                  </View>
                 </View>
-                <View className="max-w-[78%] bg-surface border border-border rounded-2xl rounded-tl-none px-4 py-3">
-                  <Text className="font-body text-sm text-muted">
-                    Trợ lý đang trả lời...
-                  </Text>
-                </View>
-              </View>
-            ) : null
+              ) : null}
+            </>
           }
           renderItem={({ item }) => {
             const isUser = item.sender === 'user'
@@ -523,55 +533,58 @@ export function AssistantScreen(): React.ReactElement {
           }}
         />
 
-        {/* Suggestion Chips */}
-        <View className="py-2">
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
-          >
-            {quickPrompts.map(prompt => (
-              <Pressable
-                key={prompt}
-                onPress={() => handleSend(prompt)}
-                className="bg-surface border border-border rounded-full px-4 py-2 active:bg-surface-muted"
-              >
-                <Text className="font-semibold text-xs text-primary">
-                  {prompt}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Input Bar */}
-        <View
-          style={{ paddingBottom: Math.max(insets.bottom, 16) }}
-          className="border-t border-border bg-surface px-5 pt-4 pb-4 flex-row items-center gap-3"
+        <KeyboardComposer
+          closedPadding={Math.max(insets.bottom, 16)}
+          coveredHeight={tabBarHeight}
+          className="border-t border-border bg-surface"
         >
-          <TextInput
-            className="flex-1 bg-surface-muted border border-border rounded-xl px-4 py-2.5 font-body text-sm text-fg"
-            placeholder="Hỏi trợ lý AI..."
-            value={inputValue}
-            onChangeText={setInputValue}
-            placeholderTextColor="#A49389"
-            onSubmitEditing={() => handleSend(inputValue)}
-          />
-          <Pressable
-            onPress={() => handleSend(inputValue)}
-            disabled={!inputValue.trim()}
-            className={`h-11 w-11 items-center justify-center rounded-xl ${
-              inputValue.trim() ? 'bg-primary' : 'bg-surface-muted'
-            }`}
-          >
-            <Ionicons
-              name="send"
-              size={18}
-              color={inputValue.trim() ? '#FFFFFF' : '#A49389'}
+          {/* Suggestion Chips */}
+          <View className="py-2">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+            >
+              {quickPrompts.map(prompt => (
+                <Pressable
+                  key={prompt}
+                  onPress={() => handleSend(prompt)}
+                  className="bg-surface border border-border rounded-full px-4 py-2 active:bg-surface-muted"
+                >
+                  <Text className="font-semibold text-xs text-primary">
+                    {prompt}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+
+          {/* Input Bar */}
+          <View className="px-5 pt-4 pb-4 flex-row items-center gap-3">
+            <TextInput
+              className="flex-1 bg-surface-muted border border-border rounded-xl px-4 py-2.5 font-body text-sm text-fg"
+              placeholder="Hỏi trợ lý AI..."
+              value={inputValue}
+              onChangeText={setInputValue}
+              placeholderTextColor="#A49389"
+              onSubmitEditing={() => handleSend(inputValue)}
             />
-          </Pressable>
-        </View>
-      </KeyboardSafeView>
+            <Pressable
+              onPress={() => handleSend(inputValue)}
+              disabled={!inputValue.trim()}
+              className={`h-11 w-11 items-center justify-center rounded-xl ${
+                inputValue.trim() ? 'bg-primary' : 'bg-surface-muted'
+              }`}
+            >
+              <Ionicons
+                name="send"
+                size={18}
+                color={inputValue.trim() ? '#FFFFFF' : '#A49389'}
+              />
+            </Pressable>
+          </View>
+        </KeyboardComposer>
+      </View>
 
       {/* Custom Confirmation Modal Overlay */}
       {showClearConfirm && (

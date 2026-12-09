@@ -4,7 +4,6 @@ import {
   ActivityIndicator,
   Modal,
   Pressable,
-  ScrollView,
   Switch,
   Text,
   TextInput,
@@ -50,6 +49,7 @@ import {
   type RentalDetailsErrors,
 } from './rental-application-details'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 
 interface RentalApplicationSheetProps {
   visible: boolean
@@ -373,7 +373,11 @@ export function RentalApplicationSheet({
             <ExecutionPolicySummary policy={submittedExecutionPolicy} />
           ) : null}
           {!loading && context && canApply && !submitted ? (
-            <ScrollView contentContainerClassName="gap-4">
+            <KeyboardAwareScrollView
+              bottomOffset={16}
+              keyboardShouldPersistTaps="handled"
+              contentContainerClassName="gap-4"
+            >
               <Text className="text-xs font-semibold text-muted">
                 Bước {step}/3
               </Text>
@@ -623,7 +627,7 @@ export function RentalApplicationSheet({
                   </View>
                 </>
               ) : null}
-            </ScrollView>
+            </KeyboardAwareScrollView>
           ) : null}
         </View>
       </KeyboardSafeView>

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons'
 import { useState } from 'react'
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native'
+import { Modal, Pressable, Text, View } from 'react-native'
 import { themeColors } from '@/shared/config/theme'
 import { Button } from '@/shared/ui/button'
 import { TextField } from '@/shared/ui/text-field'
@@ -16,6 +16,7 @@ import {
   type ChangeRequestDraft,
 } from './change-request-state'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 
 interface ChangeRequestSheetProps {
   visible: boolean
@@ -87,7 +88,8 @@ export function ChangeRequestSheet({
               <Ionicons name="close" size={22} color={themeColors.fg} />
             </Pressable>
           </View>
-          <ScrollView
+          <KeyboardAwareScrollView
+            bottomOffset={16}
             keyboardShouldPersistTaps="handled"
             contentContainerClassName="gap-4 pb-4"
           >
@@ -158,7 +160,7 @@ export function ChangeRequestSheet({
             >
               Gửi yêu cầu
             </Button>
-          </ScrollView>
+          </KeyboardAwareScrollView>
         </View>
       </KeyboardSafeView>
     </Modal>

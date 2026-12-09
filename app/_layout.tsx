@@ -11,6 +11,7 @@ import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { AppProvider } from '@/providers/app-provider'
+import { KeyboardProvider } from 'react-native-keyboard-controller'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { Toast } from '@/shared/ui/toast'
 
@@ -34,13 +35,18 @@ export default function RootLayout(): React.ReactElement | null {
 
   return (
     <SafeAreaProvider>
-      <AppProvider>
-        <StatusBar style="dark" />
-        <Toast />
-        <Stack
-          screenOptions={{ headerShown: false, animation: 'slide_from_right' }}
-        />
-      </AppProvider>
+      <KeyboardProvider>
+        <AppProvider>
+          <StatusBar style="dark" />
+          <Toast />
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: 'slide_from_right',
+            }}
+          />
+        </AppProvider>
+      </KeyboardProvider>
     </SafeAreaProvider>
   )
 }

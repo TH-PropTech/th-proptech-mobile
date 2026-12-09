@@ -1,12 +1,7 @@
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
+import { FORM_TOOLBAR_SCROLL_OFFSET } from '@/shared/ui/form-keyboard-toolbar'
 import { useState, useEffect } from 'react'
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-} from 'react-native'
+import { ActivityIndicator, Alert, Pressable, Text, View } from 'react-native'
 import { router } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
@@ -263,7 +258,7 @@ export function KYCScreen(): React.ReactElement {
   }
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} keyboardToolbar>
       {/* Top Header */}
       <View className="flex-row items-center px-5 py-4 border-b border-border bg-surface justify-between">
         <View className="flex-row items-center">
@@ -369,7 +364,9 @@ export function KYCScreen(): React.ReactElement {
         </View>
       )}
 
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={FORM_TOOLBAR_SCROLL_OFFSET}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
         className="flex-1 bg-slate-50/20"
       >
@@ -433,7 +430,7 @@ export function KYCScreen(): React.ReactElement {
             )}
           </View>
         )}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   )
 }

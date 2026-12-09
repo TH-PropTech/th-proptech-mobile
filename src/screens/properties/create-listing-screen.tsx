@@ -118,7 +118,7 @@ export function CreateListingScreen(): React.ReactElement {
   }
 
   return (
-    <Screen scroll={false} padded={false}>
+    <Screen scroll={false} padded={false} keyboardToolbar>
       <AppHeader
         title={isEditMode ? 'Chỉnh sửa & Nộp lại' : 'Đăng tin cho thuê'}
         showBack
