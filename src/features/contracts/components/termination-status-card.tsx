@@ -157,7 +157,7 @@ export function TerminationStatusCard({
 
         <View className="flex-row">
           <Badge variant={getBadgeVariant()}>
-            {getTerminationStatusLabel(request.status)}
+            {getTerminationStatusLabel(request.status, request.initiatorRole)}
           </Badge>
         </View>
 
@@ -189,7 +189,8 @@ export function TerminationStatusCard({
 
         <View className="border-t border-border/50 pt-2">
           <Text className="text-[11px] font-bold text-muted">
-            Người khởi tạo ({getTerminationRoleLabel(request.initiatorRole)}):
+            Lý do (
+            {getTerminationRoleLabel(request.initiatorRole).toLowerCase()} gửi):
           </Text>
           <Text className="text-xs text-fg mt-0.5">{request.reason}</Text>
         </View>
@@ -317,7 +318,7 @@ export function TerminationStatusCard({
                   onPress={() => void onCancel?.(request._id)}
                   loading={busy}
                   disabled={busy}
-                  accessibilityLabel="Thu hồi đề nghị chấm dứt"
+                  accessibilityLabel="Rút lại đề nghị chấm dứt"
                   icon={
                     <Ionicons
                       name="arrow-undo-outline"
@@ -326,7 +327,7 @@ export function TerminationStatusCard({
                     />
                   }
                 >
-                  Thu hồi đề nghị
+                  Rút lại đề nghị
                 </Button>
               ) : null}
             </>
@@ -342,7 +343,7 @@ export function TerminationStatusCard({
               onPress={() => void onCancel?.(request._id)}
               loading={busy}
               disabled={busy}
-              accessibilityLabel="Thu hồi thông báo chấm dứt"
+              accessibilityLabel="Rút lại thông báo chấm dứt"
               icon={
                 <Ionicons
                   name="arrow-undo-outline"
@@ -351,7 +352,7 @@ export function TerminationStatusCard({
                 />
               }
             >
-              Thu hồi thông báo
+              Rút lại thông báo
             </Button>
           ) : null}
 

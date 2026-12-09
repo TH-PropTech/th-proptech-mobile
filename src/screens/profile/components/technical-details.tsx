@@ -13,7 +13,7 @@ export interface TechnicalDetailsProps {
  * Bảng chính chỉ hiện chuỗi rút gọn.
  */
 export function TechnicalDetails({
-  label = 'Chi tiết kỹ thuật',
+  label = 'Thông tin chi tiết',
   value,
 }: TechnicalDetailsProps): React.ReactElement {
   const [expanded, setExpanded] = useState(false)

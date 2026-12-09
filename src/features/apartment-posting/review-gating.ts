@@ -1,5 +1,5 @@
 export const COMMITMENT_TEXT = 'Tôi cam kết thông tin cung cấp chính xác 100%.'
-export const SUBMIT_LABEL = 'Gửi bài đăng chờ duyệt'
+export const SUBMIT_LABEL = 'Gửi tin để duyệt'
 export const RESUBMIT_LABEL = 'Nộp lại & Yêu cầu duyệt'
 
 interface SubmitState {

@@ -445,7 +445,7 @@ export function RentalApplicationSheet({
                   </Pressable>
                   {!canContinue ? (
                     <Text className="text-xs text-muted">
-                      Chọn ngày chuyển vào và nhập nghề nghiệp để tiếp tục.
+                      Chọn ngày dọn vào và nhập nghề nghiệp để tiếp tục.
                     </Text>
                   ) : null}
                 </>
@@ -816,8 +816,7 @@ function RentalPackageSelector({
               đ/tháng
             </Text>
             <Text className="mt-1 text-xs text-muted">
-              Tiền cọc dự kiến {formatMoney(item.resolvedDepositAmount)} đ ·
-              phiên bản {item.version}
+              Tiền cọc dự kiến {formatMoney(item.resolvedDepositAmount)} đ
             </Text>
           </Pressable>
         )

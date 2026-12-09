@@ -58,13 +58,13 @@ describe('ProfileHeader', () => {
   it('shows initials and the verified badge when KYC is done', () => {
     const text = textOf(render(true).root)
     expect(text).toContain('NN')
-    expect(text).toContain('KYC ĐÃ XÁC MINH')
+    expect(text).toContain('ĐÃ XÁC MINH DANH TÍNH')
     expect(text).not.toContain('Yêu cầu xác minh')
   })
 
   it('prompts verification when KYC is missing', () => {
     const text = textOf(render(false).root)
-    expect(text).toContain('CHƯA XÁC MINH KYC')
+    expect(text).toContain('CHƯA XÁC MINH DANH TÍNH')
     expect(text).toContain('Yêu cầu xác minh danh tính')
   })
 

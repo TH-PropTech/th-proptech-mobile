@@ -20,16 +20,16 @@ const STATUS_LABELS: Record<string, string> = {
   pending: 'Đang chờ xác nhận',
   processing: 'Đang ghi nhận',
   'confirmed-simulation': 'Đã xác nhận (thử nghiệm)',
-  'confirmed-fabric': 'Đã xác nhận trên sổ cái',
+  'confirmed-fabric': 'Đã xác nhận lưu trữ',
   'failed-retryable': 'Ghi nhận lỗi, đang thử lại',
   'failed-terminal': 'Ghi nhận thất bại',
-  'integrity-mismatch': 'Nội dung không khớp bản đã khóa',
+  'integrity-mismatch': 'Nội dung không khớp bản đã chốt',
   confirmed: 'Đã xác nhận',
   failed: 'Ghi nhận thất bại',
 }
 
 export function ledgerStatusLabel(status: string): string {
-  return STATUS_LABELS[status] ?? status
+  return STATUS_LABELS[status] ?? 'Không xác định'
 }
 
 function normalizedEventKey(event: string): string {
@@ -48,13 +48,6 @@ export function ledgerNetworkLabel(
   networkMode: 'simulation' | 'fabric'
 ): string {
   return networkMode === 'fabric'
-    ? 'Lưu vết chống sửa đổi'
+    ? 'Lưu trữ chống sửa đổi'
     : 'Chế độ thử nghiệm'
-}
-
-export function shouldShowBlockNumber(
-  networkMode: 'simulation' | 'fabric',
-  blockNumber: number | null | undefined
-): boolean {
-  return networkMode === 'fabric' && blockNumber != null
 }

@@ -9,6 +9,7 @@ interface EvidencePhotoFieldProps {
   urls: string[]
   onChange: (urls: string[]) => void
   disabled?: boolean
+  captureLabel?: string
 }
 
 /** Ảnh chứng từ của một khoản khấu trừ: chụp hoặc chọn, tải lên ngay, tối đa 5 ảnh. */
@@ -16,6 +17,7 @@ export function EvidencePhotoField({
   urls,
   onChange,
   disabled = false,
+  captureLabel = 'Chụp ảnh chứng từ',
 }: EvidencePhotoFieldProps): React.ReactElement {
   const { images, pickImage, takePhoto, clearImages } = useImagePicker()
   const { uploading, uploadImages } = useUploadImages()
@@ -75,7 +77,7 @@ export function EvidencePhotoField({
             disabled={disabled || uploading}
             onPress={() => void takePhoto()}
           >
-            Chụp ảnh chứng từ
+            {captureLabel}
           </Button>
           <Button
             variant="secondary"

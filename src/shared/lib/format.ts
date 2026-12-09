@@ -55,3 +55,30 @@ export function formatDate(
     year: 'numeric',
   }).format(date)
 }
+
+/** Ngày giờ theo chuẩn Việt Nam `dd/MM/yyyy HH:mm` (24 giờ, không giây), múi giờ Asia/Ho_Chi_Minh. */
+export function formatDateTime(
+  value: string | number | Date | null | undefined
+): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  if (isNaN(date.getTime())) return '—'
+  const parts = new Intl.DateTimeFormat('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date)
+  const part = (type: string): string =>
+    parts.find(item => item.type === type)?.value ?? ''
+  return `${part('day')}/${part('month')}/${part('year')} ${part('hour')}:${part('minute')}`
+}
+
+/** Kỳ tiền thuê `2026-12` thành `tháng 12/2026`; chuỗi không đúng dạng giữ nguyên. */
+export function formatPeriodKey(periodKey: string): string {
+  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodKey.trim())
+  return match ? `tháng ${match[2]}/${match[1]}` : periodKey
+}

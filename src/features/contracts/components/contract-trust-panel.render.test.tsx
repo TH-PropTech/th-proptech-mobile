@@ -103,16 +103,16 @@ describe('MobileContractTrustPanel copy', () => {
     const r = await render()
     const text = textOf(r.root)
     expect(text).toContain('Bản PDF hợp đồng')
-    expect(text).toContain('Chi tiết kỹ thuật')
+    expect(text).toContain('Thông tin chi tiết')
     expect(text).not.toMatch(BANNED)
   })
 
-  it('reveals raw codes only after expanding "Chi tiết kỹ thuật"', async () => {
+  it('reveals raw codes only after expanding "Thông tin chi tiết"', async () => {
     const r = await render()
     const toggle = r.root.findAll(
       n =>
         String(n.type) === 'Pressable' &&
-        textOf(n).includes('Chi tiết kỹ thuật')
+        textOf(n).includes('Thông tin chi tiết')
     )[0]
     expect(toggle).toBeDefined()
     await act(async () => {
@@ -120,7 +120,6 @@ describe('MobileContractTrustPanel copy', () => {
     })
     const text = textOf(r.root)
     expect(text).toContain('HD-APP-6ae16b99be21052ded0073a7')
-    expect(text).toContain('VN_INDIVIDUAL_RESIDENTIAL_LEASE@3')
     expect(text).toContain('TX-1')
   })
 

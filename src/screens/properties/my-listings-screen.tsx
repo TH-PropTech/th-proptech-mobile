@@ -42,7 +42,7 @@ export function MyListingsScreen(): React.ReactElement {
       const data = await mobileRepository.getMyListings()
       setListings(data)
     } catch {
-      showToast('Không thể tải danh sách bài đăng', 'error')
+      showToast('Không thể tải danh sách tin đăng', 'error')
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -78,7 +78,7 @@ export function MyListingsScreen(): React.ReactElement {
   return (
     <Screen scroll={false} padded={false}>
       <AppHeader
-        title="Quản lý bài đăng"
+        title="Quản lý tin đăng"
         showBack
         onBack={() => router.back()}
       />
@@ -129,12 +129,12 @@ export function MyListingsScreen(): React.ReactElement {
               />
             </View>
             <Text className="font-display font-bold text-sm text-fg">
-              Không có bài đăng nào
+              Không có tin đăng nào
             </Text>
             <Text className="font-body text-xs text-muted text-center max-w-[240px]">
               {filter === 'all'
-                ? 'Bạn chưa tạo bài đăng căn hộ cho thuê nào.'
-                : `Không tìm thấy bài đăng nào có trạng thái này.`}
+                ? 'Bạn chưa tạo tin đăng căn hộ cho thuê nào.'
+                : `Không tìm thấy tin đăng nào có trạng thái này.`}
             </Text>
           </View>
         ) : (

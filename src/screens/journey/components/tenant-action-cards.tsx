@@ -152,7 +152,7 @@ export function TenantActionCards({
 
           <View className="gap-1 mt-1">
             <Text className="font-body text-[10px] text-muted">
-              Chữ ký số (Nhập họ tên của bạn)
+              Xác nhận bằng họ tên
             </Text>
             <TextInput
               value={signature}

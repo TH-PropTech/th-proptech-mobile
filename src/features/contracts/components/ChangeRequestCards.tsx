@@ -79,7 +79,7 @@ function RequestCard({
           nghị chỉnh sửa
         </Text>
         <Badge variant="muted">
-          {getChangeRequestStatusLabel(request.status)}
+          {getChangeRequestStatusLabel(request.status, request.requestedRole)}
         </Badge>
       </View>
       {request.changes.map(change => (

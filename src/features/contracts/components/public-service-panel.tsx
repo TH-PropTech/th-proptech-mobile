@@ -318,7 +318,7 @@ export function PublicServicePanel({
       {checklist ? (
         <View className="gap-2 border-t border-border pt-3">
           <Text className="text-[11px] font-semibold uppercase text-muted">
-            Đối soát hồ sơ hợp đồng hiện tại
+            Giấy tờ cần chuẩn bị cho tạm trú
           </Text>
           {checklist.items.map(item => {
             const status = CHECKLIST_STATUS[item.status]

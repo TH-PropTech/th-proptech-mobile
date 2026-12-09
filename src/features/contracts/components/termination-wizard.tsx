@@ -103,7 +103,9 @@ function TerminationWizardForm({
     }
 
     if (!/^\d{4}-\d{2}-\d{2}$/.test(effectiveDate)) {
-      setErrorMsg('Ngày hiệu lực phải đúng định dạng YYYY-MM-DD.')
+      setErrorMsg(
+        'Ngày hiệu lực phải đúng định dạng năm-tháng-ngày, ví dụ 2026-12-31.'
+      )
       return false
     }
 
@@ -407,7 +409,7 @@ function TerminationWizardForm({
 
                 <TextField
                   label="Lý do chi tiết"
-                  placeholder="Nhập lý do cụ thể gửi bên còn lại..."
+                  placeholder="Nhập lý do cụ thể gửi người nhận..."
                   value={reason}
                   onChangeText={setReason}
                   multiline

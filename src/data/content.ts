@@ -17,8 +17,7 @@ export const processSteps: ProcessStep[] = [
   {
     id: '01',
     title: 'Đăng ký và tư vấn',
-    description:
-      'Lọc căn hộ phù hợp, hoàn thiện hồ sơ và xác minh danh tính KYC.',
+    description: 'Lọc căn hộ phù hợp, hoàn thiện hồ sơ và xác minh danh tính.',
     ledger: 'KYC_INIT_HASH',
   },
   {
@@ -32,7 +31,7 @@ export const processSteps: ProcessStep[] = [
     id: '03',
     title: 'Đặt cọc minh bạch',
     description:
-      'Biên nhận chuyển tiền được tạo mã băm và lưu vào nhật ký giao dịch.',
+      'Biên nhận chuyển tiền được lưu trữ an toàn trong nhật ký giao dịch.',
     ledger: 'TX_0x2d9a3b8e4f1',
   },
   {

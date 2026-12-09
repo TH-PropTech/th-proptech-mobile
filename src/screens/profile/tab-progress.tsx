@@ -148,7 +148,7 @@ export function TabProgress({
           <View className="flex-row items-center gap-2 border-b border-border/50 pb-2">
             <Ionicons name="shield-checkmark" size={16} color="#C65A3A" />
             <Text className="font-display text-xs font-bold text-fg">
-              Yêu cầu xác minh danh tính (KYC)
+              Yêu cầu xác minh danh tính
             </Text>
           </View>
           <Text className="text-[10px] text-muted leading-4">
