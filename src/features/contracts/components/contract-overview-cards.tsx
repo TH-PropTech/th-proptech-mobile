@@ -2,6 +2,7 @@ import React from 'react'
 import { Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { themeColors } from '@/shared/config/theme'
+import { formatCurrency, formatDateTime } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import type {
@@ -35,10 +36,6 @@ const STEP_COLOR: Record<ProgressState, string> = {
   blocked: themeColors.danger,
 }
 
-function formatVnd(amount: number): string {
-  return `${amount.toLocaleString('vi-VN')} đ`
-}
-
 export function ContractSummaryCard({
   contract,
 }: {
@@ -63,13 +60,13 @@ export function ContractSummaryCard({
         <View className="min-w-[140px] flex-1 rounded-xl bg-surface-muted p-3">
           <Text className="text-xs text-muted">Tiền thuê / tháng</Text>
           <Text className="font-bold text-fg">
-            {formatVnd(contract.monthlyRent)}
+            {formatCurrency(contract.monthlyRent)}
           </Text>
         </View>
         <View className="min-w-[140px] flex-1 rounded-xl bg-surface-muted p-3">
           <Text className="text-xs text-muted">Tiền cọc</Text>
           <Text className="font-bold text-fg">
-            {formatVnd(contract.deposit)}
+            {formatCurrency(contract.deposit)}
           </Text>
         </View>
       </View>
@@ -206,13 +203,13 @@ function PartyCard({
         </Text>
       ) : null}
       {summary.certificate ? (
-        <Text className="font-mono text-[11px] text-muted">
-          Chứng thư: {summary.certificate}
+        <Text className="text-[11px] font-medium text-success">
+          Chữ ký số hợp lệ
         </Text>
       ) : null}
       {party.signedAt ? (
         <Text className="text-[11px] text-muted">
-          Ký lúc {new Date(party.signedAt).toLocaleString('vi-VN')}
+          Ký lúc {formatDateTime(party.signedAt)}
         </Text>
       ) : null}
     </Card>

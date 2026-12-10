@@ -28,7 +28,7 @@ export function ExecutionPolicySummary({
       </View>
       <Text className="text-xs text-muted">
         {policy
-          ? `${getRentalExecutionStrategyLabel(policy.strategy)} · phiên bản ${policy.version}`
+          ? `${getRentalExecutionStrategyLabel(policy.strategy)}`
           : 'Theo cấu hình đã công bố của gói thuê'}
       </Text>
     </View>

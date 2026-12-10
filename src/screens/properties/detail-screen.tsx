@@ -489,7 +489,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                       {property.landlord.kycStatus === 'verified' && (
                         <View className="flex-row items-center gap-1 bg-green-500/10 rounded-full px-2 py-0.5 border border-green-500/15">
                           <Text className="font-semibold text-[8px] text-green-600">
-                            ĐÃ KYC
+                            ĐÃ XÁC MINH
                           </Text>
                         </View>
                       )}

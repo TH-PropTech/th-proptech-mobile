@@ -126,7 +126,7 @@ export function JourneyScreen(): React.ReactElement {
                     ? 'Tiến trình'
                     : tab === 'transactions'
                       ? 'Giao dịch'
-                      : 'Lưu vết'}
+                      : 'Lưu trữ'}
                 </Text>
               </Pressable>
             )
@@ -151,7 +151,7 @@ export function JourneyScreen(): React.ReactElement {
               <View className="flex-row items-center justify-between">
                 <Text className="font-display font-bold text-fg text-base">
                   {state.roleTab === 'tenant'
-                    ? 'Hành trình thuê nhà'
+                    ? 'Tiến trình thuê nhà'
                     : 'Tiến trình cho thuê'}
                 </Text>
               </View>

@@ -125,7 +125,7 @@ describe('resolveNextAction', () => {
       ],
     })
     expect(view?.tone).toBe('waiting')
-    expect(view?.detail).toBe('Tài khoản chưa hoàn tất định danh eKYC.')
+    expect(view?.detail).toBe('Tài khoản chưa xác minh danh tính.')
   })
 
   it('says a cancelled contract was cancelled, never "completed"', () => {

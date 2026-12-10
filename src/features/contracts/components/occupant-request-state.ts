@@ -2,7 +2,7 @@ import type { OccupantRequestStatus } from '../api/occupant-requests-api'
 
 const STATUS_LABELS: Record<OccupantRequestStatus, string> = {
   'pending-landlord': 'Chờ chủ nhà quyết định',
-  'pending-tenant': 'Chủ nhà đề xuất lại phụ phí, chờ bạn trả lời',
+  'pending-tenant': 'Chờ bạn phản hồi phụ phí',
   agreed: 'Hai bên đã thống nhất, phụ lục đã tạo',
   rejected: 'Bị từ chối',
 }
@@ -34,8 +34,21 @@ export type OccupantFormErrors = Partial<
   >
 >
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const DISPLAY_DATE = /^(\d{2})\/(\d{2})\/(\d{4})$/
 export const MAX_SURCHARGE = 10_000_000
+
+/** Đổi dd/mm/yyyy (người dùng nhập) sang yyyy-mm-dd (API); null nếu ngày không có thật. */
+export function parseDisplayDate(value: string): string | null {
+  const match = DISPLAY_DATE.exec(value.trim())
+  if (!match) return null
+  const [, day, month, year] = match
+  const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)))
+  const isReal =
+    date.getUTCFullYear() === Number(year) &&
+    date.getUTCMonth() === Number(month) - 1 &&
+    date.getUTCDate() === Number(day)
+  return isReal ? `${year}-${month}-${day}` : null
+}
 
 /** Còn chỗ khi số người hiện tại + 1 chưa vượt giới hạn; giới hạn null nghĩa là căn hộ chưa đặt. */
 export function hasOccupantRoom(
@@ -68,11 +81,8 @@ export function validateOccupantForm(
     errors.birthYear = 'Vui lòng nhập năm sinh hợp lệ.'
   if (!values.relationship.trim())
     errors.relationship = 'Vui lòng nhập quan hệ với người thuê.'
-  if (
-    !ISO_DATE.test(values.moveInDate) ||
-    Number.isNaN(Date.parse(values.moveInDate))
-  )
-    errors.moveInDate = 'Vui lòng nhập ngày chuyển vào (YYYY-MM-DD).'
+  if (parseDisplayDate(values.moveInDate) === null)
+    errors.moveInDate = 'Vui lòng nhập ngày dọn vào theo dạng dd/mm/yyyy.'
   if (!values.reason.trim()) errors.reason = 'Vui lòng nhập lý do.'
   if (
     !Number.isInteger(surcharge) ||

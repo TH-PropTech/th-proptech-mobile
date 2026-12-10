@@ -71,8 +71,11 @@ export function BlockchainTrust({
 
       <View className="gap-3 mt-1">
         {[
-          { label: 'Chủ nhà đã định danh KYC khớp với cơ sở dữ liệu quốc gia' },
-          { label: 'Sổ hồng căn hộ đã có mã xác thực nội dung chống giả mạo' },
+          {
+            label:
+              'Chủ nhà đã xác minh danh tính khớp với cơ sở dữ liệu quốc gia',
+          },
+          { label: 'Sổ hồng căn hộ đã được băm Blockchain chống giả mạo' },
           {
             label: 'Hợp đồng được lưu vết chống sửa đổi',
           },

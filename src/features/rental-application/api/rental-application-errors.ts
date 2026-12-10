@@ -24,7 +24,7 @@ const SUBMIT_ERROR_MESSAGES: readonly (readonly [string, string])[] = [
   ],
   [
     'Move-in date must not be in the past',
-    'Ngày chuyển vào không được trước hôm nay.',
+    'Ngày dọn vào không được trước hôm nay.',
   ],
   [
     'Cannot apply to your own listing',

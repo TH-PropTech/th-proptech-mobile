@@ -1,4 +1,5 @@
 import { apiClient } from '@/shared/api/api-client'
+import { formatDateTime as sharedFormatDateTime } from '@/shared/lib/format'
 import { progressFlags } from '@/screens/profile/rental-journey'
 import {
   getMobileContracts,
@@ -46,7 +47,7 @@ interface StepDef {
 }
 
 const formatDateTime = (iso?: string | null): string =>
-  iso ? new Date(iso).toLocaleString('vi-VN') : ''
+  iso ? sharedFormatDateTime(iso) : ''
 
 const formatDate = (iso?: string | null): string =>
   iso ? new Date(iso).toLocaleDateString('vi-VN') : ''
@@ -163,7 +164,7 @@ export function buildJourney(
       ? [
           {
             id: 'kyc',
-            label: 'Định danh KYC',
+            label: 'Xác minh danh tính',
             description: kycDone
               ? 'Hồ sơ đã được đối soát.'
               : 'Hoàn tất xác thực danh tính để tiếp tục.',
@@ -198,7 +199,7 @@ export function buildJourney(
           },
           {
             id: 'handover',
-            label: 'Bàn giao số',
+            label: 'Nhận nhà',
             description: 'Kiểm tra hiện trạng thiết bị và ký số nhận phòng.',
             done: flags.handoverSigned,
           },
@@ -206,7 +207,7 @@ export function buildJourney(
       : [
           {
             id: 'kyc',
-            label: 'Định danh KYC',
+            label: 'Xác minh danh tính',
             description: kycDone
               ? 'Hồ sơ chủ sở hữu đã được đối soát.'
               : 'Hoàn tất xác thực danh tính chủ nhà.',
@@ -241,7 +242,7 @@ export function buildJourney(
           },
           {
             id: 'handover',
-            label: 'Bàn giao số',
+            label: 'Nhận nhà',
             description: 'Xác nhận hiện trạng thiết bị bàn giao cho khách.',
             done: flags.handoverSigned,
           },

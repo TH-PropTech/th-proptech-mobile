@@ -200,14 +200,14 @@ export function ContractDetailScreen({
         settlementId,
         provider ? { provider } : {}
       )
-      setActionMessage(`Đã tạo phiên thanh toán ${intent.txRef}`)
-      await openGateway(intent, contractId)
+      setActionMessage('Đã mở trang thanh toán')
+      await openGateway(intent)
       await reload()
     } catch (cause: unknown) {
       setActionMessage(
         cause instanceof Error
           ? cause.message
-          : 'Không thể tạo phiên thanh toán.'
+          : 'Chưa thể bắt đầu thanh toán. Vui lòng thử lại.'
       )
     } finally {
       setActionBusy(false)

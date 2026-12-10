@@ -53,14 +53,14 @@ export function ProfileHeader({
               <View className="bg-success-soft px-1.5 py-0.5 rounded border border-success/15 flex-row items-center gap-0.5">
                 <Ionicons name="shield-checkmark" size={10} color="#6B8E4E" />
                 <Text className="text-[11px] font-bold text-success">
-                  KYC ĐÃ XÁC MINH
+                  ĐÃ XÁC MINH DANH TÍNH
                 </Text>
               </View>
             ) : (
               <View className="bg-warning-soft px-1.5 py-0.5 rounded border border-warning/15 flex-row items-center gap-0.5">
                 <Ionicons name="alert-circle" size={10} color="#D08770" />
                 <Text className="text-[11px] font-bold text-warning">
-                  CHƯA XÁC MINH KYC
+                  CHƯA XÁC MINH DANH TÍNH
                 </Text>
               </View>
             )}

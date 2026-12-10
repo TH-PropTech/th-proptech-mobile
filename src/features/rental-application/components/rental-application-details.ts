@@ -48,7 +48,7 @@ export const VEHICLE_OPTIONS: readonly {
 export const OCCUPATION_MAX_LENGTH = 200
 const DEFAULT_MAX_OCCUPANTS = 20
 const DEFAULT_NOTES_MAX_LENGTH = 1000
-export const DEFAULT_MOVE_IN_LABEL = 'Ngày dự kiến chuyển vào'
+export const DEFAULT_MOVE_IN_LABEL = 'Ngày dự kiến dọn vào'
 
 export type RentalDetailsErrors = Partial<
   Record<
@@ -91,15 +91,15 @@ function validateMoveInDate(
 ): string | undefined {
   const selected = fromMoveInIsoDate(moveInDate)
   if (!selected || selected < today) {
-    return 'Ngày chuyển vào không được trước hôm nay.'
+    return 'Ngày dọn vào không được trước hôm nay.'
   }
   const minLead = config?.minMoveInLeadDays ?? 0
   if (minLead > 0 && selected < addDays(today, minLead)) {
-    return `Ngày chuyển vào phải sau hôm nay ít nhất ${minLead} ngày.`
+    return `Ngày dọn vào phải sau hôm nay ít nhất ${minLead} ngày.`
   }
   const maxLead = config?.maxMoveInLeadDays
   if (maxLead !== undefined && selected > addDays(today, maxLead)) {
-    return `Ngày chuyển vào không được vượt quá ${maxLead} ngày tính từ hôm nay.`
+    return `Ngày dọn vào không được vượt quá ${maxLead} ngày tính từ hôm nay.`
   }
   return undefined
 }

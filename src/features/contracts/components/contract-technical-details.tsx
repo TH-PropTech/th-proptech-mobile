@@ -8,7 +8,7 @@ export interface TechnicalRow {
   value: string
 }
 
-/** Khối "Chi tiết kỹ thuật" gập đóng sẵn: nơi duy nhất được hiện mã/id/mã xác thực thô. */
+/** Khối "Thông tin chi tiết" gập đóng sẵn: nơi duy nhất được hiện mã/id/mã xác thực thô. */
 export function TechnicalDetails({
   rows,
 }: {
@@ -24,7 +24,7 @@ export function TechnicalDetails({
         onPress={() => setOpen(current => !current)}
         className="min-h-11 flex-row items-center justify-between gap-2 px-4"
       >
-        <Text className="text-xs font-bold text-fg">Chi tiết kỹ thuật</Text>
+        <Text className="text-xs font-bold text-fg">Thông tin chi tiết</Text>
         <Ionicons
           name={open ? 'chevron-up' : 'chevron-down'}
           size={16}

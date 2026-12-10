@@ -8,7 +8,7 @@ import type {
 import { humanizeCode } from './contract-labels'
 
 const STATUS_LABELS: Record<TerminationStatus, string> = {
-  'pending-counterparty': 'Chờ bên còn lại phản hồi',
+  'pending-counterparty': 'Chờ phản hồi',
   accepted: 'Đã đồng ý, chờ tới ngày chấm dứt',
   rejected: 'Bị từ chối',
   cancelled: 'Đã hủy',
@@ -37,8 +37,17 @@ export const TERMINATION_NO_GROUND_CODE = 'NO_STATED_GROUND'
 export const TERMINATION_MIN_NOTICE_DAYS = 30
 export const TERMINATION_NOTE_MAX = 2000
 
-export const getTerminationStatusLabel = (status: string): string =>
-  STATUS_LABELS[status as TerminationStatus] ?? humanizeCode(status)
+/** `initiatorRole` cho phép gọi đích danh bên đang chờ phản hồi thay vì nói chung chung. */
+export const getTerminationStatusLabel = (
+  status: string,
+  initiatorRole?: TerminationRole
+): string => {
+  if (status === 'pending-counterparty' && initiatorRole) {
+    const waitingRole = initiatorRole === 'tenant' ? 'landlord' : 'tenant'
+    return `Chờ ${ROLE_LABELS[waitingRole].toLowerCase()} phản hồi`
+  }
+  return STATUS_LABELS[status as TerminationStatus] ?? humanizeCode(status)
+}
 
 export const getTerminationModeLabel = (mode: string): string =>
   MODE_LABELS[mode as TerminationMode] ?? humanizeCode(mode)

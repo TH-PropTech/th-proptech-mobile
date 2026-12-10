@@ -68,7 +68,7 @@ describe('PropertyCard availability badge', () => {
 
   it('shows a free listing as free', () => {
     expect(badgeText({ ...base, rentalAvailabilityStatus: 'available' })).toBe(
-      'Đang trống'
+      'Còn trống'
     )
   })
 

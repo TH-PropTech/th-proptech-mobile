@@ -416,7 +416,7 @@ export function TabBills({
                         {activeContract.deposit ? 'Đã nhận' : 'Chờ khách nộp'})
                       </Text>
                       <Text className="text-[10px] text-muted mt-0.5">
-                        Lưu vết chống sửa đổi trên hệ thống
+                        Đã lưu trữ an toàn, không thể chỉnh sửa
                       </Text>
                     </View>
                     <View className="items-end gap-1">

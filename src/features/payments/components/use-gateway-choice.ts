@@ -28,7 +28,7 @@ export interface GatewayChoice {
   loaded: boolean
   error: string | null
   retry: () => void
-  /** Lựa chọn gửi lên backend cho lần tạo phiên thanh toán này. */
+  /** Lựa chọn gửi lên backend cho lần tạo lượt thanh toán này. */
   choice: MobilePaymentChoice
   /** Cảnh báo khi cách thanh toán MoMo đang chọn không nhận số tiền này; null khi hợp lệ. */
   limitNoteFor: (amount: number) => string | null

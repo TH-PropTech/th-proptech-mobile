@@ -194,14 +194,13 @@ export function MobileContractTrustPanel({
         <Text className="text-xs text-muted">{contractGate.guidance}</Text>
         {isCancelled ? null : (
           <Text className="text-[11px] text-muted">
-            Thứ tự thực hiện:{' '}
-            {view.contract.executionPolicy.strategy === 'DEPOSIT_FIRST'
-              ? 'Cọc trước, ký sau'
-              : 'Ký trước, cọc sau'}{' '}
-            · Cọc:{' '}
+            {view.parties.tenant.hasSigned && view.parties.landlord.hasSigned
+              ? 'Đã ký'
+              : 'Chưa ký đủ'}{' '}
+            ·{' '}
             {view.contract.executionPolicy.depositConfirmed
-              ? 'đã xác nhận'
-              : 'chưa xác nhận'}
+              ? 'Đã nhận cọc'
+              : 'Chưa nhận cọc'}
           </Text>
         )}
       </View>
@@ -213,8 +212,7 @@ export function MobileContractTrustPanel({
             <Text className="font-bold text-sm text-fg">VNPT SmartCA</Text>
           </View>
           <Text className="text-xs text-muted">
-            Mã xác nhận và xác minh danh tính chỉ hỗ trợ xác thực; không thay
-            thế chữ ký số.
+            Mã OTP chỉ để xác nhận, không thay cho chữ ký số.
           </Text>
           <SmartCaVideoGuide />
           {artifact && canSign ? (

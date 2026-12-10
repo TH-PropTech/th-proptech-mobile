@@ -1,4 +1,5 @@
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { formatCurrency } from '@/shared/lib/format'
 import type {
   SettlementCardModel,
   SettlementCardRole,
@@ -43,13 +44,12 @@ export function SettlementCard({
         </Text>
       </View>
       <Text className="text-base font-bold text-fg">
-        {settlement.total.toLocaleString('vi-VN')} đ
+        {formatCurrency(settlement.total)}
       </Text>
       <View className="gap-1">
         {settlement.lines.map(line => (
           <Text key={line.kind} className="text-xs text-muted">
-            {settlementLineLabel(line.kind)}:{' '}
-            {line.amount.toLocaleString('vi-VN')} đ
+            {settlementLineLabel(line.kind)}: {formatCurrency(line.amount)}
           </Text>
         ))}
       </View>
@@ -76,7 +76,7 @@ export function SettlementCard({
           className="items-center py-1"
         >
           <Text className="text-xs font-semibold text-primary">
-            Làm mới trạng thái
+            Tải lại trạng thái
           </Text>
         </Pressable>
       ) : null}

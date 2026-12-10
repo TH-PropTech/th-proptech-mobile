@@ -137,7 +137,7 @@ export function ChangeRequestSheet({
             {option.needsConsent ? (
               <Text className="-mt-2 text-[11px] text-muted">
                 Nội dung này ảnh hưởng đến quyền lợi của hai bên nên chỉ đổi khi
-                bên còn lại đồng ý.
+                bên được đề nghị đồng ý.
               </Text>
             ) : null}
             <TextField

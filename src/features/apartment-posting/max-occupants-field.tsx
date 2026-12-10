@@ -31,7 +31,7 @@ export function MaxOccupantsField({
         value={value}
         onChangeText={text => onChange(text.replace(/\D/g, ''))}
         error={maxOccupantsError(value) ?? undefined}
-        hint="Hồ sơ thuê và yêu cầu thêm người ở không vượt quá số này. Để trống thì theo cấu hình luồng thuê của bạn."
+        hint="Hồ sơ thuê và yêu cầu thêm người ở không vượt quá số này. Để trống nếu không giới hạn số người ở."
       />
       {suggested !== null && value !== String(suggested) ? (
         <Pressable

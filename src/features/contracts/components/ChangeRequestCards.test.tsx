@@ -143,7 +143,7 @@ describe('ChangeRequestCards', () => {
   it('tells a party the contract is locked instead of offering the form', () => {
     const r = render(makeState([pending], { locked: true }), 'tenant-1', true)
     expect(buttons(r, 'Yêu cầu chỉnh sửa')).toHaveLength(0)
-    expect(textOf(r.root)).toContain('Hợp đồng đã khóa nội dung')
+    expect(textOf(r.root)).toContain('Hợp đồng đã chốt nội dung')
   })
 
   it('disables the form button while a request is still open', () => {

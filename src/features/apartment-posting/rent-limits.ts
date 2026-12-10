@@ -1,3 +1,5 @@
+import { formatCurrency } from '@/shared/lib/format'
+
 /**
  * Giới hạn khi chủ nhà nhập giá thuê và tiền cọc, khớp form web
  * (frontend/src/features/apartment-posting/model/rent-limits.ts). Chỉ chặn cứng những giá trị
@@ -11,7 +13,7 @@ export const HIGH_DEPOSIT_MONTHS = 6
 export const PACKAGE_RENT_RATIO_WARNING = 3
 
 export function formatVndAmount(amountVnd: number): string {
-  return `${Math.round(amountVnd).toLocaleString('vi-VN')} ₫`
+  return formatCurrency(Math.round(amountVnd))
 }
 
 export function rentWarning(rentVnd: number): string | null {

@@ -36,10 +36,10 @@ export interface ProgressStep {
 type StageKey = 'document' | 'deposit' | 'signing' | 'ledger' | 'move-in'
 
 const STAGE_TITLE: Record<StageKey, string> = {
-  document: 'Khởi tạo dự thảo',
+  document: 'Tạo bản nháp hợp đồng',
   deposit: 'Đặt cọc bảo đảm',
   signing: 'Ký số VNPT SmartCA',
-  ledger: 'Lưu vết & kích hoạt',
+  ledger: 'Hợp đồng có hiệu lực',
   'move-in': 'Nhận nhà & bàn giao',
 }
 
@@ -63,10 +63,10 @@ const STAGE_DESCRIPTION: Record<StageKey, Record<ProgressState, string>> = {
     blocked: 'Chưa thể ký, xem việc cần làm',
   },
   ledger: {
-    done: 'Đã kích hoạt và lưu vết hợp đồng',
-    active: 'Đang kích hoạt và lưu vết',
-    upcoming: 'Kích hoạt sau khi hai bên ký',
-    blocked: 'Lưu vết đang gặp trở ngại',
+    done: 'Hợp đồng đã có hiệu lực',
+    active: 'Đang xác nhận hiệu lực',
+    upcoming: 'Có hiệu lực sau khi hai bên ký',
+    blocked: 'Việc lưu trữ đang gặp trở ngại',
   },
   'move-in': {
     done: 'Đã thanh toán và bàn giao',
@@ -163,9 +163,9 @@ export function buildProgressSteps(input: {
 const ACTION_LABELS: Record<string, string> = {
   CONSENT_DEPOSIT: 'Đồng ý thỏa thuận cọc',
   PAY_DEPOSIT: 'Thanh toán cọc',
-  LOCK_CONTENT: 'Khóa nội dung hợp đồng',
-  LOCK_ARTIFACT: 'Khóa bản PDF hợp đồng',
-  COMPLETE_KYC: 'Hoàn tất định danh eKYC',
+  LOCK_CONTENT: 'Chốt nội dung hợp đồng',
+  LOCK_ARTIFACT: 'Chốt nội dung hợp đồng',
+  COMPLETE_KYC: 'Hoàn tất xác minh danh tính',
   SIGN_SMARTCA: 'Ký số VNPT SmartCA',
   SIGN_ECONSENT: 'Ký xác nhận điện tử',
   PAY_SETTLEMENT: 'Thanh toán khi nhận nhà',
@@ -182,7 +182,7 @@ const REASON_LABELS: Record<string, string> = {
   CONTENT_NOT_LOCKED: 'Nội dung hợp đồng chưa được khóa.',
   ARTIFACT_NOT_LOCKED: 'Bản PDF hợp đồng chưa được khóa để ký số.',
   DEPOSIT_REQUIRED: 'Cần xác nhận tiền cọc trước khi ký.',
-  KYC_NOT_VERIFIED: 'Tài khoản chưa hoàn tất định danh eKYC.',
+  KYC_NOT_VERIFIED: 'Tài khoản chưa xác minh danh tính.',
   WRONG_STATE: 'Hợp đồng chưa ở trạng thái cho phép thao tác này.',
   CONFIG_OUTDATED: 'Cấu hình hợp đồng đã đổi, cần đối soát lại.',
 }
@@ -242,7 +242,7 @@ export function resolveNextAction(
   }
   return {
     tone: 'waiting',
-    title: 'Đang chờ bên còn lại hoặc hệ thống',
+    title: 'Đang chờ bước tiếp theo',
     detail: 'Bạn chưa có việc cần làm; màn hình sẽ cập nhật khi đến lượt.',
   }
 }

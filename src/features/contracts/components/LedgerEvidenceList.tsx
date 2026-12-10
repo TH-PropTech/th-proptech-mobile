@@ -4,7 +4,6 @@ import {
   ledgerEventLabel,
   ledgerNetworkLabel,
   ledgerStatusLabel,
-  shouldShowBlockNumber,
 } from './ledger-evidence-state'
 
 export interface LedgerEvidenceListProps {
@@ -19,7 +18,7 @@ export function LedgerEvidenceList({
   return (
     <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
       <View className="flex-row items-center justify-between gap-3">
-        <Text className="text-sm font-bold text-fg">Bằng chứng sổ cái</Text>
+        <Text className="text-sm font-bold text-fg">Xác nhận lưu trữ</Text>
         <Text className="rounded-full bg-surface-muted px-2 py-1 text-[10px] font-bold text-muted">
           {ledgerNetworkLabel(networkMode)}
         </Text>
@@ -38,16 +37,6 @@ export function LedgerEvidenceList({
           <Text className="text-[10px] text-muted">
             Trạng thái: {ledgerStatusLabel(entry.status)}
           </Text>
-          {entry.txHash ? (
-            <Text selectable className="font-mono text-[10px] text-muted">
-              Mã giao dịch lưu vết: {entry.txHash}
-            </Text>
-          ) : null}
-          {shouldShowBlockNumber(networkMode, entry.blockNumber) ? (
-            <Text className="font-mono text-[10px] text-muted">
-              Block: {entry.blockNumber}
-            </Text>
-          ) : null}
         </View>
       ))}
     </View>

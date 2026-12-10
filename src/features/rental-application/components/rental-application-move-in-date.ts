@@ -1,4 +1,4 @@
-/** Chọn nhanh ngày chuyển vào, bên cạnh lịch. */
+/** Chọn nhanh ngày dọn vào, bên cạnh lịch. */
 export const MOVE_IN_QUICK_PICKS = [
   { days: 0, label: 'Hôm nay' },
   { days: 3, label: '+3 ngày' },

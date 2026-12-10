@@ -57,7 +57,7 @@ export function PaymentIntentCard({
         </View>
         {simulation ? (
           <Text className="rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
-            Chế độ thử nghiệm
+            Thử nghiệm
           </Text>
         ) : null}
       </View>
@@ -68,17 +68,12 @@ export function PaymentIntentCard({
         <Text className="text-xs text-muted">{breakdown}</Text>
       ) : null}
       {waived ? <Text className="text-xs text-muted">{waived}</Text> : null}
-      {intent &&
-      !expired &&
-      payment.status !== 'paid' &&
-      payment.status !== 'waived' ? (
-        <Text className="text-xs text-info">
-          Đang chờ callback nhà cung cấp · mã {intent.txRef}
-        </Text>
+      {intent && !expired ? (
+        <Text className="text-xs text-info">Đang chờ ngân hàng xác nhận</Text>
       ) : null}
       {expired ? (
         <Text className="text-xs text-danger">
-          Phiên thanh toán đã hết hạn, hãy tạo phiên mới.
+          Lượt thanh toán đã hết hạn, vui lòng thanh toán lại.
         </Text>
       ) : null}
       {blockedReason && payment.status !== 'paid' ? (
@@ -109,9 +104,7 @@ export function PaymentIntentCard({
               color={themeColors.onPrimary}
             />
           )}
-          <Text className="text-xs font-bold text-on-primary">
-            Tạo phiên thanh toán
-          </Text>
+          <Text className="text-xs font-bold text-on-primary">Thanh toán</Text>
         </Pressable>
       )}
     </View>

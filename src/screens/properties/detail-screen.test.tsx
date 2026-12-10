@@ -164,7 +164,7 @@ describe('getAvailabilityBadge', () => {
       isApplicationAllowed: false,
     })
     expect(getAvailabilityBadge(createProperty('available'))).toMatchObject({
-      label: 'Đang trống',
+      label: 'Còn trống',
       isApplicationAllowed: true,
     })
   })

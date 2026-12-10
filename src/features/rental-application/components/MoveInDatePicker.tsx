@@ -60,7 +60,7 @@ export function MoveInDatePicker({
         className="min-h-12 flex-row items-center justify-between rounded-xl border border-border bg-surface-muted px-3"
       >
         <Text className={selected ? 'text-sm text-fg' : 'text-sm text-muted'}>
-          {selected ? formatMoveInDate(selected) : 'Chọn ngày chuyển vào'}
+          {selected ? formatMoveInDate(selected) : 'Chọn ngày dọn vào'}
         </Text>
         <Ionicons name="calendar-outline" size={20} color={themeColors.muted} />
       </Pressable>
@@ -70,7 +70,7 @@ export function MoveInDatePicker({
           <Pressable
             key={pick.days}
             accessibilityRole="button"
-            accessibilityLabel={`Chọn ngày chuyển vào: ${pick.label}`}
+            accessibilityLabel={`Chọn ngày dọn vào: ${pick.label}`}
             onPress={() => choose(addDays(new Date(), pick.days))}
             className="min-h-11 items-center justify-center rounded-full border border-border bg-surface-muted px-4"
           >
