@@ -43,13 +43,13 @@ export function SettlementCard({
         </Text>
       </View>
       <Text className="text-base font-bold text-fg">
-        {settlement.total.toLocaleString('vi-VN')} VND
+        {settlement.total.toLocaleString('vi-VN')} đ
       </Text>
       <View className="gap-1">
         {settlement.lines.map(line => (
           <Text key={line.kind} className="text-xs text-muted">
             {settlementLineLabel(line.kind)}:{' '}
-            {line.amount.toLocaleString('vi-VN')} VND
+            {line.amount.toLocaleString('vi-VN')} đ
           </Text>
         ))}
       </View>

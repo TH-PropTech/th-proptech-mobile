@@ -176,12 +176,14 @@ describe('SmartCaV2SignSheet', () => {
         ],
         certificateSerial: 'AAA',
         certificateProblem:
-          'Hãy chọn chứng thư tích hợp (eSeal) của TH PropTech để ký.',
+          'Hãy chọn chứng thư chữ ký số tổ chức của TH PropTech để ký.',
       })
     )
 
     const renderer = renderSheet()
-    expect(textContent(renderer)).toContain('Hãy chọn chứng thư tích hợp')
+    expect(textContent(renderer)).toContain(
+      'Hãy chọn chứng thư chữ ký số tổ chức'
+    )
     expect(
       renderer.root.findByProps({
         accessibilityLabel: 'Gửi yêu cầu ký VNPT SmartCA',
@@ -202,7 +204,7 @@ describe('SmartCaV2SignSheet', () => {
 
     const text = textContent(renderSheet())
     expect(text).toContain('Chứng thư thường (SmartCA)')
-    expect(text).toContain('Chứng thư tích hợp (eSeal)')
+    expect(text).toContain('Chữ ký số tổ chức')
   })
 
   it('shows no certificate list when there is only one', () => {

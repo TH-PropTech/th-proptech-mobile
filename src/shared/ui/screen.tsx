@@ -19,6 +19,8 @@ interface ScreenProps {
   contentClassName?: string
   /** Pull-to-refresh control for the scrolling variant (see `usePullRefresh`). */
   refreshControl?: React.ReactElement<RefreshControlProps>
+  /** Minimum bottom padding inside ScrollView (e.g. 96 to clear floating controls). */
+  bottomPadding?: number
 }
 
 export function Screen({
@@ -29,6 +31,7 @@ export function Screen({
   keyboardToolbar = false,
   contentClassName,
   refreshControl,
+  bottomPadding,
 }: ScreenProps): React.ReactElement {
   const insets = useSafeAreaInsets()
 
@@ -59,7 +62,10 @@ export function Screen({
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
         contentContainerStyle={{
-          paddingBottom: Math.max(insets.bottom, 16) + 24,
+          paddingBottom: Math.max(
+            Math.max(insets.bottom, 16) + 24,
+            bottomPadding ?? 0
+          ),
         }}
         contentContainerClassName={cn(padded && 'px-5', contentClassName)}
       >

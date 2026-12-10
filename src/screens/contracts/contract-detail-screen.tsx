@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
 import { themeColors } from '@/shared/config/theme'
@@ -128,7 +128,7 @@ export function ContractDetailScreen({
   const settlement = view?.settlement ?? null
   const moveOut = useMoveOut(signerRole ? contractId : null)
 
-  const reload = async (): Promise<void> => {
+  const reload = useCallback(async (): Promise<void> => {
     const [nextView, nextContract] = await Promise.all([
       getMobileContractView(contractId),
       getMobileContract(contractId),
@@ -136,10 +136,18 @@ export function ContractDetailScreen({
     setView(nextView)
     setContract(nextContract)
     await loadDepositAgreement(nextView, nextContract)
-  }
+  }, [contractId])
+
+  useFocusEffect(
+    useCallback(() => {
+      void reload().catch(() => undefined)
+      setRefreshKey(key => key + 1)
+    }, [reload])
+  )
 
   usePaymentReturn(() => {
     void reload().catch(() => undefined)
+    setRefreshKey(key => key + 1)
   })
 
   const changeRequests = useChangeRequests(contractId, () => {
@@ -193,7 +201,7 @@ export function ContractDetailScreen({
         provider ? { provider } : {}
       )
       setActionMessage(`Đã tạo phiên thanh toán ${intent.txRef}`)
-      await openGateway(intent)
+      await openGateway(intent, contractId)
       await reload()
     } catch (cause: unknown) {
       setActionMessage(
@@ -281,7 +289,7 @@ export function ContractDetailScreen({
   }
 
   return (
-    <Screen>
+    <Screen bottomPadding={96}>
       <Text
         accessibilityRole="header"
         className="py-3 font-display text-xl text-fg"
@@ -378,6 +386,7 @@ export function ContractDetailScreen({
             <DepositActionCard
               agreement={depositAgreement}
               onRefresh={setDepositAgreement}
+              contractId={contractId}
               contractStatus={contract?.status ?? null}
               viewerRole={signerRole}
               flow={contract?.flow ?? null}

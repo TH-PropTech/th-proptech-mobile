@@ -20,6 +20,12 @@ const labelClass = (selected: boolean): string =>
   `text-xs font-bold ${selected ? 'text-primary' : 'text-fg'}`
 
 /** Bộ chọn cổng thanh toán, cách MoMo và cách ZaloPay; chỉ hiện khi backend bật cổng thật. */
+function formatProviderLabel(label: string): string {
+  return label
+    .replace(/\(sandbox\)/gi, '(Thử nghiệm)')
+    .replace(/provider\s+sandbox/gi, 'chế độ thử nghiệm')
+}
+
 export function GatewayChooser({
   gateway,
   amount,
@@ -46,17 +52,18 @@ export function GatewayChooser({
         >
           {gateway.providers.map(option => {
             const selected = option.provider === gateway.provider
+            const displayLabel = formatProviderLabel(option.label)
             return (
               <Pressable
                 key={option.provider}
                 accessibilityRole="radio"
                 accessibilityState={{ selected, disabled: busy }}
-                accessibilityLabel={option.label}
+                accessibilityLabel={displayLabel}
                 disabled={busy}
                 onPress={() => gateway.setProvider(option.provider)}
                 className={optionClass(selected)}
               >
-                <Text className={labelClass(selected)}>{option.label}</Text>
+                <Text className={labelClass(selected)}>{displayLabel}</Text>
               </Pressable>
             )
           })}

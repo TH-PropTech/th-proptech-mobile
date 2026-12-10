@@ -36,7 +36,7 @@ const STEP_COLOR: Record<ProgressState, string> = {
 }
 
 function formatVnd(amount: number): string {
-  return `${amount.toLocaleString('vi-VN')} VND`
+  return `${amount.toLocaleString('vi-VN')} đ`
 }
 
 export function ContractSummaryCard({

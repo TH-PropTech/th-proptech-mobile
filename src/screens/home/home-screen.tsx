@@ -90,7 +90,7 @@ export function HomeScreen(): React.ReactElement {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: 96 }}
         className="flex-1 bg-transparent"
       >
         {/* KYC Verification Alert Banner */}
@@ -274,7 +274,7 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">
-                  Chứng cứ blockchain
+                  Lưu vết chống sửa đổi
                 </Text>
                 <Text
                   numberOfLines={1}

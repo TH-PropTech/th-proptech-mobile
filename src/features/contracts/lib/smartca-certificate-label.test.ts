@@ -65,7 +65,7 @@ describe('describeCertificate', () => {
     })
 
     expect(ordinary.title).toBe('Chứng thư thường (SmartCA)')
-    expect(integrated.title).toBe('Chứng thư tích hợp (eSeal)')
+    expect(integrated.title).toBe('Chữ ký số tổ chức')
     expect(integrated.detail).toContain('NGUYEN VAN A')
     expect(integrated.detail).toContain('Mã …494d')
     expect(`${ordinary.detail}${integrated.detail}`).not.toContain(
@@ -88,7 +88,7 @@ describe('choosing between certificates', () => {
 
   it('objects only to an ordinary choice when an integrated one exists', () => {
     expect(certificateChoiceProblem([ordinary, integrated], 'ORD')).toContain(
-      'chứng thư tích hợp'
+      'chứng thư chữ ký số tổ chức'
     )
     expect(certificateChoiceProblem([ordinary, integrated], 'INT')).toBeNull()
     expect(certificateChoiceProblem([ordinary], 'ORD')).toBeNull()

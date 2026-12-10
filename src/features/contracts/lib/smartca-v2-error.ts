@@ -11,7 +11,7 @@ const SMARTCA_V2_ERROR_REASONS: Readonly<Record<string, string>> = {
   SMARTCA_CERTIFICATE_SELECTION_REQUIRED:
     'Tài khoản SmartCA có nhiều chứng thư số. Chọn một chứng thư rồi gửi lại.',
   SMARTCA_INTEGRATED_CERTIFICATE_REQUIRED:
-    'Hãy chọn chứng thư tích hợp (eSeal) của TH PropTech để ký.',
+    'Hãy chọn chứng thư chữ ký số tổ chức của TH PropTech để ký.',
   SMARTCA_SERVICE_PACK_EXPIRED:
     'Tài khoản SmartCA đã hết lượt ký. Mua thêm lượt ký trong app VNPT SmartCA rồi thử lại.',
   SMARTCA_PROVIDER_UNAVAILABLE:

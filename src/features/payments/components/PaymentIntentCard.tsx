@@ -57,7 +57,7 @@ export function PaymentIntentCard({
         </View>
         {simulation ? (
           <Text className="rounded-full bg-warning-soft px-2 py-1 text-[10px] font-bold text-warning">
-            Sandbox mô phỏng
+            Chế độ thử nghiệm
           </Text>
         ) : null}
       </View>
@@ -68,7 +68,10 @@ export function PaymentIntentCard({
         <Text className="text-xs text-muted">{breakdown}</Text>
       ) : null}
       {waived ? <Text className="text-xs text-muted">{waived}</Text> : null}
-      {intent && !expired ? (
+      {intent &&
+      !expired &&
+      payment.status !== 'paid' &&
+      payment.status !== 'waived' ? (
         <Text className="text-xs text-info">
           Đang chờ callback nhà cung cấp · mã {intent.txRef}
         </Text>

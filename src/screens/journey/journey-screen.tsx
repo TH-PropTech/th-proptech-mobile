@@ -1,6 +1,6 @@
-import React from 'react'
+import React, { useCallback } from 'react'
 import { ScrollView, Text, View, Pressable } from 'react-native'
-import { router, type Href } from 'expo-router'
+import { router, useFocusEffect, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
@@ -26,6 +26,11 @@ import { bookingStatusLabel } from '@/features/journey/booking-status'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
+  useFocusEffect(
+    useCallback(() => {
+      void state.reload()
+    }, [state.reload])
+  )
   const refreshControl = usePullRefresh(state.reload)
   const deadline = describeDeadline(state.nextStep?.dueAt)
   const { user } = useApp()
@@ -135,7 +140,7 @@ export function JourneyScreen(): React.ReactElement {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 20,
-          paddingBottom: 40,
+          paddingBottom: 96,
         }}
         className="flex-1 bg-transparent"
       >
