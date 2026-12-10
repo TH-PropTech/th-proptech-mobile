@@ -36,7 +36,7 @@ export interface ProgressStep {
 type StageKey = 'document' | 'deposit' | 'signing' | 'ledger' | 'move-in'
 
 const STAGE_TITLE: Record<StageKey, string> = {
-  document: 'Khởi tạo dự thảo',
+  document: 'Tạo bản nháp hợp đồng',
   deposit: 'Đặt cọc bảo đảm',
   signing: 'Ký số VNPT SmartCA',
   ledger: 'Hợp đồng có hiệu lực',
@@ -63,9 +63,9 @@ const STAGE_DESCRIPTION: Record<StageKey, Record<ProgressState, string>> = {
     blocked: 'Chưa thể ký, xem việc cần làm',
   },
   ledger: {
-    done: 'Đã kích hoạt và lưu vết hợp đồng',
-    active: 'Đang kích hoạt và lưu vết',
-    upcoming: 'Kích hoạt sau khi hai bên ký',
+    done: 'Hợp đồng đã có hiệu lực',
+    active: 'Đang xác nhận hiệu lực',
+    upcoming: 'Có hiệu lực sau khi hai bên ký',
     blocked: 'Việc lưu trữ đang gặp trở ngại',
   },
   'move-in': {

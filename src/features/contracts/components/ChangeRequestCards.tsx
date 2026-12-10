@@ -159,9 +159,9 @@ export function ChangeRequestCards({
       ) : null}
       {state.locked && isParty ? (
         <Text className="text-xs text-muted">
-          Hợp đồng đã khóa nội dung nên không sửa được nữa. Muốn thay đổi điều
+          Hợp đồng đã chốt nội dung nên không sửa được nữa. Muốn thay đổi điều
           khoản: nếu hai bên chưa ký đủ thì hủy hợp đồng này, tạo lại hợp đồng
-          mới rồi gửi yêu cầu chỉnh sửa trước khi khóa nội dung; nếu hai bên đã
+          mới rồi gửi yêu cầu chỉnh sửa trước khi chốt nội dung; nếu hai bên đã
           ký đủ thì không hủy được nữa mà chấm dứt hợp đồng.
         </Text>
       ) : null}

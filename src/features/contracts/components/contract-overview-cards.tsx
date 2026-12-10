@@ -203,8 +203,8 @@ function PartyCard({
         </Text>
       ) : null}
       {summary.certificate ? (
-        <Text className="font-mono text-[11px] text-muted">
-          Chứng thư: {summary.certificate}
+        <Text className="text-[11px] font-medium text-success">
+          Chữ ký số hợp lệ
         </Text>
       ) : null}
       {party.signedAt ? (

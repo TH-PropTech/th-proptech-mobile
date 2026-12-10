@@ -127,7 +127,7 @@ function TenantJourneys(): React.ReactElement {
   return (
     <View className="gap-4">
       <Text className="font-display text-xs font-bold text-fg">
-        Hành trình hợp đồng
+        Tiến trình hợp đồng
       </Text>
       {journeys.map(journey => (
         <JourneyCard key={journey.id} journey={journey} />
