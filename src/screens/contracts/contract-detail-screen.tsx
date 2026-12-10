@@ -386,7 +386,6 @@ export function ContractDetailScreen({
             <DepositActionCard
               agreement={depositAgreement}
               onRefresh={setDepositAgreement}
-              contractId={contractId}
               contractStatus={contract?.status ?? null}
               viewerRole={signerRole}
               flow={contract?.flow ?? null}
