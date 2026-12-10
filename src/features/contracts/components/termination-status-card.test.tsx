@@ -160,7 +160,7 @@ describe('TerminationStatusCard', () => {
     })
 
     expect(findByText(renderer.root, 'Thỏa thuận chấm dứt')).toBeDefined()
-    expect(findByText(renderer.root, 'Chờ bên còn lại phản hồi')).toBeDefined()
+    expect(findByText(renderer.root, 'Chờ chủ nhà phản hồi')).toBeDefined()
     expect(findByText(renderer.root, 'Chuyển chỗ ở mới')).toBeDefined()
 
     // Counterparty sees Đồng ý and Từ chối
@@ -212,7 +212,7 @@ describe('TerminationStatusCard', () => {
       )
     })
 
-    const cancelBtn = findByLabel(renderer.root, 'Thu hồi đề nghị chấm dứt')
+    const cancelBtn = findByLabel(renderer.root, 'Rút lại đề nghị chấm dứt')
     expect(cancelBtn).toBeDefined()
     await act(async () => {
       cancelBtn?.props.onPress()
@@ -247,7 +247,7 @@ describe('TerminationStatusCard', () => {
 
       const withdrawBtn = findByLabel(
         renderer.root,
-        'Thu hồi thông báo chấm dứt'
+        'Rút lại thông báo chấm dứt'
       )
       expect(withdrawBtn).toBeDefined()
       await act(async () => {
@@ -264,7 +264,7 @@ describe('TerminationStatusCard', () => {
       const renderer = await renderCard(answered, 'u-tenant', 'tenant')
 
       expect(
-        findByLabel(renderer.root, 'Thu hồi thông báo chấm dứt')
+        findByLabel(renderer.root, 'Rút lại thông báo chấm dứt')
       ).toBeUndefined()
     })
 
@@ -276,7 +276,7 @@ describe('TerminationStatusCard', () => {
       )
 
       expect(
-        findByLabel(renderer.root, 'Thu hồi thông báo chấm dứt')
+        findByLabel(renderer.root, 'Rút lại thông báo chấm dứt')
       ).toBeUndefined()
     })
   })

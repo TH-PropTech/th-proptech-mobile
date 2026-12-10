@@ -94,11 +94,11 @@ export function RentalPackagesForm({
     <View className="gap-3" testID="rental-packages-form">
       <View className="gap-1">
         <Text className="font-semibold text-xs uppercase tracking-wider text-fg">
-          Gói thuê linh hoạt & Chính sách cọc (Tùy chọn)
+          Gói thuê linh hoạt & Chính sách cọc (Không bắt buộc)
         </Text>
         <Note>
           Chủ động thiết lập các gói thời hạn (3, 6, 12, 24 tháng) để tiếp cận
-          nhiều đối tượng khách thuê hơn. Luồng thuê: ký hợp đồng số trước, sau
+          nhiều đối tượng khách thuê hơn. Quy trình: ký hợp đồng số trước, sau
           đó khách đặt cọc.
         </Note>
         <Note>

@@ -49,14 +49,8 @@ export function HandoverCard({
         </Text>
       </View>
       <Text className="text-xs text-muted">
-        Phiên bản {handover?.revision ?? 0}. Hai bên xác nhận cùng một mã xác
-        thực nội dung biên bản.
+        Biên bản lần {handover?.revision || 1}. Kiểm tra kỹ trước khi xác nhận.
       </Text>
-      {handover?.handoverHash ? (
-        <Text selectable className="font-mono text-[10px] text-muted">
-          Mã xác thực nội dung: {handover.handoverHash}
-        </Text>
-      ) : null}
       {photos.length > 0 ? (
         <View className="flex-row flex-wrap gap-2">
           {photos.map(uri => (

@@ -33,7 +33,7 @@ describe('getRentalApplicationErrorMessage', () => {
       getRentalApplicationErrorMessage(
         new ApiClientError('Move-in date must not be in the past', 400, null)
       )
-    ).toBe('Ngày chuyển vào không được trước hôm nay.')
+    ).toBe('Ngày dọn vào không được trước hôm nay.')
     expect(
       getRentalApplicationErrorMessage(
         new ApiClientError('Cannot apply to your own listing', 400, null)

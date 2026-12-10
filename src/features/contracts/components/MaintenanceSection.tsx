@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Image, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { themeColors } from '@/shared/config/theme'
+import { formatDateTime } from '@/shared/lib/format'
 import { Button } from '@/shared/ui/button'
 import { Card } from '@/shared/ui/card'
 import { TextField } from '@/shared/ui/text-field'
@@ -65,7 +66,7 @@ export function MaintenanceSection({
       await load()
       return true
     } catch {
-      setError('Thao tác không thành công. Vui lòng thử lại.')
+      setError('Chưa gửi được yêu cầu bảo trì. Kiểm tra kết nối và thử lại.')
       return false
     } finally {
       setBusy(false)
@@ -107,6 +108,7 @@ export function MaintenanceSection({
             urls={images}
             onChange={setImages}
             disabled={busy}
+            captureLabel="Chụp ảnh sự cố"
           />
           <Button
             loading={busy}
@@ -133,7 +135,7 @@ export function MaintenanceSection({
           >
             <View className="flex-row items-center justify-between">
               <Text className="text-xs text-muted">
-                {new Date(item.createdAt).toLocaleString('vi-VN')}
+                {formatDateTime(item.createdAt)}
               </Text>
               <Text
                 className={`text-xs font-semibold ${

@@ -24,7 +24,7 @@ function render(
   act(() => {
     renderer = create(
       createElement(MoveInDatePicker, {
-        label: 'Ngày dự kiến chuyển vào',
+        label: 'Ngày dự kiến dọn vào',
         value,
         onChange,
       })
@@ -60,7 +60,7 @@ describe('MoveInDatePicker', () => {
 
   it('shows a placeholder, then the chosen date as dd/mm/yyyy', () => {
     const empty = render('', vi.fn())
-    expect(JSON.stringify(empty.toJSON())).toContain('Chọn ngày chuyển vào')
+    expect(JSON.stringify(empty.toJSON())).toContain('Chọn ngày dọn vào')
     const filled = render('2026-11-20', vi.fn())
     expect(JSON.stringify(filled.toJSON())).toContain('20/11/2026')
   })
@@ -68,14 +68,14 @@ describe('MoveInDatePicker', () => {
   it('opens the calendar and returns the tapped day as an iso date', () => {
     const onChange = vi.fn()
     const renderer = render('', onChange)
-    press(renderer, 'Ngày dự kiến chuyển vào: chưa chọn')
+    press(renderer, 'Ngày dự kiến dọn vào: chưa chọn')
     press(renderer, 'Ngày 25/11/2026')
     expect(onChange).toHaveBeenCalledWith('2026-11-25')
   })
 
   it('disables days before today and the previous-month button', () => {
     const renderer = render('', vi.fn())
-    press(renderer, 'Ngày dự kiến chuyển vào: chưa chọn')
+    press(renderer, 'Ngày dự kiến dọn vào: chưa chọn')
     const yesterday = renderer.root
       .findAllByType('Pressable' as never)
       .find(item => item.props.accessibilityLabel === 'Ngày 16/11/2026')
@@ -93,7 +93,7 @@ describe('MoveInDatePicker', () => {
   it('moves to the next month and picks a day there', () => {
     const onChange = vi.fn()
     const renderer = render('', onChange)
-    press(renderer, 'Ngày dự kiến chuyển vào: chưa chọn')
+    press(renderer, 'Ngày dự kiến dọn vào: chưa chọn')
     press(renderer, 'Tháng sau')
     expect(hasLabel(renderer, 'Ngày 05/12/2026')).toBe(true)
     press(renderer, 'Ngày 05/12/2026')
@@ -103,7 +103,7 @@ describe('MoveInDatePicker', () => {
   it('quick pick +1 tuần returns the date seven days ahead', () => {
     const onChange = vi.fn()
     const renderer = render('', onChange)
-    press(renderer, 'Chọn ngày chuyển vào: +1 tuần')
+    press(renderer, 'Chọn ngày dọn vào: +1 tuần')
     expect(onChange).toHaveBeenCalledWith('2026-11-24')
   })
 })

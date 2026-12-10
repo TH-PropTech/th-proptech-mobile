@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getOccupantStatusLabel,
   hasOccupantRoom,
+  parseDisplayDate,
   summarizeOccupantRequest,
   validateOccupantForm,
 } from './occupant-request-state'
@@ -10,7 +11,7 @@ const valid = {
   fullName: 'Nguyễn Văn B',
   birthYear: '1995',
   relationship: 'Anh trai',
-  moveInDate: '2030-02-01',
+  moveInDate: '01/02/2030',
   reason: 'Chuyển đến ở cùng',
   surcharge: '300000',
   idPhotoCount: 1,
@@ -48,6 +49,17 @@ describe('validateOccupantForm', () => {
   })
 })
 
+describe('parseDisplayDate', () => {
+  it('converts dd/mm/yyyy to yyyy-mm-dd', () => {
+    expect(parseDisplayDate('01/02/2030')).toBe('2030-02-01')
+  })
+
+  it('rejects ISO input and dates that do not exist', () => {
+    expect(parseDisplayDate('2030-02-01')).toBeNull()
+    expect(parseDisplayDate('31/02/2030')).toBeNull()
+  })
+})
+
 describe('summarizeOccupantRequest', () => {
   it('adds one person and the surcharge', () => {
     expect(summarizeOccupantRequest(2, 8000000, 300000)).toEqual({
@@ -59,6 +71,6 @@ describe('summarizeOccupantRequest', () => {
 
 describe('getOccupantStatusLabel', () => {
   it('labels the counter-offer step for the tenant', () => {
-    expect(getOccupantStatusLabel('pending-tenant')).toContain('bạn trả lời')
+    expect(getOccupantStatusLabel('pending-tenant')).toContain('bạn phản hồi')
   })
 })

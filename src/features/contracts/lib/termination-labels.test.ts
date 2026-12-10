@@ -15,7 +15,7 @@ import {
 describe('termination-labels', () => {
   it('translates all contract termination statuses into Vietnamese', () => {
     expect(getTerminationStatusLabel('pending-counterparty')).toBe(
-      'Chờ bên còn lại phản hồi'
+      'Chờ phản hồi'
     )
     expect(getTerminationStatusLabel('accepted')).toBe(
       'Đã đồng ý, chờ tới ngày chấm dứt'

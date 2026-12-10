@@ -61,7 +61,7 @@ export function RentPaymentsCard({
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Không thể tạo phiên thanh toán.'
+          : 'Chưa thể bắt đầu thanh toán. Vui lòng thử lại.'
       )
     } finally {
       setBusyId(null)

@@ -67,7 +67,7 @@ export function HomeScreen(): React.ReactElement {
           SecureStore.deleteItemAsync('showWelcomeModal').catch(() => {})
           Alert.alert(
             ' Chào mừng thành viên mới!',
-            `Chào mừng ${user?.fullName || 'bạn'} đến với TH PropTech.\n\nTài khoản của bạn đã được kích hoạt thành công. Hãy bắt đầu trải nghiệm bằng cách xác thực định danh (eKYC) và liên kết ví Blockchain bảo mật nhé!`,
+            `Chào mừng ${user?.fullName || 'bạn'} đến với TH PropTech.\n\nTài khoản của bạn đã được kích hoạt thành công. Hãy bắt đầu trải nghiệm bằng cách xác minh danh tính và liên kết ví Blockchain bảo mật nhé!`,
             [{ text: 'Bắt đầu ngay', style: 'default' }]
           )
         }
@@ -143,7 +143,7 @@ export function HomeScreen(): React.ReactElement {
                       color="#4CAF50"
                     />
                     <Text className="font-semibold text-[10px] uppercase text-success">
-                      Đã định danh KYC
+                      Đã xác minh danh tính
                     </Text>
                   </Pressable>
                 ) : (
@@ -157,7 +157,7 @@ export function HomeScreen(): React.ReactElement {
                       color="#C65A3A"
                     />
                     <Text className="font-semibold text-[10px] uppercase text-[#C65A3A]">
-                      Chưa KYC
+                      Chưa xác minh
                     </Text>
                   </Pressable>
                 )
@@ -214,7 +214,7 @@ export function HomeScreen(): React.ReactElement {
                   numberOfLines={1}
                   className="font-bold text-sm text-white"
                 >
-                  Tìm phòng ngay
+                  Tìm căn hộ ngay
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -254,7 +254,7 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">
-                  Hành trình thuê
+                  Tiến trình thuê
                 </Text>
                 <Text
                   numberOfLines={1}
@@ -274,7 +274,7 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">
-                  Chứng cứ blockchain
+                  Hợp đồng & hóa đơn đã lưu
                 </Text>
                 <Text
                   numberOfLines={1}

@@ -43,8 +43,8 @@ export function DisputeCard({
         Trước khi ký: không đồng ý điều khoản thì hủy hợp đồng. Khi trả phòng:
         phản đối biên bản hoặc bảng quyết toán cọc. Tranh chấp khác: TH-PropTech
         không phân xử, hãy tải gói bằng chứng (hợp đồng đã ký, thanh toán, bàn
-        giao, bảo trì, có mã băm để đối chiếu) để gửi hòa giải ở cơ sở, UBND
-        phường hoặc Tòa án.
+        giao, bảo trì, có mã xác thực để đối chiếu) để gửi hòa giải ở cơ sở,
+        UBND phường hoặc Tòa án.
       </Text>
       {canDownloadEvidence ? (
         <EvidencePackageButton contractId={contractId} />

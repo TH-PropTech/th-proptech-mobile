@@ -9,7 +9,7 @@ import {
 describe('change request state', () => {
   it('labels every status in plain Vietnamese', () => {
     expect(getChangeRequestStatusLabel('pending-counterparty')).toBe(
-      'Chờ bên còn lại phản hồi'
+      'Chờ phản hồi'
     )
     expect(getChangeRequestStatusLabel('expired')).toBe('Đã hết hạn')
   })

@@ -31,7 +31,7 @@ export function getAvailabilityBadge(
       }
     default:
       return {
-        label: property.rentalAvailabilityLabel ?? 'Đang trống',
+        label: property.rentalAvailabilityLabel ?? 'Còn trống',
         variant: 'success',
         isApplicationAllowed: true,
       }

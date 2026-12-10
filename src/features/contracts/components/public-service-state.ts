@@ -5,7 +5,8 @@ import type {
 } from '../api/public-service-api'
 
 export const CHECKLIST_ITEM_LABEL: Record<MobileChecklistItemId, string> = {
-  'locked-contract-copy': 'Bản hợp đồng đã khóa hash',
+  'locked-contract-copy':
+    'Bản hợp đồng đã lưu trữ an toàn, không thể chỉnh sửa',
   'signing-evidence': 'Bằng chứng ký số / lưu vết',
   'notarization-or-authentication':
     'Công chứng hoặc chứng thực (nếu thỏa thuận)',

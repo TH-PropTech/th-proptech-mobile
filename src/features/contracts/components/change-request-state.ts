@@ -4,7 +4,7 @@ import type {
 } from '../api/change-requests-api'
 
 const STATUS_LABELS: Record<ChangeRequestStatus, string> = {
-  'pending-counterparty': 'Chờ bên còn lại phản hồi',
+  'pending-counterparty': 'Chờ phản hồi',
   applied: 'Đã đồng ý và cập nhật hợp đồng',
   rejected: 'Bị từ chối',
   cancelled: 'Đã hủy',
@@ -121,8 +121,14 @@ export function newChangeRequestKey(): string {
 }
 
 export function getChangeRequestStatusLabel(
-  status: ChangeRequestStatus
+  status: ChangeRequestStatus,
+  requestedRole?: 'tenant' | 'landlord'
 ): string {
+  if (status === 'pending-counterparty' && requestedRole) {
+    return requestedRole === 'tenant'
+      ? 'Chờ chủ nhà phản hồi'
+      : 'Chờ khách thuê phản hồi'
+  }
   return STATUS_LABELS[status]
 }
 
@@ -144,7 +150,7 @@ export interface ChangeRequestActions {
   canWithdraw: boolean
 }
 
-/** Người đề nghị chỉ rút được; bên còn lại đồng ý hoặc từ chối. */
+/** Người đề nghị chỉ rút được; phía được đề nghị đồng ý hoặc từ chối. */
 export function getChangeRequestActions(
   request: Pick<ContractChangeRequest, 'status' | 'requestedBy'>,
   userId: string

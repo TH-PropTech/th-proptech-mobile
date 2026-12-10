@@ -13,6 +13,7 @@ import {
   getOccupantStatusLabel,
   hasOccupantRoom,
   summarizeOccupantRequest,
+  parseDisplayDate,
   validateOccupantForm,
   type OccupantFormErrors,
 } from './occupant-request-state'
@@ -40,10 +41,10 @@ function RequestRow({
         <Badge variant="muted">{getOccupantStatusLabel(request.status)}</Badge>
       </View>
       <Text className="text-xs text-muted">
-        Phụ phí đề xuất: {formatCurrency(request.proposedSurcharge)}/tháng
+        Bạn đề xuất: {formatCurrency(request.proposedSurcharge)}
         {request.counterSurcharge != null
-          ? ` - Chủ nhà đề xuất: ${formatCurrency(request.counterSurcharge)}/tháng`
-          : ''}
+          ? ` · Chủ nhà đề xuất: ${formatCurrency(request.counterSurcharge)}/tháng`
+          : '/tháng'}
       </Text>
       {request.decisionReason ? (
         <Text className="text-xs text-muted">
@@ -63,7 +64,7 @@ function RequestRow({
             disabled={state.busy}
             onPress={() => void state.respond(request._id, false)}
           >
-            Từ chối
+            Từ chối mức phí
           </Button>
         </View>
       ) : null}
@@ -128,7 +129,7 @@ function RequestForm({
           idPhotoUrls,
         },
       ],
-      moveInDate,
+      moveInDate: parseDisplayDate(moveInDate) ?? moveInDate,
       reason: reason.trim(),
       proposedSurcharge: surchargeValue,
     })
@@ -159,14 +160,14 @@ function RequestForm({
       <MeterPhotoPicker
         label="Ảnh giấy tờ"
         images={photos.images}
-        error={errors.idPhotos}
+        error={photos.images.length > 0 ? undefined : errors.idPhotos}
         onTake={() => void photos.takePhoto()}
         onPick={() => void photos.pickImage()}
         onRemove={photos.removeImage}
       />
       <TextField
-        label="Ngày chuyển vào"
-        placeholder="YYYY-MM-DD"
+        label="Ngày dọn vào"
+        placeholder="dd/mm/yyyy"
         value={moveInDate}
         onChangeText={setMoveInDate}
         error={errors.moveInDate}
