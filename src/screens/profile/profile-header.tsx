@@ -16,13 +16,12 @@ export interface ProfileHeaderProps {
 }
 
 function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .map(w => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
+  const words = name.split(' ').filter(Boolean)
+  const first = words[0]
+  if (!first) return ''
+  const last = words[words.length - 1]
+  if (words.length === 1 || !last) return first.slice(0, 2).toUpperCase()
+  return `${first[0] ?? ''}${last[0] ?? ''}`.toUpperCase()
 }
 
 export function ProfileHeader({
@@ -37,44 +36,49 @@ export function ProfileHeader({
   const [isEditing, setIsEditing] = useState(false)
 
   return (
-    <View className="bg-surface border-b border-border p-5 gap-4">
-      <View className="flex-row items-center gap-4">
-        <View className="h-16 w-16 items-center justify-center rounded-full bg-primary-soft border border-primary/10">
-          <Text className="font-display font-bold text-xl text-primary">
+    <View className="bg-surface border-b border-border p-4 gap-3">
+      <View className="flex-row items-center gap-3.5">
+        <View className="h-14 w-14 items-center justify-center rounded-full bg-primary-soft border border-primary/15">
+          <Text className="font-display font-bold text-lg text-primary">
             {getInitials(currentName)}
           </Text>
         </View>
         <View className="flex-1 gap-1">
-          <View className="flex-row items-center gap-2 flex-wrap">
-            <Text className="font-display font-bold text-base text-fg">
-              {currentName}
-            </Text>
+          <Text
+            className="font-display font-bold text-base text-fg"
+            numberOfLines={1}
+          >
+            {currentName}
+          </Text>
+          <View className="flex-row items-center">
             {isKycVerified ? (
-              <View className="bg-success-soft px-1.5 py-0.5 rounded border border-success/15 flex-row items-center gap-0.5">
-                <Ionicons name="shield-checkmark" size={10} color="#6B8E4E" />
+              <View className="bg-success-soft px-2 py-0.5 rounded-md border border-success/20 flex-row items-center gap-1">
+                <Ionicons name="shield-checkmark" size={11} color="#6B8E4E" />
                 <Text className="text-[11px] font-bold text-success">
-                  ĐÃ XÁC MINH DANH TÍNH
+                  Đã xác minh CCCD
                 </Text>
               </View>
             ) : (
-              <View className="bg-warning-soft px-1.5 py-0.5 rounded border border-warning/15 flex-row items-center gap-0.5">
-                <Ionicons name="alert-circle" size={10} color="#D08770" />
+              <View className="bg-warning-soft px-2 py-0.5 rounded-md border border-warning/20 flex-row items-center gap-1">
+                <Ionicons name="alert-circle" size={11} color="#D08770" />
                 <Text className="text-[11px] font-bold text-warning">
-                  CHƯA XÁC MINH DANH TÍNH
+                  Chưa xác minh CCCD
                 </Text>
               </View>
             )}
           </View>
 
-          <Text className="font-body text-xs text-muted">{userEmail}</Text>
+          <Text className="font-body text-xs text-muted" numberOfLines={1}>
+            {userEmail}
+          </Text>
           {currentPhone ? (
-            <Text className="font-body text-[11px] text-muted">
+            <Text className="font-body text-xs text-muted">
               SĐT: {currentPhone}
             </Text>
           ) : null}
 
           {!isKycVerified && (
-            <Text className="text-[11px] text-danger font-medium mt-0.5">
+            <Text className="text-xs text-danger font-medium mt-0.5">
               * Vui lòng xác minh danh tính CCCD để kích hoạt chữ ký số.
             </Text>
           )}

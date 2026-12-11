@@ -576,60 +576,90 @@ export function HandbookDetailModal({
           }`}
         >
           {/* Modal Header */}
-          <View className="flex-row items-center justify-between border-b border-border/60 pb-3 flex-wrap gap-2">
-            <Text
-              className="font-display font-bold text-sm text-fg flex-1 mr-2"
-              numberOfLines={1}
-            >
-              {article?.title}
-            </Text>
+          <View className="gap-3 border-b border-border/60 pb-3">
+            <View className="flex-row items-start justify-between gap-2">
+              <Text
+                className="font-display font-bold text-base text-fg flex-1 leading-6"
+                numberOfLines={2}
+              >
+                {article?.title}
+              </Text>
+              <View className="flex-row items-center gap-1.5">
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    isAudioPlaying ? 'Dừng đọc' : 'Đọc cẩm nang'
+                  }
+                  onPress={handleToggleAudio}
+                  className={`h-10 w-10 items-center justify-center rounded-xl border ${
+                    isAudioPlaying
+                      ? 'bg-danger border-danger'
+                      : 'bg-primary-soft border-primary/20'
+                  }`}
+                >
+                  <Ionicons
+                    name={isAudioPlaying ? 'stop' : 'volume-high'}
+                    size={18}
+                    color={isAudioPlaying ? '#FFFFFF' : '#C65A3A'}
+                  />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Đóng cẩm nang"
+                  onPress={handleModalClose}
+                  className="h-10 w-10 items-center justify-center rounded-xl bg-surface-muted border border-border"
+                >
+                  <Ionicons name="close" size={20} color="#7A6A61" />
+                </TouchableOpacity>
+              </View>
+            </View>
 
             {/* Accessibility controls */}
-            <View className="flex-row flex-wrap items-center gap-2 max-w-[70%] justify-end">
+            <View className="flex-row flex-wrap items-center justify-between gap-2">
               {/* Font Size adjustment Segmented Control */}
               <View className="flex-row items-center bg-primary-soft/60 border border-primary/10 rounded-xl p-1">
-                <Text className="text-[10px] font-bold text-primary/60 px-2 uppercase tracking-wider">
+                <Text className="text-[10px] font-bold text-primary/70 px-1.5 uppercase tracking-wide">
                   Cỡ chữ
                 </Text>
-                <View className="flex-row items-center bg-white/50 rounded-lg p-0.5">
+                <View className="flex-row items-center bg-white/60 rounded-lg p-0.5">
                   <TouchableOpacity
                     onPress={() => setFontScale('normal')}
-                    className={`h-7 px-3.5 items-center justify-center rounded-md ${
+                    className={`h-7 px-2.5 items-center justify-center rounded-md ${
                       fontScale === 'normal'
                         ? 'bg-primary shadow-sm'
                         : 'bg-transparent'
                     }`}
                   >
                     <Text
-                      className={`text-[10.5px] font-bold ${fontScale === 'normal' ? 'text-white' : 'text-primary'}`}
+                      className={`text-[11px] font-bold ${fontScale === 'normal' ? 'text-white' : 'text-primary'}`}
                     >
                       Nhỏ
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setFontScale('medium')}
-                    className={`h-7 px-3.5 items-center justify-center rounded-md ${
+                    className={`h-7 px-2.5 items-center justify-center rounded-md ${
                       fontScale === 'medium'
                         ? 'bg-primary shadow-sm'
                         : 'bg-transparent'
                     }`}
                   >
                     <Text
-                      className={`text-[11.5px] font-bold ${fontScale === 'medium' ? 'text-white' : 'text-primary'}`}
+                      className={`text-[11px] font-bold ${fontScale === 'medium' ? 'text-white' : 'text-primary'}`}
                     >
                       Vừa
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setFontScale('large')}
-                    className={`h-7 px-3.5 items-center justify-center rounded-md ${
+                    className={`h-7 px-2.5 items-center justify-center rounded-md ${
                       fontScale === 'large'
                         ? 'bg-primary shadow-sm'
                         : 'bg-transparent'
                     }`}
                   >
                     <Text
-                      className={`text-[12.5px] font-bold ${fontScale === 'large' ? 'text-white' : 'text-primary'}`}
+                      className={`text-[11px] font-bold ${fontScale === 'large' ? 'text-white' : 'text-primary'}`}
                     >
                       To
                     </Text>
@@ -639,75 +669,54 @@ export function HandbookDetailModal({
 
               {/* Speech Rate adjustment Segmented Control */}
               <View className="flex-row items-center bg-primary-soft/60 border border-primary/10 rounded-xl p-1">
-                <Text className="text-[10px] font-bold text-primary/60 px-2 uppercase tracking-wider">
-                  Giọng đọc
+                <Text className="text-[10px] font-bold text-primary/70 px-1.5 uppercase tracking-wide">
+                  Giọng
                 </Text>
-                <View className="flex-row items-center bg-white/50 rounded-lg p-0.5">
+                <View className="flex-row items-center bg-white/60 rounded-lg p-0.5">
                   <TouchableOpacity
                     onPress={() => setSpeechRate('slow')}
-                    className={`h-7 px-3 items-center justify-center rounded-md ${
+                    className={`h-7 px-2 items-center justify-center rounded-md ${
                       speechRate === 'slow'
                         ? 'bg-primary shadow-sm'
                         : 'bg-transparent'
                     }`}
                   >
                     <Text
-                      className={`text-[10.5px] font-bold ${speechRate === 'slow' ? 'text-white' : 'text-primary'}`}
+                      className={`text-[11px] font-bold ${speechRate === 'slow' ? 'text-white' : 'text-primary'}`}
                     >
                       Chậm
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setSpeechRate('medium')}
-                    className={`h-7 px-3 items-center justify-center rounded-md ${
+                    className={`h-7 px-2 items-center justify-center rounded-md ${
                       speechRate === 'medium'
                         ? 'bg-primary shadow-sm'
                         : 'bg-transparent'
                     }`}
                   >
                     <Text
-                      className={`text-[10.5px] font-bold ${speechRate === 'medium' ? 'text-white' : 'text-primary'}`}
+                      className={`text-[11px] font-bold ${speechRate === 'medium' ? 'text-white' : 'text-primary'}`}
                     >
                       Vừa
                     </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => setSpeechRate('fast')}
-                    className={`h-7 px-3 items-center justify-center rounded-md ${
+                    className={`h-7 px-2 items-center justify-center rounded-md ${
                       speechRate === 'fast'
                         ? 'bg-primary shadow-sm'
                         : 'bg-transparent'
                     }`}
                   >
                     <Text
-                      className={`text-[10.5px] font-bold ${speechRate === 'fast' ? 'text-white' : 'text-primary'}`}
+                      className={`text-[11px] font-bold ${speechRate === 'fast' ? 'text-white' : 'text-primary'}`}
                     >
                       Nhanh
                     </Text>
                   </TouchableOpacity>
                 </View>
               </View>
-
-              {/* TTS audio playback simulation */}
-              <TouchableOpacity
-                onPress={handleToggleAudio}
-                className={`h-8 w-8 items-center justify-center rounded-lg border ${
-                  isAudioPlaying
-                    ? 'bg-red-500 border-red-500'
-                    : 'bg-primary-soft border-primary/20'
-                }`}
-              >
-                <Ionicons
-                  name={isAudioPlaying ? 'stop' : 'volume-high'}
-                  size={15}
-                  color={isAudioPlaying ? '#FFFFFF' : '#C65A3A'}
-                />
-              </TouchableOpacity>
-
-              {/* Close modal */}
-              <TouchableOpacity onPress={handleModalClose} className="ml-1">
-                <Ionicons name="close" size={22} color="#7A6A61" />
-              </TouchableOpacity>
             </View>
           </View>
 

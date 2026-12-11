@@ -94,13 +94,13 @@ export const SavedSearchesScreen: React.FC = () => {
     <Screen scroll={false} padded={false}>
       <View className="px-5">
         <AppHeader
-          title="Tìm kiếm đã lưu & Cảnh báo"
+          title="Tìm kiếm đã lưu"
           showBack
           actions={
             <Pressable
               accessibilityRole="button"
               onPress={() => setCreateVisible(true)}
-              className="flex-row items-center gap-1 rounded-xl bg-primary px-3 py-2"
+              className="flex-row items-center gap-1 rounded-xl bg-primary px-3 py-2 min-h-[40px]"
             >
               <Ionicons name="add" size={16} color="white" />
               <Text className="text-xs font-bold text-white">Lưu mới</Text>
@@ -115,17 +115,30 @@ export const SavedSearchesScreen: React.FC = () => {
         </View>
       ) : searches.length === 0 && alerts.length === 0 ? (
         <View className="flex-1 justify-center items-center p-8">
-          <Ionicons
-            name="bookmark-outline"
-            size={48}
-            color={themeColors.muted}
-          />
-          <Text className="font-bold text-base text-fg mt-3">
+          <View className="h-16 w-16 rounded-full bg-primary-soft items-center justify-center mb-3">
+            <Ionicons
+              name="bookmark-outline"
+              size={30}
+              color={themeColors.primary}
+            />
+          </View>
+          <Text className="font-display font-bold text-base text-fg text-center">
             Chưa có bộ lọc nào được lưu
           </Text>
-          <Text className="text-xs text-muted text-center mt-1">
-            Lưu bộ lọc tìm kiếm để nhận thông báo tự động khi có căn hộ mới.
+          <Text className="text-xs text-muted text-center mt-1.5 leading-5 max-w-xs">
+            Lưu bộ lọc tìm kiếm để nhận thông báo tự động khi có căn hộ mới phù
+            hợp với nhu cầu của bạn.
           </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setCreateVisible(true)}
+            className="mt-5 flex-row items-center gap-1.5 rounded-xl bg-primary px-5 min-h-11 justify-center active:opacity-90"
+          >
+            <Ionicons name="add" size={18} color="white" />
+            <Text className="text-xs font-bold text-white">
+              Tạo bộ lọc đầu tiên
+            </Text>
+          </Pressable>
         </View>
       ) : (
         <FlatList
@@ -136,46 +149,55 @@ export const SavedSearchesScreen: React.FC = () => {
           }
           contentContainerStyle={{ padding: 16 }}
           ListHeaderComponent={
-            alerts.length > 0 ? (
-              <View className="mb-4 gap-2">
-                <Text className="text-xs font-bold uppercase tracking-wide text-muted">
-                  Cảnh báo mới
-                </Text>
-                {alerts.map(alert => (
-                  <Pressable
-                    key={alert._id}
-                    accessibilityRole="button"
-                    onPress={() =>
-                      !alert.isRead && void markAlertRead(alert._id)
-                    }
-                    className="rounded-2xl border border-border bg-primary-soft p-3"
-                  >
-                    <Text
-                      className="text-sm font-bold text-fg"
-                      numberOfLines={1}
+            <View className="gap-2">
+              {alerts.length > 0 ? (
+                <View className="mb-3 gap-2">
+                  <Text className="text-xs font-bold uppercase tracking-wide text-muted">
+                    Cảnh báo mới
+                  </Text>
+                  {alerts.map(alert => (
+                    <Pressable
+                      key={alert._id}
+                      accessibilityRole="button"
+                      onPress={() =>
+                        !alert.isRead && void markAlertRead(alert._id)
+                      }
+                      className={`rounded-2xl border p-3.5 ${
+                        alert.isRead
+                          ? 'border-border bg-surface'
+                          : 'border-primary/25 bg-primary-soft'
+                      }`}
                     >
-                      {alert.apartmentTitle}
-                    </Text>
-                    <Text className="mt-1 text-xs leading-5 text-muted">
-                      {alert.matchReason}
-                    </Text>
-                  </Pressable>
-                ))}
-                {alerts.some(alert => !alert.isRead) ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    onPress={() => void markAllAlertsRead()}
-                  >
-                    <Text className="text-xs font-bold text-primary">
-                      Đánh dấu tất cả đã đọc
-                    </Text>
-                  </Pressable>
-                ) : null}
-                <Text className="mt-2 text-xs font-bold uppercase tracking-wide text-muted">
+                      <Text
+                        className="text-sm font-bold text-fg"
+                        numberOfLines={1}
+                      >
+                        {alert.apartmentTitle}
+                      </Text>
+                      <Text className="mt-1 text-xs leading-5 text-muted">
+                        {alert.matchReason}
+                      </Text>
+                    </Pressable>
+                  ))}
+                  {alerts.some(alert => !alert.isRead) ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => void markAllAlertsRead()}
+                      className="py-1.5 self-start"
+                    >
+                      <Text className="text-xs font-bold text-primary">
+                        Đánh dấu tất cả đã đọc
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ) : null}
+              {searches.length > 0 ? (
+                <Text className="mb-2 text-xs font-bold uppercase tracking-wide text-muted">
                   Bộ lọc đã lưu
                 </Text>
-              </View>
-            ) : null
+              ) : null}
+            </View>
           }
           renderItem={({ item }) => (
             <SavedSearchCard

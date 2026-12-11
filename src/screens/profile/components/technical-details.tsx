@@ -22,27 +22,28 @@ export function TechnicalDetails({
 
   return (
     <View className="gap-1">
-      <Text className="font-mono text-[10px] text-primary" numberOfLines={1}>
+      <Text className="font-mono text-[11px] text-primary" numberOfLines={1}>
         {shortValue}
       </Text>
       <Pressable
         accessibilityRole="button"
+        hitSlop={6}
         onPress={() => setExpanded(prev => !prev)}
-        className="flex-row items-center gap-1 py-0.5"
+        className="flex-row items-center gap-1 py-1.5"
       >
         <Ionicons
           name={expanded ? 'chevron-up' : 'chevron-down'}
-          size={12}
+          size={13}
           color={themeColors.muted}
         />
-        <Text className="text-[9px] text-muted">{label}</Text>
+        <Text className="text-[11px] text-muted font-medium">{label}</Text>
       </Pressable>
       {expanded ? (
-        <View className="bg-surface-muted/60 border border-border/80 rounded-lg p-2 gap-1 mt-0.5">
-          <Text className="text-[8px] text-muted font-bold uppercase">
+        <View className="bg-surface-muted/60 border border-border/80 rounded-lg p-2.5 gap-1 mt-0.5">
+          <Text className="text-[10px] text-muted font-bold uppercase">
             Mã định danh đầy đủ
           </Text>
-          <Text selectable className="font-mono text-[9px] text-fg break-all">
+          <Text selectable className="font-mono text-[11px] text-fg break-all">
             {value}
           </Text>
         </View>

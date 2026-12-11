@@ -16,7 +16,7 @@ export const PROFILE_FEATURE_LINKS: ProfileFeatureLink[] = [
     href: '/properties/favorites',
   },
   {
-    label: 'Tìm kiếm và cảnh báo',
+    label: 'Tìm kiếm đã lưu',
     description: 'Quản lý bộ lọc đã lưu',
     icon: 'bookmark-outline',
     href: '/profile/saved-searches',

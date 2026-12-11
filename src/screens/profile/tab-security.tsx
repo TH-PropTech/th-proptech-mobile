@@ -9,7 +9,7 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { apiClient } from '@/shared/api/api-client'
-import { formatDate } from '@/shared/lib/format'
+import { formatDateTime } from '@/shared/lib/format'
 import type { ActiveSession, NotificationChannels } from './types'
 
 export type { ActiveSession, NotificationChannels }
@@ -393,7 +393,7 @@ export function TabSecurity({
       {/* Active Sessions */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
         <View className="flex-row justify-between items-center">
-          <Text className="font-display font-bold text-xs text-fg">
+          <Text className="font-display font-bold text-sm text-fg">
             Thiết bị & Phiên hoạt động
           </Text>
           {isLoadingSessions ? (
@@ -404,7 +404,7 @@ export function TabSecurity({
         <View className="gap-2.5">
           {sessions.length === 0 ? (
             <View className="py-4 border border-dashed border-border rounded-xl items-center justify-center p-3">
-              <Text className="text-[10px] text-muted">
+              <Text className="text-xs text-muted">
                 Không có phiên đăng nhập nào khác
               </Text>
             </View>
@@ -417,40 +417,41 @@ export function TabSecurity({
                 s.isCurrent || s.lastActive === 'Đang hoạt động'
               )
               const lastActive = s.lastActiveAt
-                ? formatDate(s.lastActiveAt)
+                ? formatDateTime(s.lastActiveAt)
                 : s.lastActive || '—'
 
               return (
                 <View
                   key={s.id}
-                  className="flex-row justify-between items-center border border-border/60 p-2.5 rounded-xl bg-surface/50"
+                  className="flex-row justify-between items-center border border-border/60 p-3 rounded-xl bg-surface/50"
                 >
                   <View className="flex-1 pr-2">
                     <Text className="font-semibold text-xs text-fg">
                       {label}
                     </Text>
-                    <Text className="text-[9px] text-muted mt-0.5">
+                    <Text className="text-[11px] text-muted mt-0.5">
                       IP: {ip}
                     </Text>
                   </View>
-                  <View className="items-end gap-1">
+                  <View className="items-end gap-1.5">
                     {isCurrent ? (
-                      <View className="bg-success-soft px-1.5 py-0.5 rounded border border-success/20">
-                        <Text className="text-[8px] font-bold text-success">
+                      <View className="bg-success-soft px-2 py-0.5 rounded-md border border-success/20">
+                        <Text className="text-[10px] font-bold text-success">
                           Thiết bị hiện tại
                         </Text>
                       </View>
                     ) : (
                       <>
-                        <Text className="text-[8px] text-muted">
+                        <Text className="text-[10px] text-muted">
                           {lastActive}
                         </Text>
                         <Pressable
                           accessibilityRole="button"
+                          hitSlop={4}
                           onPress={() => handleRevokeSession(s.id)}
-                          className="px-2 py-0.5 bg-danger-soft rounded"
+                          className="px-2.5 py-1 bg-danger-soft rounded-md min-h-[28px] justify-center active:opacity-80"
                         >
-                          <Text className="text-[9px] text-danger font-bold uppercase">
+                          <Text className="text-[11px] text-danger font-bold uppercase">
                             Đăng xuất
                           </Text>
                         </Pressable>
@@ -466,7 +467,7 @@ export function TabSecurity({
 
       {/* Notification Toggles - Only Email & Push per spec */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
-        <Text className="font-display font-bold text-xs text-fg">
+        <Text className="font-display font-bold text-sm text-fg">
           Tùy chọn nhận thông báo
         </Text>
 
@@ -476,17 +477,18 @@ export function TabSecurity({
               <Text className="font-semibold text-xs text-fg">
                 Thông báo qua Email
               </Text>
-              <Text className="text-[9px] text-muted">
+              <Text className="text-[11px] text-muted mt-0.5">
                 Nhận tin về hợp đồng, hóa đơn và lịch hẹn qua email
               </Text>
             </View>
             <Pressable
               accessibilityRole="switch"
               accessibilityLabel="Bật tắt thông báo email"
+              hitSlop={8}
               onPress={() => handleToggleChannel('email')}
-              className={`h-5 w-9 rounded-full p-0.5 ${notif.email ? 'bg-primary items-end' : 'bg-border items-start'}`}
+              className={`h-6 w-10 rounded-full p-0.5 justify-center ${notif.email ? 'bg-primary items-end' : 'bg-border items-start'}`}
             >
-              <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
+              <View className="h-5 w-5 bg-white rounded-full shadow-sm" />
             </Pressable>
           </View>
 
@@ -495,17 +497,18 @@ export function TabSecurity({
               <Text className="font-semibold text-xs text-fg">
                 Thông báo đẩy trên thiết bị (Push)
               </Text>
-              <Text className="text-[9px] text-muted">
+              <Text className="text-[11px] text-muted mt-0.5">
                 Nhận thông báo tức thời khi có biến động giao dịch
               </Text>
             </View>
             <Pressable
               accessibilityRole="switch"
               accessibilityLabel="Bật tắt thông báo push"
+              hitSlop={8}
               onPress={() => handleToggleChannel('push')}
-              className={`h-5 w-9 rounded-full p-0.5 ${notif.push ? 'bg-primary items-end' : 'bg-border items-start'}`}
+              className={`h-6 w-10 rounded-full p-0.5 justify-center ${notif.push ? 'bg-primary items-end' : 'bg-border items-start'}`}
             >
-              <View className="h-4 w-4 bg-white rounded-full shadow-sm" />
+              <View className="h-5 w-5 bg-white rounded-full shadow-sm" />
             </Pressable>
           </View>
         </View>

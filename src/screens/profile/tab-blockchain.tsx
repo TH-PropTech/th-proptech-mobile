@@ -68,10 +68,10 @@ export function TabBlockchain({
   return (
     <View className="bg-white border border-border rounded-2xl p-4 gap-4">
       <View className="gap-1">
-        <Text className="font-display font-bold text-xs text-fg">
+        <Text className="font-display font-bold text-sm text-fg">
           Nhật ký giao dịch
         </Text>
-        <Text className="text-[10px] text-muted leading-4">
+        <Text className="text-xs text-muted leading-4">
           Tất cả hoạt động quan trọng trong hợp đồng thuê nhà đều được ghi nhận
           và bảo vệ an toàn, không thể sửa đổi hay giả mạo.
         </Text>
@@ -105,13 +105,13 @@ export function TabBlockchain({
                       <Ionicons name={cfg.icon} size={11} color="#C65A3A" />
                     </View>
                     <Text
-                      className="font-bold text-[10px] text-fg flex-1"
+                      className="font-bold text-xs text-fg flex-1"
                       numberOfLines={1}
                     >
                       {cfg.label}
                     </Text>
                   </View>
-                  <Text className="text-[8px] text-muted">
+                  <Text className="text-[11px] text-muted">
                     {formatDate(log.timestamp)}
                   </Text>
                 </View>
@@ -120,13 +120,13 @@ export function TabBlockchain({
                     label="Mã xác thực nội dung"
                     value={log.hash}
                   />
-                  <View className="bg-success-soft border border-success/20 px-1.5 py-0.5 rounded flex-row items-center gap-0.5">
+                  <View className="bg-success-soft border border-success/20 px-2 py-0.5 rounded flex-row items-center gap-1">
                     <Ionicons
                       name="checkmark-circle"
-                      size={8}
+                      size={10}
                       color="#6B8E4E"
                     />
-                    <Text className="text-[7px] font-bold text-success">
+                    <Text className="text-[10px] font-bold text-success">
                       Đã xác nhận
                     </Text>
                   </View>
