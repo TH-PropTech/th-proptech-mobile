@@ -54,7 +54,7 @@ export function ProfileScreen(): React.ReactElement {
   }
 
   // Đệm dưới đủ lớn để nút chat nổi (cao 52dp, cách đáy 75+insets.bottom) không che nội dung cuối
-  const bottomPadding = Math.max(90, insets.bottom + 90)
+  const bottomPadding = Math.max(112, insets.bottom + 112)
 
   return (
     <Screen scroll={false} padded={false}>
@@ -65,21 +65,25 @@ export function ProfileScreen(): React.ReactElement {
         {showRoleToggle ? (
           <View className="bg-surface-muted border border-border p-0.5 rounded-full flex-row gap-0.5">
             <Pressable
+              accessibilityRole="button"
+              hitSlop={4}
               onPress={() => state.handleRoleChange('tenant')}
-              className={`px-3 py-1.5 rounded-full ${state.role === 'tenant' ? 'bg-primary' : ''}`}
+              className={`px-3.5 py-1.5 rounded-full ${state.role === 'tenant' ? 'bg-primary' : ''}`}
             >
               <Text
-                className={`font-semibold text-[10px] ${state.role === 'tenant' ? 'text-white font-bold' : 'text-muted'}`}
+                className={`text-xs ${state.role === 'tenant' ? 'text-white font-bold' : 'text-muted font-semibold'}`}
               >
                 Khách
               </Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
+              hitSlop={4}
               onPress={() => state.handleRoleChange('landlord')}
-              className={`px-3 py-1.5 rounded-full ${state.role === 'landlord' ? 'bg-primary' : ''}`}
+              className={`px-3.5 py-1.5 rounded-full ${state.role === 'landlord' ? 'bg-primary' : ''}`}
             >
               <Text
-                className={`font-semibold text-[10px] ${state.role === 'landlord' ? 'text-white font-bold' : 'text-muted'}`}
+                className={`text-xs ${state.role === 'landlord' ? 'text-white font-bold' : 'text-muted font-semibold'}`}
               >
                 Chủ nhà
               </Text>
@@ -132,42 +136,40 @@ export function ProfileScreen(): React.ReactElement {
           </View>
         ) : null}
 
-        <View
-          className={`border-b border-border bg-surface px-4 py-4 ${
-            state.role === 'landlord' ? 'border-t' : ''
-          }`}
-        >
-          <Text className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
-            Tiện ích thuê nhà
-          </Text>
-          <View className="flex-row gap-2">
-            {PROFILE_FEATURE_LINKS.map(feature => (
-              <Pressable
-                key={String(feature.href)}
-                accessibilityRole="button"
-                accessibilityHint={feature.description}
-                onPress={() => router.push(feature.href as Href)}
-                className="flex-1 min-h-[72px] items-center justify-center rounded-2xl border border-border bg-surface-muted px-2 py-3 active:opacity-80"
-              >
-                <Ionicons
-                  name={feature.icon}
-                  size={20}
-                  color={themeColors.primary}
-                />
-                <Text
-                  numberOfLines={2}
-                  className="mt-1.5 text-center text-xs font-bold text-fg"
+        {state.role === 'tenant' && (
+          <View className="border-b border-border bg-surface px-4 py-3.5">
+            <Text className="mb-2.5 text-xs font-bold uppercase tracking-wide text-muted">
+              Tiện ích thuê nhà
+            </Text>
+            <View className="flex-row gap-2">
+              {PROFILE_FEATURE_LINKS.map(feature => (
+                <Pressable
+                  key={String(feature.href)}
+                  accessibilityRole="button"
+                  accessibilityHint={feature.description}
+                  onPress={() => router.push(feature.href as Href)}
+                  className="flex-1 min-h-[82px] items-center justify-start rounded-2xl border border-border bg-surface-muted px-2 pt-3.5 pb-2.5 active:opacity-80"
                 >
-                  {feature.label}
-                </Text>
-              </Pressable>
-            ))}
+                  <Ionicons
+                    name={feature.icon}
+                    size={20}
+                    color={themeColors.primary}
+                  />
+                  <Text
+                    numberOfLines={2}
+                    className="mt-1.5 text-center text-xs font-bold text-fg leading-4"
+                  >
+                    {feature.label}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
-        </View>
+        )}
 
         {/* Landlord Listings Controls */}
         {state.role === 'landlord' && (
-          <View className="bg-surface border-b border-border px-4 pb-4 pt-3 flex-row gap-3">
+          <View className="bg-surface border-t border-b border-border px-4 pb-4 pt-3 flex-row gap-3">
             <Pressable
               onPress={() => router.push('/properties/new' as unknown as Href)}
               className="flex-1 bg-primary px-3 py-2.5 rounded-xl flex-row items-center justify-center gap-2 active:bg-primary-pressed"
@@ -278,9 +280,20 @@ export function ProfileScreen(): React.ReactElement {
               />
             )}
 
-            <Button variant="danger" className="mt-4" onPress={handleSignOut}>
-              Đăng xuất tài khoản
-            </Button>
+            <Pressable
+              accessibilityRole="button"
+              onPress={handleSignOut}
+              className="mt-2 min-h-11 rounded-xl border border-danger/30 bg-surface flex-row items-center justify-center gap-2 active:bg-danger-soft"
+            >
+              <Ionicons
+                name="log-out-outline"
+                size={16}
+                color={themeColors.danger}
+              />
+              <Text className="text-xs font-bold text-danger">
+                Đăng xuất tài khoản
+              </Text>
+            </Pressable>
           </View>
         )}
       </ScrollView>

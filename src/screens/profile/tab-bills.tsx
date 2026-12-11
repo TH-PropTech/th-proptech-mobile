@@ -51,20 +51,22 @@ export function TabBills({
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
         <View className="flex-row justify-between items-center">
           <View className="flex-1 pr-2">
-            <Text className="font-display font-bold text-xs text-fg">
+            <Text className="font-display font-bold text-sm text-fg">
               {role === 'tenant'
                 ? 'Phân bổ chi phí hàng tháng'
                 : 'Báo cáo doanh thu ròng'}
             </Text>
-            <Text className="text-[9px] text-muted mt-0.5">
+            <Text className="text-[11px] text-muted mt-0.5">
               Đơn vị: Việt Nam Đồng (VND)
             </Text>
           </View>
           <Pressable
+            accessibilityRole="button"
+            hitSlop={6}
             onPress={handlePdfExport}
-            className="bg-surface border border-border rounded-xl px-2.5 py-1.5 active:bg-surface-muted"
+            className="bg-surface border border-border rounded-xl px-3 py-2 min-h-[36px] justify-center active:bg-surface-muted"
           >
-            <Text className="font-bold text-[9px] text-fg">Xuất PDF</Text>
+            <Text className="font-bold text-xs text-fg">Xuất PDF</Text>
           </Pressable>
         </View>
 
@@ -347,12 +349,12 @@ export function TabBills({
       {/* Transactions List */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
         <View>
-          <Text className="font-display font-bold text-xs text-fg">
+          <Text className="font-display font-bold text-sm text-fg">
             {role === 'tenant'
-              ? 'Hóa đơn cần thanh toán'
+              ? 'Hóa đơn & thanh toán'
               : 'Khoản thu & dòng tiền'}
           </Text>
-          <Text className="text-[9px] text-muted mt-0.5">
+          <Text className="text-[11px] text-muted mt-0.5">
             Thanh toán được xử lý an toàn qua cổng thanh toán Ví Mộc
           </Text>
         </View>
@@ -375,7 +377,7 @@ export function TabBills({
                     <Text className="font-semibold text-xs text-fg">
                       {b.title}
                     </Text>
-                    <Text className="text-[10px] text-muted">
+                    <Text className="text-[11px] text-muted">
                       Hạn:{' '}
                       {b.dueDate.includes('T') || b.dueDate.includes('-')
                         ? formatDate(b.dueDate)

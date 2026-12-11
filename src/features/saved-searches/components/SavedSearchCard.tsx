@@ -53,16 +53,38 @@ export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({
     }
   }
 
+  const city =
+    typeof item.filters?.city === 'string' ? item.filters.city : undefined
+  const maxPrice =
+    typeof item.filters?.maxPrice === 'number' && item.filters.maxPrice > 0
+      ? item.filters.maxPrice
+      : undefined
+
   return (
     <View className="bg-surface rounded-2xl p-4 mb-3 border border-border">
       <View className="flex-row items-center justify-between mb-2">
-        <Text
-          className="font-bold text-sm text-fg flex-1 mr-2"
-          numberOfLines={1}
-        >
-          {item.name}
-        </Text>
-        <View className="flex-row items-center gap-2">
+        <View className="flex-1 mr-2 gap-1">
+          <Text className="font-bold text-sm text-fg" numberOfLines={1}>
+            {item.name}
+          </Text>
+          {city || maxPrice ? (
+            <View className="flex-row flex-wrap gap-1.5">
+              {city ? (
+                <View className="bg-surface-muted border border-border rounded-md px-2 py-0.5">
+                  <Text className="text-[11px] text-muted">{city}</Text>
+                </View>
+              ) : null}
+              {maxPrice ? (
+                <View className="bg-surface-muted border border-border rounded-md px-2 py-0.5">
+                  <Text className="text-[11px] text-muted">
+                    Tối đa {maxPrice} triệu/tháng
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+        <View className="flex-row items-center gap-1.5">
           <Switch
             value={enabled}
             onValueChange={handleToggle}
@@ -75,12 +97,13 @@ export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Xóa bộ lọc"
+            hitSlop={4}
             onPress={() => void handleDelete()}
-            className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted"
+            className="h-11 w-11 items-center justify-center rounded-full bg-surface-muted active:opacity-75"
           >
             <Ionicons
               name="trash-outline"
-              size={15}
+              size={16}
               color={themeColors.danger}
             />
           </Pressable>

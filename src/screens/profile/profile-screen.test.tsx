@@ -85,6 +85,7 @@ vi.mock('@/shared/config/theme', () => ({
   themeColors: {
     primary: '#C65A3A',
     fg: '#1F1B18',
+    danger: '#D64545',
   },
 }))
 
@@ -254,7 +255,7 @@ describe('ProfileScreen', () => {
   })
 
   describe('landlord spacing', () => {
-    it('adds mb-4 after LandlordWalletCard, border-t on shortcuts section, and bg-surface + pt-3 on landlord actions', () => {
+    it('adds mb-4 after LandlordWalletCard, hides tenant shortcuts, and styles landlord actions with border-t + bg-surface', () => {
       mocks.role = 'landlord'
       const root = renderScreen().root
 
@@ -267,17 +268,18 @@ describe('ProfileScreen', () => {
         walletWrapper.findAllByType('LandlordWalletCard' as never)
       ).toHaveLength(1)
 
-      const titleNode = root.find(
+      const tenantShortcutTitles = root.findAll(
         node =>
           String(node.type) === 'Text' && textOf(node) === 'Tiện ích thuê nhà'
       )
-      expect(titleNode.parent?.props.className).toContain('border-t')
+      expect(tenantShortcutTitles).toHaveLength(0)
 
       const newListingBtnText = root.find(
         node => String(node.type) === 'Text' && textOf(node) === 'Đăng tin mới'
       )
       const actionsBar = newListingBtnText.parent?.parent
       expect(actionsBar?.props.className).toContain('bg-surface')
+      expect(actionsBar?.props.className).toContain('border-t')
       expect(actionsBar?.props.className).toContain('pt-3')
       expect(actionsBar?.props.className).not.toContain('bg-white')
     })

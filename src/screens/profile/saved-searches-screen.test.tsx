@@ -95,7 +95,7 @@ describe('SavedSearchesScreen', () => {
 
     const titleText = headerWrapper!
       .findAllByType('Text' as never)
-      .find(node => node.props.children === 'Tìm kiếm đã lưu & Cảnh báo')
+      .find(node => node.props.children === 'Tìm kiếm đã lưu')
     expect(titleText).toBeDefined()
 
     const modal = renderer.root.findByType('CreateSavedSearchModal' as never)
