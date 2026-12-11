@@ -11,11 +11,11 @@ import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
 import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
 
-type ListFilter = 'active' | 'closed' | 'all'
+type ListFilter = 'all' | 'pending' | 'active' | 'closed'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
-  const [filter, setFilter] = useState<ListFilter>('active')
+  const [filter, setFilter] = useState<ListFilter>('all')
 
   useFocusEffect(
     useCallback(() => {
@@ -29,6 +29,7 @@ export function JourneyScreen(): React.ReactElement {
 
   const filteredItems = useMemo(() => {
     const list = state.items ?? []
+    if (filter === 'pending') return []
     if (filter === 'active') return list.filter(i => !i.isClosed)
     if (filter === 'closed') return list.filter(i => i.isClosed)
     return list
@@ -111,38 +112,49 @@ export function JourneyScreen(): React.ReactElement {
       ) : null}
 
       {/* Filter Pills */}
-      <View className="flex-row gap-2 px-5 py-2.5 bg-surface border-b border-border">
-        {(
-          [
-            { key: 'active', label: 'Đang xử lý' },
-            { key: 'closed', label: 'Đã đóng' },
-            { key: 'all', label: 'Tất cả' },
-          ] as { key: ListFilter; label: string }[]
-        ).map(tab => {
-          const isActive = filter === tab.key
-          return (
-            <Pressable
-              key={tab.key}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: isActive }}
-              onPress={() => setFilter(tab.key)}
-              className={`px-3.5 py-1.5 rounded-full border min-h-[36px] items-center justify-center ${
-                isActive
-                  ? 'bg-primary-soft border-primary/40'
-                  : 'bg-surface border-border'
-              }`}
-            >
-              <Text
-                numberOfLines={1}
-                className={`text-xs font-semibold ${
-                  isActive ? 'text-primary' : 'text-muted'
+      <View className="bg-surface border-b border-border">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{
+            paddingHorizontal: 20,
+            paddingVertical: 10,
+            gap: 8,
+          }}
+        >
+          {(
+            [
+              { key: 'all', label: 'Tất cả' },
+              { key: 'pending', label: 'Chờ duyệt' },
+              { key: 'active', label: 'Đang xử lý' },
+              { key: 'closed', label: 'Đã kết thúc' },
+            ] as { key: ListFilter; label: string }[]
+          ).map(tab => {
+            const isActive = filter === tab.key
+            return (
+              <Pressable
+                key={tab.key}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
+                onPress={() => setFilter(tab.key)}
+                className={`px-3.5 py-1.5 rounded-full border min-h-[36px] items-center justify-center ${
+                  isActive
+                    ? 'bg-primary-soft border-primary/40'
+                    : 'bg-surface border-border'
                 }`}
               >
-                {tab.label}
-              </Text>
-            </Pressable>
-          )
-        })}
+                <Text
+                  numberOfLines={1}
+                  className={`text-xs font-semibold ${
+                    isActive ? 'text-primary' : 'text-muted'
+                  }`}
+                >
+                  {tab.label}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </ScrollView>
       </View>
 
       <ScrollView
@@ -181,7 +193,9 @@ export function JourneyScreen(): React.ReactElement {
             </View>
           ) : null}
 
-          {!state.isLoading && filteredItems.length === 0 ? (
+          {!state.isLoading &&
+          filter !== 'pending' &&
+          filteredItems.length === 0 ? (
             <View className="bg-surface border border-border rounded-2xl p-5 gap-1.5">
               <Text className="font-display font-bold text-sm text-fg">
                 Chưa có hồ sơ nào
@@ -265,9 +279,20 @@ export function JourneyScreen(): React.ReactElement {
             </Pressable>
           ))}
 
-          <View className="mt-2">
-            <RentalApplicationsPanel mode={state.roleTab} />
-          </View>
+          {filter !== 'active' ? (
+            <View className={filter === 'pending' ? '' : 'mt-2'}>
+              <RentalApplicationsPanel
+                mode={state.roleTab}
+                filterStatus={
+                  filter === 'pending'
+                    ? 'pending'
+                    : filter === 'closed'
+                      ? 'closed'
+                      : 'all'
+                }
+              />
+            </View>
+          ) : null}
         </View>
       </ScrollView>
     </Screen>
