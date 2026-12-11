@@ -21,8 +21,10 @@ import { describeRentalApplication } from './rental-application-view'
 
 export function RentalApplicationsPanel({
   mode,
+  filterStatus = 'all',
 }: {
   mode: 'tenant' | 'landlord'
+  filterStatus?: 'pending' | 'closed' | 'all'
 }): React.ReactElement {
   const [items, setItems] = useState<MobileRentalApplication[]>([])
   const [titles, setTitles] = useState<Record<string, string | null>>({})
@@ -62,7 +64,25 @@ export function RentalApplicationsPanel({
     void load()
   }, [load])
 
-  const view = paginate(items, pageNumber)
+  const filteredItems = items.filter(item => {
+    if (filterStatus === 'pending') {
+      return (
+        item.status === 'pending' ||
+        (item.status === 'accepted' &&
+          !resolveContractHandoffId(item.contractId))
+      )
+    }
+    if (filterStatus === 'closed') {
+      return (
+        item.status === 'rejected' ||
+        (item.status === 'accepted' &&
+          Boolean(resolveContractHandoffId(item.contractId)))
+      )
+    }
+    return true
+  })
+
+  const view = paginate(filteredItems, pageNumber)
 
   const respond = async (
     item: MobileRentalApplication,
@@ -103,8 +123,14 @@ export function RentalApplicationsPanel({
       </View>
       {loading ? <ActivityIndicator color={themeColors.primary} /> : null}
       {error ? <Text className="text-xs text-danger">{error}</Text> : null}
-      {!loading && !error && items.length === 0 ? (
-        <Text className="text-xs text-muted">Chưa có đơn thuê.</Text>
+      {!loading && !error && filteredItems.length === 0 ? (
+        <Text className="text-xs text-muted">
+          {filterStatus === 'pending'
+            ? 'Không có đơn thuê nào đang chờ duyệt.'
+            : filterStatus === 'closed'
+              ? 'Không có đơn thuê nào đã kết thúc.'
+              : 'Chưa có đơn thuê.'}
+        </Text>
       ) : null}
       {view.items.map(item => {
         const card = describeRentalApplication(item, titles)

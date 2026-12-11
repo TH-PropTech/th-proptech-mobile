@@ -151,7 +151,7 @@ describe('JourneyScreen (Master List)', () => {
     expect(router.push).toHaveBeenCalledWith('/contracts')
   })
 
-  it('renders JourneyItem cards, filters active vs closed, and navigates to /journey/[id]', () => {
+  it('renders 4 filter tabs in order ("Tất cả", "Chờ duyệt", "Đang xử lý", "Đã kết thúc") and filters items', () => {
     vi.mocked(useJourneyState).mockReturnValue(
       makeJourneyState({
         roleTab: 'landlord',
@@ -201,13 +201,25 @@ describe('JourneyScreen (Master List)', () => {
     )
 
     const tree = renderJourney()
-    const textsActive = tree.root
+    const filterTabs = tree.root
+      .findAllByType('Pressable' as never)
+      .filter(node => node.props.accessibilityRole === 'tab')
+    expect(filterTabs.map(t => collectText(t.children).trim())).toEqual([
+      'Tất cả',
+      'Chờ duyệt',
+      'Đang xử lý',
+      'Đã kết thúc',
+    ])
+    expect(filterTabs[0]?.props.accessibilityState?.selected).toBe(true)
+
+    const textsAll = tree.root
       .findAllByType('Text' as never)
       .map(node => collectText(node.children).trim())
-
-    expect(textsActive).toContain('Vinhomes Smart City - 2PN')
-    expect(textsActive).toContain('Đang hiệu lực')
-    expect(textsActive).not.toContain('Masteri West Heights - Studio')
+    expect(textsAll).toContain('Vinhomes Smart City - 2PN')
+    expect(textsAll).toContain('Masteri West Heights - Studio')
+    expect(
+      tree.root.findAllByType('RentalApplicationsPanel' as never)
+    ).toHaveLength(1)
 
     const cardBtn = tree.root
       .findAllByType('Pressable' as never)
@@ -224,20 +236,40 @@ describe('JourneyScreen (Master List)', () => {
       '/journey/contract-c1?role=landlord'
     )
 
-    const closedTab = tree.root
-      .findAllByType('Pressable' as never)
-      .find(
-        node =>
-          node.props.accessibilityRole === 'tab' &&
-          collectText(node.children).includes('Đã đóng')
-      )
     act(() => {
-      closedTab?.props.onPress()
+      filterTabs[1]?.props.onPress()
+    })
+    const textsPending = tree.root
+      .findAllByType('Text' as never)
+      .map(node => collectText(node.children).trim())
+    expect(textsPending).not.toContain('Vinhomes Smart City - 2PN')
+    const panelPending = tree.root.findByType(
+      'RentalApplicationsPanel' as never
+    )
+    expect(panelPending.props.filterStatus).toBe('pending')
+
+    act(() => {
+      filterTabs[2]?.props.onPress()
+    })
+    const textsActive = tree.root
+      .findAllByType('Text' as never)
+      .map(node => collectText(node.children).trim())
+    expect(textsActive).toContain('Vinhomes Smart City - 2PN')
+    expect(textsActive).not.toContain('Masteri West Heights - Studio')
+    expect(
+      tree.root.findAllByType('RentalApplicationsPanel' as never)
+    ).toHaveLength(0)
+
+    act(() => {
+      filterTabs[3]?.props.onPress()
     })
     const textsClosed = tree.root
       .findAllByType('Text' as never)
       .map(node => collectText(node.children).trim())
     expect(textsClosed).toContain('Masteri West Heights - Studio')
+    expect(textsClosed).not.toContain('Vinhomes Smart City - 2PN')
+    const panelClosed = tree.root.findByType('RentalApplicationsPanel' as never)
+    expect(panelClosed.props.filterStatus).toBe('closed')
   })
 
   it('switches roles when tapping "Tôi cho thuê" / "Tôi đi thuê"', () => {
