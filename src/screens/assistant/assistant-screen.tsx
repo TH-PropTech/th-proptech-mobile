@@ -25,6 +25,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { apiClient, ApiClientError } from '@/shared/api/api-client'
 import { AssistantMascot } from './assistant-mascot'
 import { ChatText } from './chat-text'
+import { PropertyCarouselCard } from './property-carousel-card'
 import { getChatDeviceId } from './chat-device-id'
 import {
   chatErrorFromCode,
@@ -403,69 +404,17 @@ export function AssistantScreen(): React.ReactElement {
                       className="mt-2"
                     >
                       {(item as ChatMessage).propertyCards?.map((card, idx) => (
-                        <View
+                        <PropertyCarouselCard
                           key={card.id || idx}
-                          className="bg-surface border border-border rounded-2xl overflow-hidden w-60 mr-3 shadow-sm"
-                        >
-                          <Pressable
-                            onPress={() =>
-                              router.push(`/properties/${card.id}` as Href)
-                            }
-                          >
-                            <Image
-                              source={{ uri: card.image }}
-                              className="h-28 w-full"
-                              resizeMode="cover"
-                            />
-                          </Pressable>
-                          <View className="p-3 gap-1">
-                            <Text
-                              numberOfLines={1}
-                              className="font-display font-semibold text-xs text-fg"
-                            >
-                              {card.title}
-                            </Text>
-                            <Text className="font-body text-[10px] text-muted">
-                              {card.location}
-                            </Text>
-                            {card.landlordName && (
-                              <Text className="font-body text-[9px] text-primary">
-                                Chủ: {card.landlordName}
-                              </Text>
-                            )}
-                            <View className="flex-row items-center justify-between mt-2 pt-1 border-t border-border/30">
-                              <Text className="font-bold text-xs text-primary">
-                                {formatCardPrice(card.price)}
-                              </Text>
-                              <View className="flex-row gap-1.5">
-                                <Pressable
-                                  onPress={() =>
-                                    router.push(
-                                      `/properties/${card.id}` as Href
-                                    )
-                                  }
-                                  className="bg-primary px-2.5 py-1.5 rounded-md"
-                                >
-                                  <Text className="text-[9px] text-white font-medium">
-                                    Chi tiết
-                                  </Text>
-                                </Pressable>
-                                <Pressable
-                                  onPress={() =>
-                                    handleSend(
-                                      `Đặt lịch xem căn hộ "${card.title}"`
-                                    )
-                                  }
-                                  className="border border-primary px-2 py-1 rounded-md"
-                                >
-                                  <Text className="text-[9px] text-primary font-medium">
-                                    Đặt lịch
-                                  </Text>
-                                </Pressable>
-                              </View>
-                            </View>
-                          </View>
-                        </View>
+                          card={card}
+                          formattedPrice={formatCardPrice(card.price)}
+                          onPressDetails={() =>
+                            router.push(`/properties/${card.id}` as Href)
+                          }
+                          onPressBook={() =>
+                            handleSend(`Đặt lịch xem căn hộ "${card.title}"`)
+                          }
+                        />
                       ))}
                     </ScrollView>
                   ) : (
