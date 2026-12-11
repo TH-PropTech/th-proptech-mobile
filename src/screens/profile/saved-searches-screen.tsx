@@ -19,6 +19,8 @@ import {
 import { SavedSearchCard } from '../../features/saved-searches/components/SavedSearchCard'
 import { useApp } from '@/hooks/use-app'
 import { CreateSavedSearchModal } from '@/features/saved-searches/components/CreateSavedSearchModal'
+import { AppHeader } from '@/shared/ui/app-header'
+import { Screen } from '@/shared/ui/screen'
 import { themeColors } from '@/shared/config/theme'
 
 export const SavedSearchesScreen: React.FC = () => {
@@ -69,9 +71,7 @@ export const SavedSearchesScreen: React.FC = () => {
       )
     } catch (error: unknown) {
       showToast(
-        error instanceof Error
-          ? error.message
-          : 'KhÃ´ng thá»ƒ cáº­p nháº­t cáº£nh bÃ¡o',
+        error instanceof Error ? error.message : 'Không thể cập nhật cảnh báo',
         'error'
       )
     }
@@ -81,34 +81,32 @@ export const SavedSearchesScreen: React.FC = () => {
     try {
       await markAllSearchAlertsReadMobile()
       setAlerts(current => current.map(alert => ({ ...alert, isRead: true })))
-      showToast(
-        'ÄÃ£ Ä‘Ã¡nh dáº¥u táº¥t cáº£ cáº£nh bÃ¡o lÃ  Ä‘Ã£ Ä‘á»c',
-        'success'
-      )
+      showToast('Đã đánh dấu tất cả cảnh báo là đã đọc', 'success')
     } catch (error: unknown) {
       showToast(
-        error instanceof Error
-          ? error.message
-          : 'KhÃ´ng thá»ƒ cáº­p nháº­t cáº£nh bÃ¡o',
+        error instanceof Error ? error.message : 'Không thể cập nhật cảnh báo',
         'error'
       )
     }
   }
 
   return (
-    <View className="flex-1 bg-bg">
-      <View className="flex-row items-center justify-between px-4 py-3.5 bg-surface border-b border-border">
-        <Text className="font-bold text-base text-fg">
-          Tìm kiếm đã lưu & Cảnh báo
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setCreateVisible(true)}
-          className="flex-row items-center gap-1 rounded-xl bg-primary px-3 py-2"
-        >
-          <Ionicons name="add" size={16} color="white" />
-          <Text className="text-xs font-bold text-white">Lưu mới</Text>
-        </Pressable>
+    <Screen scroll={false} padded={false}>
+      <View className="px-5">
+        <AppHeader
+          title="Tìm kiếm đã lưu & Cảnh báo"
+          showBack
+          actions={
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setCreateVisible(true)}
+              className="flex-row items-center gap-1 rounded-xl bg-primary px-3 py-2"
+            >
+              <Ionicons name="add" size={16} color="white" />
+              <Text className="text-xs font-bold text-white">Lưu mới</Text>
+            </Pressable>
+          }
+        />
       </View>
 
       {loading ? (
@@ -169,7 +167,7 @@ export const SavedSearchesScreen: React.FC = () => {
                     onPress={() => void markAllAlertsRead()}
                   >
                     <Text className="text-xs font-bold text-primary">
-                      ÄÃ¡nh dáº¥u táº¥t cáº£ Ä‘Ã£ Ä‘á»c
+                      Đánh dấu tất cả đã đọc
                     </Text>
                   </Pressable>
                 ) : null}
@@ -196,6 +194,6 @@ export const SavedSearchesScreen: React.FC = () => {
         onClose={() => setCreateVisible(false)}
         onSuccess={fetchData}
       />
-    </View>
+    </Screen>
   )
 }

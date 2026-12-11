@@ -1,10 +1,9 @@
-import React, { useRef, useEffect } from 'react'
+import React, { useEffect } from 'react'
 import {
   Pressable,
   ScrollView,
   Text,
   View,
-  LayoutChangeEvent,
   ActivityIndicator,
 } from 'react-native'
 import { Screen } from '@/shared/ui/screen'
@@ -42,9 +41,6 @@ export function ProfileScreen(): React.ReactElement {
   const state = useProfileState()
   const showRoleToggle = canSwitchRole(user)
 
-  const tabScrollRef = useRef<ScrollView>(null)
-  const tabLayouts = useRef<Record<string, { x: number; width: number }>>({})
-
   const syncKycStatus = useSyncKycStatus()
   useEffect(() => {
     void syncKycStatus().catch(() => undefined)
@@ -58,22 +54,6 @@ export function ProfileScreen(): React.ReactElement {
   const handleSignOut = (): void => {
     state.handleSignOut(signOut)
   }
-
-  const handleTabLayout = (tabId: string, event: LayoutChangeEvent): void => {
-    const { x, width } = event.nativeEvent.layout
-    tabLayouts.current[tabId] = { x, width }
-  }
-
-  // Tự động cuộn thanh tab khi tab đang chọn thay đổi
-  useEffect(() => {
-    const layout = tabLayouts.current[state.activeTab]
-    if (layout && tabScrollRef.current) {
-      tabScrollRef.current.scrollTo({
-        x: Math.max(0, layout.x - 24),
-        animated: true,
-      })
-    }
-  }, [state.activeTab])
 
   // Đệm dưới đủ lớn để nút chat nổi (cao 52dp, cách đáy 75+insets.bottom) không che nội dung cuối
   const bottomPadding = Math.max(90, insets.bottom + 90)
@@ -123,30 +103,39 @@ export function ProfileScreen(): React.ReactElement {
           userPhone={user.phone}
         />
 
-        {state.role === 'landlord' ? <LandlordWalletCard /> : null}
+        {state.role === 'landlord' ? (
+          <View className="mb-4">
+            <LandlordWalletCard />
+          </View>
+        ) : null}
 
-        <View className="border-b border-border bg-surface px-4 py-4">
+        <View
+          className={`border-b border-border bg-surface px-4 py-4 ${
+            state.role === 'landlord' ? 'border-t' : ''
+          }`}
+        >
           <Text className="mb-3 text-xs font-bold uppercase tracking-wide text-muted">
             Tiện ích thuê nhà
           </Text>
-          <View className="flex-row flex-wrap gap-3">
+          <View className="flex-row gap-2">
             {PROFILE_FEATURE_LINKS.map(feature => (
               <Pressable
                 key={String(feature.href)}
                 accessibilityRole="button"
+                accessibilityHint={feature.description}
                 onPress={() => router.push(feature.href as Href)}
-                className="w-[47%] rounded-2xl border border-border bg-surface-muted p-3 active:opacity-80"
+                className="flex-1 min-h-[72px] items-center justify-center rounded-2xl border border-border bg-surface-muted px-2 py-3 active:opacity-80"
               >
                 <Ionicons
                   name={feature.icon}
                   size={20}
                   color={themeColors.primary}
                 />
-                <Text className="mt-2 text-xs font-bold text-fg">
+                <Text
+                  numberOfLines={2}
+                  className="mt-1.5 text-center text-xs font-bold text-fg"
+                >
                   {feature.label}
-                </Text>
-                <Text className="mt-1 text-[10px] leading-4 text-muted">
-                  {feature.description}
                 </Text>
               </Pressable>
             ))}
@@ -155,7 +144,7 @@ export function ProfileScreen(): React.ReactElement {
 
         {/* Landlord Listings Controls */}
         {state.role === 'landlord' && (
-          <View className="bg-white border-b border-border px-4 pb-4 pt-1 flex-row gap-3">
+          <View className="bg-surface border-b border-border px-4 pb-4 pt-3 flex-row gap-3">
             <Pressable
               onPress={() => router.push('/properties/new' as unknown as Href)}
               className="flex-1 bg-primary px-3 py-2.5 rounded-xl flex-row items-center justify-center gap-2 active:bg-primary-pressed"
@@ -180,45 +169,33 @@ export function ProfileScreen(): React.ReactElement {
           </View>
         )}
 
-        {/* Tab Navigation with horizontal ScrollView + Layout tracking + Right edge indicator */}
-        <View className="relative bg-surface border-b border-border">
-          <ScrollView
-            ref={tabScrollRef}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ paddingRight: 36, paddingLeft: 16 }}
-            className="py-2 flex-row"
-          >
-            {TABS.map(tab => (
+        {/* Tab Navigation */}
+        <View className="flex-row bg-surface border-b border-border px-2">
+          {TABS.map(tab => {
+            const isActive = state.activeTab === tab.id
+            return (
               <Pressable
                 key={tab.id}
-                onLayout={e => handleTabLayout(tab.id, e)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
                 onPress={() => state.setActiveTab(tab.id)}
-                className={`px-3.5 py-2 mr-3 border-b-2 ${
-                  state.activeTab === tab.id
-                    ? 'border-primary'
-                    : 'border-transparent'
+                className={`flex-1 items-center justify-center py-2 min-h-[44px] border-b-2 ${
+                  isActive ? 'border-primary' : 'border-transparent'
                 }`}
               >
                 <Text
-                  className={`font-semibold text-xs ${
-                    state.activeTab === tab.id
+                  numberOfLines={1}
+                  className={`text-xs ${
+                    isActive
                       ? 'text-primary font-bold'
-                      : 'text-muted'
+                      : 'text-muted font-semibold'
                   }`}
                 >
                   {tab.label}
                 </Text>
               </Pressable>
-            ))}
-          </ScrollView>
-          {/* Subtle right edge indicator showing there are more scrollable tabs */}
-          <View
-            pointerEvents="none"
-            className="absolute right-0 top-0 bottom-0 w-8 bg-gradient-to-l from-surface to-transparent justify-center items-end pr-1 opacity-70"
-          >
-            <Ionicons name="chevron-forward" size={14} color="#A49389" />
-          </View>
+            )
+          })}
         </View>
 
         {/* Global Loading or Error for profile data */}

@@ -5,26 +5,45 @@ import { themeColors } from '@/shared/config/theme'
 import { CONTRACT_GUIDE_SECTIONS } from '../lib/contract-guide'
 
 /** Nút "Hướng dẫn" ở đầu màn hợp đồng; mở bảng giải thích từng trường hợp của vòng đời hợp đồng. */
-export function ContractGuideSheet(): React.ReactElement {
+export function ContractGuideSheet({
+  variant = 'text',
+}: {
+  variant?: 'text' | 'icon'
+}): React.ReactElement {
   const [open, setOpen] = useState(false)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const close = (): void => setOpen(false)
 
   return (
     <>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Hướng dẫn các trường hợp của hợp đồng"
-        onPress={() => setOpen(true)}
-        className="min-h-11 flex-row items-center gap-1.5 self-start rounded-full border border-border bg-surface px-3"
-      >
-        <Ionicons
-          name="information-circle-outline"
-          size={18}
-          color={themeColors.muted}
-        />
-        <Text className="text-xs font-semibold text-muted">Hướng dẫn</Text>
-      </Pressable>
+      {variant === 'icon' ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Hướng dẫn các trường hợp của hợp đồng"
+          onPress={() => setOpen(true)}
+          className="h-11 w-11 items-center justify-center rounded-full border border-border bg-surface active:bg-surface-muted"
+        >
+          <Ionicons
+            name="help-circle-outline"
+            size={21}
+            color={themeColors.fg}
+          />
+        </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Hướng dẫn các trường hợp của hợp đồng"
+          onPress={() => setOpen(true)}
+          className="min-h-11 flex-row items-center gap-1.5 self-start rounded-full border border-border bg-surface px-3"
+        >
+          <Ionicons
+            name="information-circle-outline"
+            size={18}
+            color={themeColors.muted}
+          />
+          <Text className="text-xs font-semibold text-muted">Hướng dẫn</Text>
+        </Pressable>
+      )}
       <Modal
         visible={open}
         animationType="slide"

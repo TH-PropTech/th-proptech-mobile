@@ -80,13 +80,15 @@ export function FilterSection({
       {/* Quick horizontal filter tag bar */}
       {!showFilters ? (
         // Xuống dòng thay vì cuộn ngang để không chip nào bị cắt chữ ở mép.
-        <View className="flex-row flex-wrap gap-2">
+        <View className="flex-row flex-wrap gap-1.5">
           <ChoiceChip
+            size="sm"
             label="Còn trống"
             selected={onlyAvailable}
             onPress={() => setOnlyAvailable(prev => !prev)}
           />
           <ChoiceChip
+            size="sm"
             label="TP.HCM"
             selected={selectedCity === 'TP.HCM'}
             onPress={() =>
@@ -96,6 +98,7 @@ export function FilterSection({
             }
           />
           <ChoiceChip
+            size="sm"
             label="Hà Nội"
             selected={selectedCity === 'Hà Nội'}
             onPress={() =>
@@ -105,17 +108,11 @@ export function FilterSection({
             }
           />
           <ChoiceChip
+            size="sm"
             label="Dưới 15tr"
             selected={maxPrice === 15}
             onPress={() =>
               setMaxPrice(price => (price === 15 ? undefined : 15))
-            }
-          />
-          <ChoiceChip
-            label="2 PN"
-            selected={selectedBeds === 2}
-            onPress={() =>
-              setSelectedBeds(beds => (beds === 2 ? undefined : 2))
             }
           />
         </View>

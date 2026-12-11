@@ -274,13 +274,13 @@ export function HomeScreen(): React.ReactElement {
               </View>
               <View>
                 <Text numberOfLines={1} className="font-bold text-sm text-fg">
-                  Hợp đồng & hóa đơn đã lưu
+                  Hợp đồng & hóa đơn
                 </Text>
                 <Text
                   numberOfLines={1}
                   className="font-body text-[11px] text-muted mt-0.5"
                 >
-                  Hợp đồng & hóa đơn
+                  Đã lưu trữ an toàn
                 </Text>
               </View>
             </Pressable>

@@ -77,11 +77,13 @@ export function MyListingsScreen(): React.ReactElement {
 
   return (
     <Screen scroll={false} padded={false}>
-      <AppHeader
-        title="Quản lý tin đăng"
-        showBack
-        onBack={() => router.back()}
-      />
+      <View className="px-5">
+        <AppHeader
+          title="Quản lý tin đăng"
+          showBack
+          onBack={() => router.back()}
+        />
+      </View>
 
       {/* Filter Tabs */}
       <View className="bg-surface border-b border-border">

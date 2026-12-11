@@ -5,6 +5,7 @@ interface ChoiceChipProps {
   selected: boolean
   onPress: () => void
   disabled?: boolean
+  size?: 'md' | 'sm'
 }
 
 export function ChoiceChip({
@@ -12,20 +13,24 @@ export function ChoiceChip({
   selected,
   onPress,
   disabled = false,
+  size = 'md',
 }: ChoiceChipProps): React.ReactElement {
+  const isSmall = size === 'sm'
+
   return (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected, disabled }}
       onPress={onPress}
       disabled={disabled}
+      hitSlop={isSmall ? { top: 6, bottom: 6 } : undefined}
       style={[
         selected
           ? { borderColor: '#C65A3A', backgroundColor: '#FCEBD4' }
           : undefined,
         disabled ? { opacity: 0.4 } : undefined,
       ]}
-      className="min-h-11 justify-center rounded-full border px-4 border-border bg-surface"
+      className={`${isSmall ? 'min-h-8 px-3' : 'min-h-11 px-4'} justify-center rounded-full border border-border bg-surface`}
     >
       <Text
         style={[

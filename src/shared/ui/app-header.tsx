@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { Image, Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, type Href } from 'expo-router'
@@ -15,6 +16,7 @@ interface AppHeaderProps {
   onBack?: () => void
   showInfo?: boolean
   onInfoPress?: () => void
+  actions?: ReactNode
 }
 
 export function AppHeader({
@@ -30,6 +32,7 @@ export function AppHeader({
   onBack,
   showInfo = false,
   onInfoPress,
+  actions,
 }: AppHeaderProps): React.ReactElement {
   return (
     <View className="min-h-16 flex-row items-center justify-between py-3">
@@ -125,6 +128,7 @@ export function AppHeader({
             ) : null}
           </Pressable>
         ) : null}
+        {actions}
       </View>
     </View>
   )
