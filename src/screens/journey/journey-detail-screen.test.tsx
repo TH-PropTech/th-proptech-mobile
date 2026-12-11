@@ -166,7 +166,6 @@ describe('JourneyDetailScreen', () => {
       tree = create(
         createElement(JourneyDetailScreen, {
           itemId: 'contract-c1',
-          initialRole: 'landlord',
         })
       )
     })

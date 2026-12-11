@@ -217,6 +217,73 @@ describe('AppProvider favorites integration', () => {
     })
   })
 
+  describe('active role', () => {
+    const bothRoles = {
+      id: 'user-both',
+      fullName: 'Both',
+      email: 'both@example.com',
+      phone: '0900000002',
+      roles: ['tenant', 'landlord'],
+      kycStatus: 'verified' as const,
+    }
+
+    async function mount(): Promise<() => AppContextValue> {
+      let contextValue!: AppContextValue
+      function Consumer(): null {
+        contextValue = useApp()
+        return null
+      }
+      await act(async () => {
+        create(createElement(AppProvider, null, createElement(Consumer)))
+      })
+      return () => contextValue
+    }
+
+    it('persists the chosen role and ignores roles the account lacks', async () => {
+      const ctx = await mount()
+      await act(async () => ctx().signIn(bothRoles))
+      expect(ctx().role).toBe('tenant')
+
+      act(() => ctx().setRole('landlord'))
+      expect(ctx().role).toBe('landlord')
+      expect(SecureStore.setItemAsync).toHaveBeenCalledWith(
+        'activeRole',
+        'landlord'
+      )
+
+      await act(async () => ctx().signIn({ ...bothRoles, roles: ['tenant'] }))
+      expect(ctx().role).toBe('tenant')
+      vi.mocked(SecureStore.setItemAsync).mockClear()
+      act(() => ctx().setRole('landlord'))
+      expect(ctx().role).toBe('tenant')
+      expect(SecureStore.setItemAsync).not.toHaveBeenCalled()
+    })
+
+    it('restores the saved role with the session and clears it on sign-out', async () => {
+      vi.mocked(initApiClient).mockResolvedValueOnce({
+        accessToken: 'valid-token',
+        refreshToken: 'valid-refresh',
+      })
+      vi.mocked(SecureStore.getItemAsync).mockImplementation(async key =>
+        key === 'userProfile'
+          ? JSON.stringify(bothRoles)
+          : key === 'activeRole'
+            ? 'landlord'
+            : null
+      )
+      const ctx = await mount()
+      expect(ctx().role).toBe('landlord')
+
+      await act(async () => {
+        ctx().signOut()
+        await Promise.resolve()
+      })
+      expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('activeRole')
+      expect(ctx().role).toBe('tenant')
+      vi.mocked(SecureStore.getItemAsync).mockResolvedValue(null)
+    })
+  })
+
   it('clears favorites when clearFavorites is called', async () => {
     vi.mocked(initApiClient).mockResolvedValueOnce({
       accessToken: 'valid-token',

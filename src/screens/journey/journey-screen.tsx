@@ -93,52 +93,29 @@ export function JourneyScreen(): React.ReactElement {
         />
       </View>
 
-      {/* Role Switcher */}
+      {/* Vai đang xem; đổi vai dùng chung với màn Hồ sơ */}
       {canToggleRole ? (
-        <View className="px-5 pb-2 flex-row gap-3">
+        <View className="px-5 pb-2">
           <Pressable
-            onPress={() => state.setRoleTab('tenant')}
-            className={`flex-1 py-2.5 px-3 rounded-xl items-center flex-row justify-center gap-2 border ${
-              state.roleTab === 'tenant'
-                ? 'bg-primary-soft border-primary/40'
-                : 'bg-surface border-border'
-            }`}
+            accessibilityRole="button"
+            accessibilityLabel="Đổi vai trò đang xem"
+            onPress={() =>
+              state.setRoleTab(
+                state.roleTab === 'tenant' ? 'landlord' : 'tenant'
+              )
+            }
+            className="min-h-[44px] flex-row items-center justify-between rounded-xl border border-border bg-surface px-4 active:bg-surface-muted"
           >
-            <Ionicons
-              name="home"
-              size={15}
-              color={state.roleTab === 'tenant' ? '#C65A3A' : '#A49389'}
-            />
-            <Text
-              className={`font-semibold text-xs ${
-                state.roleTab === 'tenant' ? 'text-primary' : 'text-muted'
-              }`}
-            >
-              Tôi đi thuê
+            <Text className="font-semibold text-xs text-fg">
+              Đang xem:{' '}
+              {state.roleTab === 'tenant' ? 'Tôi đi thuê' : 'Tôi cho thuê'}
             </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => state.setRoleTab('landlord')}
-            className={`flex-1 py-2.5 px-3 rounded-xl items-center flex-row justify-center gap-2 border ${
-              state.roleTab === 'landlord'
-                ? 'bg-accent-soft border-accent/40'
-                : 'bg-surface border-border'
-            }`}
-          >
-            <Ionicons
-              name="business"
-              size={15}
-              color={state.roleTab === 'landlord' ? '#D4964B' : '#A49389'}
-            />
-            <Text
-              className={`font-semibold text-xs ${
-                state.roleTab === 'landlord'
-                  ? 'text-accent-DEFAULT'
-                  : 'text-muted'
-              }`}
-            >
-              Tôi cho thuê
-            </Text>
+            <View className="flex-row items-center gap-1.5">
+              <Ionicons name="swap-horizontal" size={15} color="#C65A3A" />
+              <Text className="font-semibold text-xs text-primary">
+                Đổi vai
+              </Text>
+            </View>
           </Pressable>
         </View>
       ) : null}

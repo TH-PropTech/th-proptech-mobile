@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, useCallback } from 'react'
 import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
-import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
+import type { AppRole } from '@/domain/role'
 import { loadJourney } from '@/features/journey/api/journey-api'
 import {
   loadJourneyItems,
@@ -28,7 +28,7 @@ export type ActiveTab = 'progress' | 'transactions' | 'blockchain'
 
 export interface UseJourneyStateResult {
   roleTab: AppRole
-  setRoleTab: React.Dispatch<React.SetStateAction<AppRole>>
+  setRoleTab: (role: AppRole) => void
   activeTab: ActiveTab
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>
   steps: JourneyStep[]
@@ -94,20 +94,13 @@ export interface UseJourneyStateResult {
 
 export interface UseJourneyStateOptions {
   itemId?: string | undefined
-  initialRole?: AppRole | undefined
 }
 
 export function useJourneyState(
   options?: UseJourneyStateOptions
 ): UseJourneyStateResult {
-  const { user } = useApp()
+  const { user, role: roleTab, setRole: setRoleTab } = useApp()
   const kycStatus = user.kycStatus
-  const [roleTab, setRoleTab] = useState<AppRole>(
-    options?.initialRole ?? getDefaultRole(user)
-  )
-  useEffect(() => {
-    setRoleTab(current => resolveRole(current, user))
-  }, [user])
   const [activeTab, setActiveTab] = useState<ActiveTab>('progress')
 
   const [items, setItems] = useState<JourneyItem[]>([])
