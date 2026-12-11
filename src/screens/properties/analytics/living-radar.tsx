@@ -11,7 +11,7 @@ export function LivingRadar({
         <View className="flex-row items-center gap-2">
           <View className="h-2.5 w-2.5 rounded-full bg-primary" />
           <Text className="font-display font-extrabold text-base text-fg">
-            Môi trường sống (Radar)
+            Môi trường sống
           </Text>
         </View>
         <Pressable
@@ -57,9 +57,9 @@ export function LivingRadar({
 
       <View className="border border-border rounded-2xl p-4 bg-surface-muted/20 items-center justify-center">
         <Svg
-          height="150"
-          width="150"
-          viewBox="0 0 140 140"
+          height="176"
+          width="260"
+          viewBox="-48 -14 236 160"
           className="self-center"
         >
           <Polygon
@@ -132,7 +132,14 @@ export function LivingRadar({
           >
             Yên tĩnh
           </SvgText>
-          <SvgText x="130" y="53" fill="#4B3E36" fontSize="9" fontWeight="bold">
+          <SvgText
+            x="130"
+            y="53"
+            fill="#4B3E36"
+            fontSize="9"
+            fontWeight="bold"
+            textAnchor="start"
+          >
             Ánh sáng
           </SvgText>
           <SvgText
@@ -141,6 +148,7 @@ export function LivingRadar({
             fill="#4B3E36"
             fontSize="9"
             fontWeight="bold"
+            textAnchor="start"
           >
             Thông gió
           </SvgText>
