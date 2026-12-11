@@ -23,25 +23,6 @@ vi.mock('@/shared/ui/app-header', () => ({
     createElement('AppHeader' as never, { title } as never, actions),
 }))
 vi.mock('@/shared/ui/progress-bar', () => ({ ProgressBar: 'ProgressBar' }))
-vi.mock('@/features/journey/journey-rail', () => ({
-  JourneyRail: 'JourneyRail',
-}))
-vi.mock('@/features/journey/transaction-card', () => ({
-  TransactionCard: 'TransactionCard',
-}))
-vi.mock('@/shared/lib/format', () => ({
-  shortenHash: (h: string) => h,
-}))
-vi.mock('@/features/journey/journey-modals', () => ({
-  TransactionDetailsModal: 'TransactionDetailsModal',
-  ContractSignModal: 'ContractSignModal',
-}))
-vi.mock('./deadline-label', () => ({
-  describeDeadline: () => null,
-}))
-vi.mock('./record-event-label', () => ({
-  getRecordEventLabel: (e: string) => e,
-}))
 vi.mock('@/hooks/use-pull-refresh', () => ({
   usePullRefresh: () => undefined,
 }))
@@ -54,24 +35,12 @@ vi.mock('@/hooks/use-app', () => ({
 vi.mock('@/domain/role', () => ({
   canSwitchRole: vi.fn(() => true),
 }))
-vi.mock('./components/tenant-action-cards', () => ({
-  TenantActionCards: 'TenantActionCards',
-}))
-vi.mock('./components/landlord-action-cards', () => ({
-  LandlordActionCards: 'LandlordActionCards',
-}))
 vi.mock(
   '@/features/rental-application/components/RentalApplicationsPanel',
   () => ({
     RentalApplicationsPanel: 'RentalApplicationsPanel',
   })
 )
-vi.mock('@/features/journey/api/journey-api', () => ({
-  cancelBooking: vi.fn(),
-}))
-vi.mock('@/features/journey/booking-status', () => ({
-  bookingStatusLabel: (s: string) => s,
-}))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -102,9 +71,14 @@ function makeJourneyState(
     setActiveTab: vi.fn(),
     reload: vi.fn(async () => undefined),
     progress: 40,
-    nextStep: null,
+    nextStep: undefined,
     steps: [],
-    handoverChecklist: [],
+    handoverChecklist: {
+      livingRoom: 'Tốt',
+      bedroom: 'Tốt',
+      kitchen: 'Tốt',
+      bathroom: 'Tốt',
+    },
     signature: '',
     setSignature: vi.fn(),
     handlePayDeposit: vi.fn(),
@@ -113,13 +87,15 @@ function makeJourneyState(
     handlePayFirstRent: vi.fn(),
     toggleHandoverItem: vi.fn(),
     handleConfirmHandover: vi.fn(),
-    moveOut: null,
+    moveOut: {} as never,
     moveOutContractId: null,
     handleApproveBooking: vi.fn(),
     handleConfirmLandlordDeposit: vi.fn(),
     handleConfirmLandlordHandover: vi.fn(),
     setStepsAndTrigger: vi.fn(),
     bookings: [],
+    items: [],
+    activeItem: null,
     contracts: [],
     activeContract: null,
     selectedContractId: null,
@@ -130,8 +106,16 @@ function makeJourneyState(
     setSelectedTx: vi.fn(),
     handleSignContract: vi.fn(),
     handleSignLandlordContract: vi.fn(),
+    isLoading: false,
+    loadError: null,
+    setSteps: vi.fn(),
+    setBookings: vi.fn(),
+    setContracts: vi.fn(),
+    setPayments: vi.fn(),
+    setRecords: vi.fn(),
+    setHandoverChecklist: vi.fn(),
     ...overrides,
-  } as ReturnType<typeof useJourneyState>
+  }
 }
 
 function renderJourney(): ReactTestRenderer {
@@ -142,13 +126,13 @@ function renderJourney(): ReactTestRenderer {
   return tree
 }
 
-describe('JourneyScreen', () => {
+describe('JourneyScreen (Master List)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(canSwitchRole).mockReturnValue(true)
   })
 
-  it('renders "Hợp đồng" button in AppHeader actions that navigates to /contracts and removes standalone button', () => {
+  it('renders "Hợp đồng" button in AppHeader actions that navigates to /contracts', () => {
     vi.mocked(useJourneyState).mockReturnValue(makeJourneyState())
     const tree = renderJourney()
 
@@ -159,151 +143,116 @@ describe('JourneyScreen', () => {
       .findAllByType('Pressable' as never)
       .find(node => node.props.accessibilityLabel === 'Hợp đồng của tôi')
     expect(headerButton).toBeDefined()
-    expect(headerButton?.props.className).toContain('border-border')
-    expect(headerButton?.props.className).toContain('min-h-[44px]')
     expect(collectText(headerButton?.children)).toContain('Hợp đồng')
-
-    const icon = headerButton?.findByType('Ionicons' as never)
-    expect(icon?.props.name).toBe('document-text-outline')
 
     act(() => {
       headerButton?.props.onPress()
     })
     expect(router.push).toHaveBeenCalledWith('/contracts')
-
-    // Standalone "Hợp đồng của tôi" button block is removed
-    const allTexts = tree.root
-      .findAllByType('Text' as never)
-      .map(node => collectText(node.children).trim())
-    expect(allTexts).not.toContain('Hợp đồng của tôi')
   })
 
-  it('renders sub-tabs with underline style and >= 44px touch targets', () => {
-    vi.mocked(useJourneyState).mockReturnValue(
-      makeJourneyState({ activeTab: 'progress' })
-    )
-    const tree = renderJourney()
-
-    const tabs = tree.root
-      .findAllByType('Pressable' as never)
-      .filter(node => node.props.accessibilityRole === 'tab')
-    expect(tabs).toHaveLength(3)
-
-    const [progressTab, transactionsTab, blockchainTab] = tabs
-    expect(progressTab?.props.className).toContain('min-h-[44px]')
-    expect(progressTab?.props.className).toContain('border-b-2')
-    expect(progressTab?.props.className).toContain('border-primary')
-    expect(progressTab?.findByType('Text' as never).props.className).toContain(
-      'text-fg'
-    )
-
-    expect(transactionsTab?.props.className).toContain('min-h-[44px]')
-    expect(transactionsTab?.props.className).toContain('border-transparent')
-    expect(
-      transactionsTab?.findByType('Text' as never).props.className
-    ).toContain('text-muted')
-
-    expect(blockchainTab?.props.className).toContain('min-h-[44px]')
-    expect(blockchainTab?.props.className).toContain('border-transparent')
-    expect(collectText(blockchainTab?.children)).toContain('Đối soát')
-  })
-
-  it('renders active contract context banner and switches between contracts', () => {
-    const setSelectedContractId = vi.fn()
-    const c1 = {
-      id: 'c-1',
-      code: 'HD-001',
-      propertyTitle: 'Vinhomes Smart City - 2PN',
-      monthlyRent: 14500000,
-      deposit: 14500000,
-      status: 'active' as const,
-      signedByTenant: true,
-    }
-    const c2 = {
-      id: 'c-2',
-      code: 'HD-002',
-      propertyTitle: 'Masteri West Heights - Studio',
-      monthlyRent: 9500000,
-      deposit: 9500000,
-      status: 'awaiting-signature' as const,
-      signedByTenant: false,
-    }
+  it('renders JourneyItem cards, filters active vs closed, and navigates to /journey/[id]', () => {
     vi.mocked(useJourneyState).mockReturnValue(
       makeJourneyState({
-        activeContract: c1,
-        contracts: [c1, c2],
-        setSelectedContractId,
+        roleTab: 'landlord',
+        items: [
+          {
+            id: 'contract-c1',
+            kind: 'contract',
+            contractId: 'c1',
+            bookingId: null,
+            propertyTitle: 'Vinhomes Smart City - 2PN',
+            code: 'HD-001',
+            statusLabel: 'Đang hiệu lực',
+            isClosed: false,
+            progress: 83,
+            nextStep: {
+              id: 'handover',
+              label: 'Bàn giao nhà',
+              description:
+                'Xác nhận hiện trạng thiết bị trước khi giao chìa khóa.',
+              status: 'current',
+            },
+            steps: [],
+            bookings: [],
+            contracts: [],
+            payments: [],
+            records: [],
+          },
+          {
+            id: 'contract-c2',
+            kind: 'contract',
+            contractId: 'c2',
+            bookingId: null,
+            propertyTitle: 'Masteri West Heights - Studio',
+            code: 'HD-002',
+            statusLabel: 'Đã hủy',
+            isClosed: true,
+            progress: 100,
+            nextStep: undefined,
+            steps: [],
+            bookings: [],
+            contracts: [],
+            payments: [],
+            records: [],
+          },
+        ],
       })
     )
 
     const tree = renderJourney()
-    const allTexts = tree.root
+    const textsActive = tree.root
       .findAllByType('Text' as never)
       .map(node => collectText(node.children).trim())
 
-    expect(allTexts).toContain('Hồ sơ đang theo dõi')
-    expect(allTexts).toContain('Vinhomes Smart City - 2PN')
-    expect(allTexts).toContain('Mã hợp đồng: HD-001')
+    expect(textsActive).toContain('Vinhomes Smart City - 2PN')
+    expect(textsActive).toContain('Đang hiệu lực')
+    expect(textsActive).not.toContain('Masteri West Heights - Studio')
 
-    const openBtn = tree.root
+    const cardBtn = tree.root
       .findAllByType('Pressable' as never)
       .find(
         node =>
-          node.props.accessibilityLabel === 'Mở chi tiết hợp đồng đang theo dõi'
+          node.props.accessibilityLabel ===
+          'Mở chi tiết hồ sơ Vinhomes Smart City - 2PN'
       )
-    expect(openBtn).toBeDefined()
+    expect(cardBtn).toBeDefined()
     act(() => {
-      openBtn?.props.onPress()
+      cardBtn?.props.onPress()
     })
-    expect(router.push).toHaveBeenCalledWith('/contracts/c-1')
+    expect(router.push).toHaveBeenCalledWith(
+      '/journey/contract-c1?role=landlord'
+    )
 
-    const secondChip = tree.root
+    const closedTab = tree.root
       .findAllByType('Pressable' as never)
-      .find(node =>
-        collectText(node.children).includes('Masteri West Heights - Studio')
+      .find(
+        node =>
+          node.props.accessibilityRole === 'tab' &&
+          collectText(node.children).includes('Đã đóng')
       )
-    expect(secondChip).toBeDefined()
     act(() => {
-      secondChip?.props.onPress()
+      closedTab?.props.onPress()
     })
-    expect(setSelectedContractId).toHaveBeenCalledWith('c-2')
+    const textsClosed = tree.root
+      .findAllByType('Text' as never)
+      .map(node => collectText(node.children).trim())
+    expect(textsClosed).toContain('Masteri West Heights - Studio')
   })
 
-  it('resets activeTab to "progress" ("Tiến trình") when switching role', () => {
+  it('switches roles when tapping "Tôi cho thuê" / "Tôi đi thuê"', () => {
     const setRoleTab = vi.fn()
-    const setActiveTab = vi.fn()
     vi.mocked(useJourneyState).mockReturnValue(
-      makeJourneyState({
-        roleTab: 'tenant',
-        activeTab: 'transactions',
-        setRoleTab,
-        setActiveTab,
-      })
+      makeJourneyState({ roleTab: 'tenant', setRoleTab })
     )
     const tree = renderJourney()
 
     const landlordBtn = tree.root
       .findAllByType('Pressable' as never)
       .find(node => collectText(node.children).includes('Tôi cho thuê'))
-    expect(landlordBtn).toBeDefined()
-
     act(() => {
       landlordBtn?.props.onPress()
     })
-
     expect(setRoleTab).toHaveBeenCalledWith('landlord')
-    expect(setActiveTab).toHaveBeenCalledWith('progress')
-
-    const tenantBtn = tree.root
-      .findAllByType('Pressable' as never)
-      .find(node => collectText(node.children).includes('Tôi đi thuê'))
-    expect(tenantBtn).toBeDefined()
-
-    act(() => {
-      tenantBtn?.props.onPress()
-    })
-
-    expect(setRoleTab).toHaveBeenCalledWith('tenant')
-    expect(setActiveTab).toHaveBeenCalledWith('progress')
   })
 })

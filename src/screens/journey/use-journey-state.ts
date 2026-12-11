@@ -4,6 +4,10 @@ import { router } from 'expo-router'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
 import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
 import { loadJourney } from '@/features/journey/api/journey-api'
+import {
+  loadJourneyItems,
+  type JourneyItem,
+} from '@/features/journey/api/journey-items'
 import { useApp } from '@/hooks/use-app'
 import { getMobileContracts } from '@/features/contracts/api/contracts-api'
 import {
@@ -31,6 +35,8 @@ export interface UseJourneyStateResult {
   setSteps: React.Dispatch<React.SetStateAction<JourneyStep[]>>
   bookings: Booking[]
   setBookings: React.Dispatch<React.SetStateAction<Booking[]>>
+  items: JourneyItem[]
+  activeItem: JourneyItem | null
   contracts: Contract[]
   setContracts: React.Dispatch<React.SetStateAction<Contract[]>>
   activeContract: Contract | null
@@ -86,15 +92,25 @@ export interface UseJourneyStateResult {
   setStepsAndTrigger: (updatedSteps: JourneyStep[]) => void
 }
 
-export function useJourneyState(): UseJourneyStateResult {
+export interface UseJourneyStateOptions {
+  itemId?: string | undefined
+  initialRole?: AppRole | undefined
+}
+
+export function useJourneyState(
+  options?: UseJourneyStateOptions
+): UseJourneyStateResult {
   const { user } = useApp()
   const kycStatus = user.kycStatus
-  const [roleTab, setRoleTab] = useState<AppRole>(getDefaultRole(user))
+  const [roleTab, setRoleTab] = useState<AppRole>(
+    options?.initialRole ?? getDefaultRole(user)
+  )
   useEffect(() => {
     setRoleTab(current => resolveRole(current, user))
   }, [user])
   const [activeTab, setActiveTab] = useState<ActiveTab>('progress')
 
+  const [items, setItems] = useState<JourneyItem[]>([])
   const [bookings, setBookings] = useState<Booking[]>([])
   const [contracts, setContracts] = useState<Contract[]>([])
   const [activeContract, setActiveContract] = useState<Contract | null>(null)
@@ -135,8 +151,11 @@ export function useJourneyState(): UseJourneyStateResult {
     setLoadError(null)
     setIsLoading(true)
 
-    loadJourney(roleTab, kycStatus, selectedContractId)
-      .then(data => {
+    Promise.all([
+      loadJourney(roleTab, kycStatus, selectedContractId),
+      loadJourneyItems(roleTab, kycStatus),
+    ])
+      .then(([data, loadedItems]) => {
         if (!active) return
         setSteps(data.steps)
         setBookings(data.bookings)
@@ -144,6 +163,7 @@ export function useJourneyState(): UseJourneyStateResult {
         setActiveContract(data.activeContract)
         setPayments(data.payments)
         setRecords(data.blockchainRecords)
+        setItems(loadedItems)
       })
       .catch(err => {
         if (!active) return
@@ -186,22 +206,43 @@ export function useJourneyState(): UseJourneyStateResult {
 
   /** Re-reads the journey from the server without resetting the signing forms. */
   const reload = useCallback(async (): Promise<void> => {
-    const data = await loadJourney(roleTab, kycStatus, selectedContractId)
+    const [data, loadedItems] = await Promise.all([
+      loadJourney(roleTab, kycStatus, selectedContractId),
+      loadJourneyItems(roleTab, kycStatus),
+    ])
     setSteps(data.steps)
     setBookings(data.bookings)
     setContracts(data.contracts)
     setActiveContract(data.activeContract)
     setPayments(data.payments)
     setRecords(data.blockchainRecords)
+    setItems(loadedItems)
   }, [roleTab, kycStatus, selectedContractId])
 
-  const moveOut = useMoveOut(moveOutContractId)
+  const targetItemId = options?.itemId
+  const activeItem = useMemo<JourneyItem | null>(() => {
+    if (!targetItemId) return null
+    return items.find(item => item.id === targetItemId) ?? null
+  }, [items, targetItemId])
+
+  const scopedSteps = activeItem ? activeItem.steps : rawSteps
+  const scopedBookings = activeItem ? activeItem.bookings : bookings
+  const scopedContracts = activeItem ? activeItem.contracts : contracts
+  const scopedPayments = activeItem ? activeItem.payments : payments
+  const scopedRecords = activeItem ? activeItem.records : records
+
+  const moveOut = useMoveOut(
+    activeItem ? activeItem.contractId : moveOutContractId
+  )
 
   const steps = useMemo<JourneyStep[]>(() => {
-    if (!moveOutContractId || moveOut.stage === 'not-started') return rawSteps
+    const targetContractId = activeItem
+      ? activeItem.contractId
+      : moveOutContractId
+    if (!targetContractId || moveOut.stage === 'not-started') return scopedSteps
     const view = getMoveOutStageView(moveOut.stage)
     return [
-      ...rawSteps,
+      ...scopedSteps,
       {
         id: 'move-out',
         label: 'Trả nhà & hoàn cọc',
@@ -209,7 +250,7 @@ export function useJourneyState(): UseJourneyStateResult {
         description: view.description,
       },
     ]
-  }, [rawSteps, moveOutContractId, moveOut.stage])
+  }, [scopedSteps, activeItem, moveOutContractId, moveOut.stage])
 
   const progress = getJourneyProgress(steps)
   const nextStep = getNextJourneyStep(steps)
@@ -218,7 +259,8 @@ export function useJourneyState(): UseJourneyStateResult {
   // tại /contracts/[id]; không còn ghi nhận hash giả hay cập nhật trạng thái
   // "thành công" cục bộ ở đây.
   const goToActiveContract = useCallback((): void => {
-    const contractId = contracts[0]?.id
+    const contractId =
+      activeItem?.contractId ?? activeContract?.id ?? contracts[0]?.id
     if (!contractId) {
       Alert.alert(
         'Chưa có hợp đồng',
@@ -227,7 +269,7 @@ export function useJourneyState(): UseJourneyStateResult {
       return
     }
     router.push(`/contracts/${contractId}` as never)
-  }, [contracts])
+  }, [activeItem, activeContract, contracts])
 
   const handlePayDeposit = useCallback((): void => {
     goToActiveContract()
@@ -296,16 +338,18 @@ export function useJourneyState(): UseJourneyStateResult {
     setActiveTab,
     steps,
     setSteps,
-    bookings,
+    bookings: scopedBookings,
     setBookings,
-    contracts,
+    items,
+    activeItem,
+    contracts: scopedContracts,
     setContracts,
     activeContract,
     selectedContractId,
     setSelectedContractId,
-    payments,
+    payments: scopedPayments,
     setPayments,
-    records,
+    records: scopedRecords,
     setRecords,
     selectedTx,
     setSelectedTx,
