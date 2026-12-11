@@ -14,7 +14,6 @@ import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
 import { LandlordWalletCard } from '@/features/wallet/components/LandlordWalletCard'
 import { ProfileHeader } from './profile-header'
-import { TabProgress } from './tab-progress'
 import { TabBills } from './tab-bills'
 import { TabBlockchain } from './tab-blockchain'
 import { TabSecurity } from './tab-security'
@@ -28,7 +27,6 @@ import { Ionicons } from '@expo/vector-icons'
 import type { ProfileTab } from './types'
 
 const TABS: readonly { id: ProfileTab; label: string }[] = [
-  { id: 'progress', label: 'Tiến trình' },
   { id: 'handbook', label: 'Cẩm nang' },
   { id: 'bills', label: 'Hóa đơn' },
   { id: 'blockchain', label: 'Nhật ký' },
@@ -102,6 +100,31 @@ export function ProfileScreen(): React.ReactElement {
           userEmail={user.email}
           userPhone={user.phone}
         />
+
+        {!state.isKycVerified && (
+          <View className="mx-4 mt-4 bg-white border border-border rounded-2xl p-4 gap-3">
+            <View className="flex-row items-center gap-2 border-b border-border/50 pb-2">
+              <Ionicons name="shield-checkmark" size={16} color="#C65A3A" />
+              <Text className="font-display text-xs font-bold text-fg">
+                Yêu cầu xác minh danh tính
+              </Text>
+            </View>
+            <Text className="text-[11px] text-muted leading-4">
+              Bạn cần xác minh danh tính bằng ảnh hai mặt Căn cước công dân
+              (CCCD) và ảnh khuôn mặt để kích hoạt chữ ký số và ký kết hợp đồng
+              điện tử.
+            </Text>
+            <Pressable
+              onPress={() => router.push('/profile/kyc' as Href)}
+              accessibilityRole="button"
+              className="rounded-xl py-2.5 items-center active:opacity-90 bg-primary"
+            >
+              <Text className="font-bold text-xs text-white">
+                Xác minh danh tính
+              </Text>
+            </Pressable>
+          </View>
+        )}
 
         {state.role === 'landlord' ? (
           <View className="mb-4">
@@ -225,13 +248,6 @@ export function ProfileScreen(): React.ReactElement {
         ) : (
           /* Tab Contents */
           <View className="p-4 gap-4">
-            {state.activeTab === 'progress' && (
-              <TabProgress
-                role={state.role}
-                isKycVerified={state.isKycVerified}
-              />
-            )}
-
             {state.activeTab === 'handbook' && <TabHandbook />}
 
             {state.activeTab === 'bills' && (

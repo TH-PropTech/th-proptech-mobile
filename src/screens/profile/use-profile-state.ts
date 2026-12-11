@@ -44,7 +44,7 @@ export function useProfileState(): UseProfileStateResult {
     setRole(current => resolveRole(current, user))
   }, [user])
 
-  const [activeTab, setActiveTab] = useState<ProfileTab>('progress')
+  const [activeTab, setActiveTab] = useState<ProfileTab>('handbook')
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
 
   // 3-State data loading
@@ -148,7 +148,6 @@ export function useProfileState(): UseProfileStateResult {
         Alert.alert('Không có quyền', 'Tài khoản của bạn không có vai trò này.')
       }
       setRole(resolved)
-      setActiveTab('progress')
     },
     [user]
   )

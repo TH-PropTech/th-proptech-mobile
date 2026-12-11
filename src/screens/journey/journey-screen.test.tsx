@@ -24,7 +24,6 @@ vi.mock('@/shared/ui/app-header', () => ({
   AppHeader: ({ title, actions }: { title?: string; actions?: ReactNode }) =>
     createElement('AppHeader' as never, { title } as never, actions),
 }))
-vi.mock('@/shared/ui/progress-bar', () => ({ ProgressBar: 'ProgressBar' }))
 vi.mock('@/hooks/use-pull-refresh', () => ({
   usePullRefresh: () => undefined,
 }))
@@ -180,11 +179,14 @@ describe('JourneyScreen (Master List)', () => {
             application: {
               _id: 'a1',
               apartmentId: 'apt-1',
-              tenantId: 't-1',
-              landlordId: 'l-1',
               moveInDate: '2026-06-20',
               occupants: 2,
+              occupation: 'Kỹ sư',
+              hasPets: false,
               status: 'pending',
+              reasonCode: null,
+              actorTimestamp: null,
+              createdAt: '2026-06-01T00:00:00.000Z',
             },
           },
           {
@@ -234,6 +236,8 @@ describe('JourneyScreen (Master List)', () => {
     )
 
     const tree = renderJourney()
+    expect(tree.root.findAllByType('ProgressBar' as never)).toHaveLength(0)
+    expect(collectText(tree.root)).toContain('Hiện tại:')
     const filterTabs = tree.root
       .findAllByType('Pressable' as never)
       .filter(node => node.props.accessibilityRole === 'tab')

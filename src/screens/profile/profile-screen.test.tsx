@@ -96,10 +96,6 @@ vi.mock('./profile-header', () => ({
   ProfileHeader: () => createElement('ProfileHeader'),
 }))
 
-vi.mock('./tab-progress', () => ({
-  TabProgress: () => createElement('TabProgress'),
-}))
-
 vi.mock('./tab-bills', () => ({
   TabBills: () => createElement('TabBills'),
 }))
@@ -119,7 +115,7 @@ vi.mock('./tab-handbook', () => ({
 vi.mock('./use-profile-state', () => ({
   useProfileState: () => ({
     role: mocks.role,
-    activeTab: 'progress',
+    activeTab: 'handbook',
     setActiveTab: mocks.setActiveTab,
     isKycVerified: true,
     status: 'ready',
@@ -211,16 +207,15 @@ describe('ProfileScreen', () => {
   })
 
   describe('Profile tab bar', () => {
-    it('renders 5 tabs in order in a non-scrolling flex-row without chevron-forward', () => {
+    it('renders 4 tabs in order in a non-scrolling flex-row without chevron-forward', () => {
       const root = renderScreen().root
       const tabs = root.findAll(
         node =>
           String(node.type) === 'Pressable' &&
           node.props.accessibilityRole === 'tab'
       )
-      expect(tabs).toHaveLength(5)
+      expect(tabs).toHaveLength(4)
       expect(tabs.map(t => textOf(t).trim())).toEqual([
-        'Tiến trình',
         'Cẩm nang',
         'Hóa đơn',
         'Nhật ký',
@@ -247,13 +242,7 @@ describe('ProfileScreen', () => {
       )
       expect(chevronsInTabBar).toHaveLength(0)
 
-      const expectedIds = [
-        'progress',
-        'handbook',
-        'bills',
-        'blockchain',
-        'security',
-      ]
+      const expectedIds = ['handbook', 'bills', 'blockchain', 'security']
       tabs.forEach((tab, index) => {
         expect(tab.props.className).toContain('flex-1')
         act(() => {

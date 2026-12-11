@@ -67,7 +67,9 @@ describe('ProfileHeader', () => {
   it('prompts verification when KYC is missing', () => {
     const text = textOf(render(false).root)
     expect(text).toContain('CHƯA XÁC MINH DANH TÍNH')
-    expect(text).toContain('Yêu cầu xác minh danh tính')
+    expect(text).toContain(
+      'Vui lòng xác minh danh tính CCCD để kích hoạt chữ ký số.'
+    )
   })
 
   it('has a labelled "Sửa hồ sơ" button at least 44px tall', () => {
