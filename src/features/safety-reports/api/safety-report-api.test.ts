@@ -18,7 +18,7 @@ describe('safety report mobile API', () => {
       targetType: 'listing' as const,
       targetId: 'apartment-1',
       category: 'fake_listing' as const,
-      description: 'Ná»™i dung bÃ¡o cÃ¡o Ä‘á»§ dÃ i.',
+      description: 'Nội dung báo cáo đủ dài.',
       evidenceUrls: ['https://example.test/evidence.png'],
     }
     vi.mocked(apiClient.post).mockResolvedValue({ _id: 'report-1' })

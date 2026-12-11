@@ -13,6 +13,9 @@ import { ContractDetailScreen } from './contract-detail-screen'
 
 const user = { id: 'u-dual', roles: ['tenant', 'landlord'] }
 
+let pullRefreshLoad: (() => Promise<unknown> | void) | null = null
+const mockRefreshControl = { type: 'RefreshControl' }
+
 vi.mock('react-native', () => ({
   ActivityIndicator: 'ActivityIndicator',
   Modal: 'Modal',
@@ -22,16 +25,35 @@ vi.mock('react-native', () => ({
   View: 'View',
 }))
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
-vi.mock('expo-router', () => ({ router: { back: vi.fn() } }))
+vi.mock('expo-router', () => ({
+  router: { back: vi.fn() },
+  useFocusEffect: vi.fn(),
+}))
 vi.mock('@/hooks/use-app', () => ({ useApp: () => ({ user }) }))
+vi.mock('@/hooks/use-pull-refresh', () => ({
+  usePullRefresh: (load: () => Promise<unknown> | void) => {
+    pullRefreshLoad = load
+    return mockRefreshControl
+  },
+}))
 vi.mock('@/shared/ui/screen', () => ({ Screen: 'Screen' }))
+vi.mock('@/shared/ui/app-header', () => ({ AppHeader: 'AppHeader' }))
+vi.mock('@/shared/ui/badge', () => ({ Badge: 'Badge' }))
+vi.mock('@/shared/ui/card', () => ({ Card: 'Card' }))
 vi.mock('@/features/contracts/api/contracts-api', () => ({
   getMobileContract: vi.fn(),
   getMobileContractView: vi.fn(),
 }))
-vi.mock('@/features/contracts/lib/contract-labels', () => ({
-  displayOrNotUpdated: (value: string) => value,
-}))
+vi.mock('@/features/contracts/lib/contract-labels', async importOriginal => {
+  const actual =
+    await importOriginal<
+      typeof import('@/features/contracts/lib/contract-labels')
+    >()
+  return {
+    ...actual,
+    displayOrNotUpdated: (value: string) => value,
+  }
+})
 vi.mock('@/features/contracts/components/MaintenanceSection', () => ({
   MaintenanceSection: () => null,
 }))
@@ -72,12 +94,21 @@ vi.mock('@/features/contracts/components/contract-document-cards', () => ({
   ContractAmendmentsCard: 'ContractAmendmentsCard',
   ContractDocumentCard: 'ContractDocumentCard',
 }))
-vi.mock('@/features/contracts/components/contract-overview-cards', () => ({
-  ContractPartiesCard: 'ContractPartiesCard',
-  ContractProgressCard: 'ContractProgressCard',
-  ContractSummaryCard: 'ContractSummaryCard',
-  NextActionCard: 'NextActionCard',
-}))
+vi.mock(
+  '@/features/contracts/components/contract-overview-cards',
+  async importOriginal => {
+    const actual =
+      await importOriginal<
+        typeof import('@/features/contracts/components/contract-overview-cards')
+      >()
+    return {
+      ...actual,
+      ContractPartiesCard: 'ContractPartiesCard',
+      ContractProgressCard: 'ContractProgressCard',
+      NextActionCard: 'NextActionCard',
+    }
+  }
+)
 vi.mock('@/features/contracts/components/MoveOutCards', () => ({
   MoveOutCards: 'MoveOutCards',
 }))
@@ -217,8 +248,25 @@ const propsOf = (
     .findAll(n => String(n.type) === type)
     .map(n => n.props as Record<string, unknown>)
 
+function collectText(node: unknown): string {
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node)
+  }
+  if (Array.isArray(node)) {
+    return node.map(collectText).join(' ')
+  }
+  if (node && typeof node === 'object') {
+    const obj = node as { children?: unknown[] }
+    if (Array.isArray(obj.children)) {
+      return obj.children.map(collectText).join(' ')
+    }
+  }
+  return ''
+}
+
 beforeEach(() => {
   vi.clearAllMocks()
+  pullRefreshLoad = null
 })
 
 describe('ContractDetailScreen viewer role', () => {
@@ -370,18 +418,49 @@ describe('ContractDetailScreen contract termination', () => {
   })
 })
 
-describe('ContractDetailScreen refresh', () => {
-  it('reloads the contract and its view when the refresh button is pressed', async () => {
-    const r = await renderScreen(contract())
-    expect(getMobileContractView).toHaveBeenCalledTimes(1)
+describe('ContractDetailScreen header and summary', () => {
+  it('renders AppHeader with title "Hợp đồng", back button, and icon guide without text Quay lại or Tải lại', async () => {
+    const r = await renderScreen(
+      contract({
+        contractCode: 'HD-2026-009',
+        propertyTitle: 'Vinhomes Central Park - Studio #3005',
+      })
+    )
 
-    const button = r.root.find(
+    const header = r.root.findByType('AppHeader' as never)
+    expect(header.props.title).toBe('Hợp đồng')
+    expect(header.props.showBack).toBe(true)
+    expect(header.props.actions?.props?.variant).toBe('icon')
+
+    const reloadButtons = r.root.findAll(
       node =>
         String(node.type) === 'Pressable' &&
         node.props.accessibilityLabel === 'Tải lại hợp đồng'
     )
+    expect(reloadButtons).toHaveLength(0)
+
+    const text = collectText(r.toJSON())
+    expect(text).not.toContain('Quay lại')
+    expect(text).not.toContain('Tải lại')
+    expect(text).toContain('HD-2026-009')
+    expect(
+      text.match(/Vinhomes Central Park - Studio #3005/g) ?? []
+    ).toHaveLength(1)
+  })
+})
+
+describe('ContractDetailScreen refresh', () => {
+  it('passes refreshControl to Screen and reloads contract and view on pull-to-refresh', async () => {
+    const r = await renderScreen(contract())
+    expect(getMobileContractView).toHaveBeenCalledTimes(1)
+    expect(getMobileContract).toHaveBeenCalledTimes(1)
+
+    const screen = r.root.findByType('Screen' as never)
+    expect(screen.props.refreshControl).toBe(mockRefreshControl)
+    expect(pullRefreshLoad).toEqual(expect.any(Function))
+
     await act(async () => {
-      button.props.onPress()
+      await pullRefreshLoad?.()
     })
 
     expect(getMobileContractView).toHaveBeenCalledTimes(2)

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react'
+import React from 'react'
 import {
   ActivityIndicator,
   FlatList,
@@ -19,33 +19,11 @@ import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
 import { PropertyPopup } from './components/map-popups'
-import { CompareModal } from '../properties/components/compare-modal'
 import { ExploreMapView } from './components/explore-map-view'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
-  const { authenticated, showToast } = useApp()
-
-  const [compareIds, setCompareIds] = useState<string[]>([])
-  const [showCompare, setShowCompare] = useState(false)
-
-  const compareProperties = useMemo(() => {
-    return state.allProperties.filter(p => compareIds.includes(p.id))
-  }, [compareIds, state.allProperties])
-
-  const handleToggleCompare = (id: string): void => {
-    setCompareIds(prev => {
-      if (prev.includes(id)) {
-        return prev.filter(item => item !== id)
-      } else {
-        if (prev.length >= 4) {
-          showToast('Chỉ có thể chọn tối đa 4 căn hộ để so sánh.', 'info')
-          return prev
-        }
-        return [...prev, id]
-      }
-    })
-  }
+  const { authenticated } = useApp()
 
   const listRefreshControl = (
     <RefreshControl
@@ -156,7 +134,7 @@ export function ExploreScreen(): React.ReactElement {
               paddingHorizontal: 20,
               paddingTop: 15,
               gap: 16,
-              paddingBottom: compareIds.length >= 2 ? 100 : 40,
+              paddingBottom: 40,
             }}
             className="flex-1 bg-transparent"
             showsVerticalScrollIndicator={false}
@@ -165,9 +143,6 @@ export function ExploreScreen(): React.ReactElement {
               <PropertyCard
                 property={item}
                 onPress={() => router.push(`/properties/${item.id}` as Href)}
-                showCompareCheckbox={true}
-                isSelected={compareIds.includes(item.id)}
-                onToggleCompare={() => handleToggleCompare(item.id)}
               />
             )}
             ListEmptyComponent={
@@ -185,47 +160,8 @@ export function ExploreScreen(): React.ReactElement {
               )
             }
           />
-
-          {/* Sticky Compare Bottom Bar */}
-          {compareIds.length >= 2 && (
-            <View className="absolute bottom-5 left-5 right-5 bg-surface border border-border-strong rounded-2xl p-4 shadow-xl flex-row justify-between items-center z-50">
-              <View className="flex-1">
-                <Text className="text-fg font-display font-extrabold text-xs">
-                  Đang chọn so sánh ({compareIds.length}/4)
-                </Text>
-                <Text className="text-fg/70 text-[10px] mt-0.5 font-medium">
-                  Hỗ trợ cả người dùng chưa đăng nhập
-                </Text>
-              </View>
-              <View className="flex-row gap-2">
-                <Pressable
-                  onPress={() => setCompareIds([])}
-                  className="bg-surface-muted px-3.5 py-2.5 rounded-xl border border-border-strong active:opacity-60"
-                >
-                  <Text className="text-fg/85 font-display font-bold text-xs">
-                    Xóa
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => setShowCompare(true)}
-                  className="bg-primary px-4 py-2.5 rounded-xl active:opacity-60"
-                >
-                  <Text className="text-white font-display font-bold text-xs">
-                    So sánh ngay
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          )}
         </View>
       )}
-
-      {/* Comparison Modal Portal Container */}
-      <CompareModal
-        visible={showCompare}
-        onClose={() => setShowCompare(false)}
-        compareProperties={compareProperties}
-      />
     </Screen>
   )
 }

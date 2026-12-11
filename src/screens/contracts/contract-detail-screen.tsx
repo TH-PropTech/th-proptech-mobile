@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-import { router, useFocusEffect } from 'expo-router'
+import { ActivityIndicator, Text, View } from 'react-native'
+import { useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
+import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { themeColors } from '@/shared/config/theme'
+import { AppHeader } from '@/shared/ui/app-header'
 import { Button } from '@/shared/ui/button'
 import { Screen } from '@/shared/ui/screen'
 import {
@@ -12,7 +14,6 @@ import {
   type MobileContract,
   type MobileContractView,
 } from '@/features/contracts/api/contracts-api'
-import { displayOrNotUpdated } from '@/features/contracts/lib/contract-labels'
 import { MobileContractTrustPanel } from '@/features/contracts/components/contract-trust-panel'
 import {
   ContractAmendmentsCard,
@@ -164,11 +165,9 @@ export function ContractDetailScreen({
     void reload().catch(() => undefined)
   })
 
-  const [refreshing, setRefreshing] = useState(false)
   // Đổi khóa để các thẻ tự tải dữ liệu riêng (ký, tiền thuê) tải lại từ đầu.
   const [refreshKey, setRefreshKey] = useState(0)
   const handleRefresh = async (): Promise<void> => {
-    setRefreshing(true)
     setError(null)
     setRefreshKey(key => key + 1)
     const results = await Promise.allSettled([
@@ -186,8 +185,8 @@ export function ContractDetailScreen({
           : 'Không tải lại được hợp đồng.'
       )
     }
-    setRefreshing(false)
   }
+  const refreshControl = usePullRefresh(handleRefresh)
 
   const handleSettlementPay = async (): Promise<void> => {
     const settlementId = settlement?.id
@@ -289,39 +288,12 @@ export function ContractDetailScreen({
   }
 
   return (
-    <Screen bottomPadding={96}>
-      <Text
-        accessibilityRole="header"
-        className="py-3 font-display text-xl text-fg"
-      >
-        {contract ? displayOrNotUpdated(contract.propertyTitle) : 'Hợp đồng'}
-      </Text>
-      <View className="flex-row items-center justify-between gap-3">
-        <Pressable onPress={() => router.back()}>
-          <Text className="text-xs font-semibold text-primary">Quay lại</Text>
-        </Pressable>
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Tải lại hợp đồng"
-            disabled={refreshing}
-            onPress={() => void handleRefresh()}
-            className="min-h-11 flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 disabled:opacity-60"
-          >
-            {refreshing ? (
-              <ActivityIndicator size="small" color={themeColors.muted} />
-            ) : (
-              <Ionicons
-                name="refresh-outline"
-                size={18}
-                color={themeColors.muted}
-              />
-            )}
-            <Text className="text-xs font-semibold text-muted">Tải lại</Text>
-          </Pressable>
-          <ContractGuideSheet />
-        </View>
-      </View>
+    <Screen bottomPadding={96} refreshControl={refreshControl}>
+      <AppHeader
+        title="Hợp đồng"
+        showBack
+        actions={<ContractGuideSheet variant="icon" />}
+      />
       {!view && !error ? (
         <ActivityIndicator accessibilityLabel="Đang tải" />
       ) : null}

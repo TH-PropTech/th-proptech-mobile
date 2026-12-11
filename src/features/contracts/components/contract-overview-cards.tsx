@@ -14,6 +14,7 @@ import type {
 import {
   displayOrNotUpdated,
   getContractStatusLabel,
+  getContractStatusTone,
 } from '../lib/contract-labels'
 import {
   buildProgressSteps,
@@ -46,13 +47,13 @@ export function ContractSummaryCard({
       <View className="flex-row items-start justify-between gap-3">
         <View className="flex-1">
           <Text className="text-[11px] font-bold uppercase tracking-wider text-muted">
-            Hợp đồng thuê căn hộ
+            {contract.contractCode}
           </Text>
           <Text className="font-display text-base font-bold text-fg">
             {displayOrNotUpdated(contract.propertyTitle)}
           </Text>
         </View>
-        <Badge variant={contract.status === 'active' ? 'success' : 'primary'}>
+        <Badge variant={getContractStatusTone(contract.status)}>
           {getContractStatusLabel(contract.status)}
         </Badge>
       </View>

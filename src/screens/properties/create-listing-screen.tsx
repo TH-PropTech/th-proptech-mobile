@@ -119,17 +119,19 @@ export function CreateListingScreen(): React.ReactElement {
 
   return (
     <Screen scroll={false} padded={false} keyboardToolbar>
-      <AppHeader
-        title={isEditMode ? 'Chỉnh sửa & Nộp lại' : 'Đăng tin cho thuê'}
-        showBack
-        onBack={() => {
-          if (step > 1) {
-            handleBackStep()
-          } else {
-            router.back()
-          }
-        }}
-      />
+      <View className="px-5">
+        <AppHeader
+          title={isEditMode ? 'Chỉnh sửa & Nộp lại' : 'Đăng tin cho thuê'}
+          showBack
+          onBack={() => {
+            if (step > 1) {
+              handleBackStep()
+            } else {
+              router.back()
+            }
+          }}
+        />
+      </View>
 
       {/* Progress Steps Header */}
       <View className="bg-surface px-4 py-3 border-b border-border flex-row items-center justify-between">

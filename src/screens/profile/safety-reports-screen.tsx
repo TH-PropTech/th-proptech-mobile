@@ -8,6 +8,8 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Badge } from '@/shared/ui/badge'
+import { AppHeader } from '@/shared/ui/app-header'
+import { Screen } from '@/shared/ui/screen'
 import {
   getMySafetyReportsMobile,
   type MobileSafetyReport,
@@ -63,9 +65,9 @@ export const SafetyReportsScreen: React.FC = () => {
   }
 
   return (
-    <View className="flex-1 bg-bg">
-      <View className="px-4 py-3.5 bg-surface border-b border-border">
-        <Text className="font-bold text-base text-fg">Báo cáo an toàn</Text>
+    <Screen scroll={false} padded={false}>
+      <View className="px-5">
+        <AppHeader title="Báo cáo an toàn" showBack />
       </View>
 
       {loading ? (
@@ -125,6 +127,6 @@ export const SafetyReportsScreen: React.FC = () => {
           )}
         />
       )}
-    </View>
+    </Screen>
   )
 }

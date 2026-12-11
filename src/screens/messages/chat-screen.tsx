@@ -59,7 +59,9 @@ export function ChatScreen({
 
   return (
     <Screen scroll={false} padded={false}>
-      <AppHeader title={title || 'Trò chuyện'} showBack />
+      <View className="px-5">
+        <AppHeader title={title || 'Trò chuyện'} showBack />
+      </View>
       <View className="flex-1">
         {loading ? (
           <ActivityIndicator className="mt-6" color={themeColors.primary} />

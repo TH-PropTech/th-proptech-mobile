@@ -1,21 +1,34 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { router, type Href } from 'expo-router'
 import {
   listConversations,
   type ConversationSummary,
 } from '@/features/direct-messaging/chat-api'
+import { themeColors } from '@/shared/config/theme'
 import { realtime } from '@/shared/realtime/realtime-client'
 import { AppHeader } from '@/shared/ui/app-header'
+import { Button } from '@/shared/ui/button'
 import { Screen } from '@/shared/ui/screen'
 
-function formatTime(iso: string): string {
+export function formatTime(iso: string, now: Date = new Date()): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  const sameDay = date.toDateString() === new Date().toDateString()
-  return sameDay
-    ? date.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
-    : date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' })
+  if (date.toDateString() === now.toDateString()) {
+    return date.toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
+  const yesterday = new Date(now)
+  yesterday.setDate(yesterday.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) {
+    return 'Hôm qua'
+  }
+  const day = String(date.getDate()).padStart(2, '0')
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  return `${day}/${month}`
 }
 
 export function MessagesListScreen(): React.ReactElement {
@@ -45,7 +58,9 @@ export function MessagesListScreen(): React.ReactElement {
 
   return (
     <Screen scroll={false} padded={false}>
-      <AppHeader title="Tin nhắn" showBack />
+      <View className="px-5">
+        <AppHeader title="Tin nhắn" showBack />
+      </View>
       <FlatList
         data={items}
         keyExtractor={item => item.id}
@@ -54,9 +69,26 @@ export function MessagesListScreen(): React.ReactElement {
         }
         ListEmptyComponent={
           loading ? null : (
-            <Text className="p-6 text-center text-sm text-muted">
-              Chưa có hội thoại. Mở trang căn hộ và bấm nút nhắn tin để bắt đầu.
-            </Text>
+            <View className="items-center gap-3 px-6 py-12">
+              <View className="h-14 w-14 items-center justify-center rounded-full bg-primary-soft">
+                <Ionicons
+                  name="chatbubbles-outline"
+                  size={26}
+                  color={themeColors.primary}
+                />
+              </View>
+              <Text className="text-center text-sm text-muted">
+                Chưa có hội thoại. Mở trang căn hộ và bấm nút nhắn tin để bắt
+                đầu.
+              </Text>
+              <Button
+                onPress={() =>
+                  router.push('/(tabs)/explore' as unknown as Href)
+                }
+              >
+                Khám phá căn hộ
+              </Button>
+            </View>
           )
         }
         renderItem={({ item }) => (
@@ -71,6 +103,9 @@ export function MessagesListScreen(): React.ReactElement {
             }
             className="flex-row items-center gap-3 border-b border-border px-4 py-3"
           >
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-primary-soft">
+              <Ionicons name="person" size={20} color={themeColors.primary} />
+            </View>
             <View className="flex-1 gap-0.5">
               <View className="flex-row items-center justify-between gap-2">
                 <Text className="flex-1 font-bold text-fg">
@@ -82,10 +117,26 @@ export function MessagesListScreen(): React.ReactElement {
                   </Text>
                 ) : null}
               </View>
-              <Text numberOfLines={1} className="text-xs text-muted">
-                {item.apartmentTitle}
-              </Text>
-              <Text numberOfLines={1} className="text-sm text-fg">
+              <View className="flex-row items-center gap-1">
+                <Ionicons
+                  name="home-outline"
+                  size={12}
+                  color={themeColors.muted}
+                />
+                <Text numberOfLines={1} className="flex-1 text-xs text-fg/80">
+                  {item.apartmentTitle}
+                </Text>
+              </View>
+              <Text
+                numberOfLines={1}
+                className={
+                  !item.lastMessage
+                    ? 'text-sm italic text-muted'
+                    : item.unreadCount > 0
+                      ? 'text-sm font-bold text-fg'
+                      : 'text-sm text-muted'
+                }
+              >
                 {item.lastMessage?.content ?? 'Chưa có tin nhắn'}
               </Text>
             </View>

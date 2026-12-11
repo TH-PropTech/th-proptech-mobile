@@ -42,10 +42,12 @@ export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({
     try {
       await deleteSavedSearchMobile(item._id)
       onDeleted?.(item._id)
-      showToast('ÄÃ£ xÃ³a bá»™ lá»c tÃ¬m kiáº¿m', 'success')
+      showToast('Đã xóa bộ lọc tìm kiếm', 'success')
     } catch (error: unknown) {
       showToast(
-        error instanceof Error ? error.message : 'KhÃ´ng thá»ƒ xÃ³a bá»™ lá»c',
+        error instanceof Error
+          ? error.message
+          : 'Không thể xóa bộ lọc tìm kiếm',
         'error'
       )
     }
@@ -72,7 +74,7 @@ export const SavedSearchCard: React.FC<SavedSearchCardProps> = ({
           />
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="XÃ³a bá»™ lá»c"
+            accessibilityLabel="Xóa bộ lọc"
             onPress={() => void handleDelete()}
             className="h-8 w-8 items-center justify-center rounded-full bg-surface-muted"
           >

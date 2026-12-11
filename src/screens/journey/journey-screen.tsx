@@ -40,7 +40,26 @@ export function JourneyScreen(): React.ReactElement {
     <Screen scroll={false} padded={false}>
       {/* Title & App Header */}
       <View className="px-5">
-        <AppHeader title="Hồ sơ thuê" />
+        <AppHeader
+          title="Hồ sơ thuê"
+          actions={
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Hợp đồng của tôi"
+              onPress={() => router.push('/contracts' as Href)}
+              className="min-h-[44px] flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 active:bg-surface-muted"
+            >
+              <Ionicons
+                name="document-text-outline"
+                size={16}
+                color="#2B211E"
+              />
+              <Text numberOfLines={1} className="font-semibold text-xs text-fg">
+                Hợp đồng
+              </Text>
+            </Pressable>
+          }
+        />
       </View>
 
       {/* Role Switcher - Option B Contextual Segmented Control */}
@@ -93,34 +112,26 @@ export function JourneyScreen(): React.ReactElement {
         </View>
       ) : null}
 
-      <View className="px-5 pb-3">
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.push('/contracts' as Href)}
-          className="rounded-xl border border-primary/30 bg-primary-soft p-3"
-        >
-          <Text className="text-center text-xs font-bold text-primary">
-            Hợp đồng của tôi
-          </Text>
-        </Pressable>
-      </View>
-
-      {/* Sub-tab Segmented Control Header */}
-      <View className="bg-surface border-b border-border px-5 py-3">
-        <View className="flex-row bg-surface-muted rounded-xl p-1 border border-border">
-          {(['progress', 'transactions', 'blockchain'] as ActiveTab[]).map(
-            tab => (
+      {/* Sub-tab Underline Header */}
+      <View className="flex-row bg-surface border-b border-border px-5">
+        {(['progress', 'transactions', 'blockchain'] as ActiveTab[]).map(
+          tab => {
+            const isActive = state.activeTab === tab
+            return (
               <Pressable
                 key={tab}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: isActive }}
                 onPress={() => state.setActiveTab(tab)}
-                className={`flex-1 py-2 rounded-lg items-center ${
-                  state.activeTab === tab
-                    ? 'bg-surface shadow-sm'
-                    : 'bg-transparent'
+                className={`flex-1 items-center justify-center min-h-[44px] py-2 border-b-2 ${
+                  isActive ? 'border-primary' : 'border-transparent'
                 }`}
               >
                 <Text
-                  className={`font-semibold text-xs ${state.activeTab === tab ? 'text-fg' : 'text-muted'}`}
+                  numberOfLines={1}
+                  className={`text-xs ${
+                    isActive ? 'font-bold text-fg' : 'font-semibold text-muted'
+                  }`}
                 >
                   {tab === 'progress'
                     ? 'Tiến trình'
@@ -130,8 +141,8 @@ export function JourneyScreen(): React.ReactElement {
                 </Text>
               </Pressable>
             )
-          )}
-        </View>
+          }
+        )}
       </View>
 
       <ScrollView

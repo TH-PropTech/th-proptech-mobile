@@ -30,6 +30,47 @@ export function getContractStatusLabel(status: string): string {
   return CONTRACT_STATUS_LABELS[status] ?? humanizeCode(status)
 }
 
+export type ContractStatusTone = 'success' | 'warning' | 'danger' | 'muted'
+
+const CONTRACT_STATUS_TONES: Record<string, ContractStatusTone> = {
+  active: 'success',
+  'deposit-pending': 'warning',
+  'deposit-paid': 'warning',
+  'awaiting-signature': 'warning',
+  'fully-signed-pending-deposit': 'warning',
+  cancelled: 'danger',
+  completed: 'muted',
+  terminated: 'muted',
+  draft: 'muted',
+}
+
+/** Màu huy hiệu theo ngữ nghĩa trạng thái hợp đồng; mã lạ dùng màu trung tính. */
+export function getContractStatusTone(status: string): ContractStatusTone {
+  return CONTRACT_STATUS_TONES[status] ?? 'muted'
+}
+
+const FINISHED_CONTRACT_STATUSES = new Set([
+  'completed',
+  'terminated',
+  'cancelled',
+])
+
+/** Gom hợp đồng thành hai nhóm "Đang xử lý" và "Đã kết thúc", giữ nguyên thứ tự API. */
+export function groupContracts<T extends { status: string }>(
+  items: readonly T[]
+): { active: T[]; finished: T[] } {
+  const active: T[] = []
+  const finished: T[] = []
+  for (const item of items) {
+    if (FINISHED_CONTRACT_STATUSES.has(item.status)) {
+      finished.push(item)
+    } else {
+      active.push(item)
+    }
+  }
+  return { active, finished }
+}
+
 export function getRentalApplicationStatusLabel(status: string): string {
   return RENTAL_APPLICATION_STATUS_LABELS[status] ?? humanizeCode(status)
 }
