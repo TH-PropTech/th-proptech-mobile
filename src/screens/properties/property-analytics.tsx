@@ -2,14 +2,8 @@ import React from 'react'
 import { Text, View, Pressable, ScrollView, Modal } from 'react-native'
 import type { PropertyDetail } from '@/domain/types'
 import type { ExplainData } from './analytics/types'
-import { PriceTrendChart } from './analytics/price-trend-chart'
-import { BlockchainTrust } from './analytics/blockchain-trust'
-import { LivingRadar } from './analytics/living-radar'
-import { EnergyRating } from './analytics/energy-rating'
 import { CostAllocation } from './analytics/cost-allocation'
 import { RentCalculator } from './analytics/rent-calculator'
-import { CommuteEstimator } from './analytics/commute-estimator'
-import { ComparisonMatrix } from './analytics/comparison-matrix'
 
 interface PropertyAnalyticsProps {
   property: PropertyDetail
@@ -28,14 +22,8 @@ export function PropertyAnalytics({
 
   return (
     <View className="gap-6 mt-4 pb-10">
-      <PriceTrendChart property={property} onExplain={handleExplain} />
-      <BlockchainTrust property={property} onExplain={handleExplain} />
-      <LivingRadar property={property} onExplain={handleExplain} />
-      <EnergyRating property={property} onExplain={handleExplain} />
       <CostAllocation property={property} onExplain={handleExplain} />
       <RentCalculator property={property} onExplain={handleExplain} />
-      <CommuteEstimator property={property} onExplain={handleExplain} />
-      <ComparisonMatrix property={property} onExplain={handleExplain} />
 
       {/* Logic Explanation Modal */}
       {explainModal !== null && (
