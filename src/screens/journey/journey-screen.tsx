@@ -1,5 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from 'react-native'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
@@ -9,13 +16,15 @@ import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useJourneyState } from './use-journey-state'
 import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
-import { RentalApplicationsPanel } from '@/features/rental-application/components/RentalApplicationsPanel'
+import { respondRentalApplicationMobile } from '@/features/rental-application/api/rental-application-api'
 
 type ListFilter = 'all' | 'pending' | 'active' | 'closed'
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
   const [filter, setFilter] = useState<ListFilter>('all')
+  const [reasons, setReasons] = useState<Record<string, string>>({})
+  const [savingAppId, setSavingAppId] = useState<string | null>(null)
 
   useFocusEffect(
     useCallback(() => {
@@ -29,11 +38,35 @@ export function JourneyScreen(): React.ReactElement {
 
   const filteredItems = useMemo(() => {
     const list = state.items ?? []
-    if (filter === 'pending') return []
-    if (filter === 'active') return list.filter(i => !i.isClosed)
+    if (filter === 'pending') return list.filter(i => i.isPending)
+    if (filter === 'active')
+      return list.filter(i => !i.isPending && !i.isClosed)
     if (filter === 'closed') return list.filter(i => i.isClosed)
     return list
   }, [state.items, filter])
+
+  const handleRespondApplication = async (
+    applicationId: string,
+    status: 'accepted' | 'rejected'
+  ): Promise<void> => {
+    const reason = reasons[applicationId]?.trim()
+    if (!reason) {
+      Alert.alert('Lưu ý', 'Vui lòng nhập lý do trước khi xác nhận.')
+      return
+    }
+    setSavingAppId(applicationId)
+    try {
+      await respondRentalApplicationMobile(applicationId, status, reason)
+      await state.reload()
+    } catch (err) {
+      Alert.alert(
+        'Không thể cập nhật',
+        err instanceof Error ? err.message : 'Vui lòng thử lại sau.'
+      )
+    } finally {
+      setSavingAppId(null)
+    }
+  }
 
   return (
     <Screen scroll={false} padded={false}>
@@ -193,106 +226,167 @@ export function JourneyScreen(): React.ReactElement {
             </View>
           ) : null}
 
-          {!state.isLoading &&
-          filter !== 'pending' &&
-          filteredItems.length === 0 ? (
+          {!state.isLoading && filteredItems.length === 0 ? (
             <View className="bg-surface border border-border rounded-2xl p-5 gap-1.5">
               <Text className="font-display font-bold text-sm text-fg">
-                Chưa có hồ sơ nào
+                {filter === 'pending'
+                  ? 'Không có hồ sơ chờ duyệt'
+                  : filter === 'active'
+                    ? 'Không có hồ sơ đang xử lý'
+                    : filter === 'closed'
+                      ? 'Không có hồ sơ đã kết thúc'
+                      : 'Chưa có hồ sơ nào'}
               </Text>
               <Text className="font-body text-xs text-muted leading-5">
                 {state.roleTab === 'tenant'
-                  ? 'Các lịch hẹn xem nhà và hợp đồng thuê của bạn sẽ hiển thị tại đây.'
-                  : 'Các lịch hẹn từ khách thuê và hợp đồng cho thuê của bạn sẽ hiển thị tại đây.'}
+                  ? 'Các yêu cầu thuê, lịch hẹn xem nhà và hợp đồng của bạn sẽ hiển thị tại đây.'
+                  : 'Các yêu cầu thuê từ khách, lịch hẹn và hợp đồng cho thuê sẽ hiển thị tại đây.'}
               </Text>
             </View>
           ) : null}
 
-          {filteredItems.map(item => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="button"
-              accessibilityLabel={`Mở chi tiết hồ sơ ${item.propertyTitle}`}
-              onPress={() =>
-                router.push(
-                  `/journey/${encodeURIComponent(item.id)}?role=${state.roleTab}` as Href
-                )
-              }
-              className="bg-surface border border-border rounded-2xl p-4 gap-3 active:bg-surface-muted/40"
-            >
-              <View className="flex-row items-start justify-between gap-2">
-                <View className="flex-1 gap-1">
-                  <Text
-                    numberOfLines={2}
-                    className="font-display font-bold text-sm text-fg"
-                  >
-                    {item.propertyTitle}
-                  </Text>
-                  {item.code ? (
-                    <Text className="font-body text-xs text-muted">
-                      {`Mã hợp đồng: ${item.code}`}
-                    </Text>
-                  ) : null}
-                </View>
-                <View className="flex-row items-center gap-1.5 shrink-0">
-                  <View
-                    className={`px-2.5 py-1 rounded-full ${
-                      item.isClosed ? 'bg-surface-muted' : 'bg-primary-soft'
-                    }`}
-                  >
+          {filteredItems.map(item => {
+            const isApplication = item.kind === 'application'
+            const app = item.application
+            const canNavToDetail = !isApplication
+            const canNavToContract = isApplication && Boolean(item.contractId)
+
+            return (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Mở chi tiết hồ sơ ${item.propertyTitle}`}
+                disabled={!canNavToDetail && !canNavToContract}
+                onPress={() => {
+                  if (canNavToDetail) {
+                    router.push(
+                      `/journey/${encodeURIComponent(item.id)}?role=${state.roleTab}` as Href
+                    )
+                  } else if (canNavToContract && item.contractId) {
+                    router.push(
+                      `/contracts/${encodeURIComponent(item.contractId)}` as Href
+                    )
+                  }
+                }}
+                className="bg-surface border border-border rounded-2xl p-4 gap-3 active:bg-surface-muted/40"
+              >
+                <View className="flex-row items-start justify-between gap-2">
+                  <View className="flex-1 gap-1">
                     <Text
-                      className={`font-semibold text-[11px] ${
-                        item.isClosed ? 'text-muted' : 'text-primary'
+                      numberOfLines={2}
+                      className="font-display font-bold text-sm text-fg"
+                    >
+                      {item.propertyTitle}
+                    </Text>
+                    {item.code ? (
+                      <Text className="font-body text-xs text-muted">
+                        {`Mã hợp đồng: ${item.code}`}
+                      </Text>
+                    ) : null}
+                  </View>
+                  <View className="flex-row items-center gap-1.5 shrink-0">
+                    <View
+                      className={`px-2.5 py-1 rounded-full ${
+                        item.isClosed
+                          ? 'bg-surface-muted'
+                          : item.isPending
+                            ? 'bg-warning-soft'
+                            : 'bg-primary-soft'
                       }`}
                     >
-                      {item.statusLabel}
-                    </Text>
+                      <Text
+                        className={`font-semibold text-[11px] ${
+                          item.isClosed
+                            ? 'text-muted'
+                            : item.isPending
+                              ? 'text-warning'
+                              : 'text-primary'
+                        }`}
+                      >
+                        {item.statusLabel}
+                      </Text>
+                    </View>
+                    {canNavToDetail || canNavToContract ? (
+                      <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color="#A49389"
+                      />
+                    ) : null}
                   </View>
-                  <Ionicons name="chevron-forward" size={16} color="#A49389" />
                 </View>
-              </View>
 
-              <ProgressBar
-                value={item.progress}
-                label={
-                  state.roleTab === 'tenant'
-                    ? 'Tiến trình thuê nhà'
-                    : 'Tiến trình cho thuê'
-                }
-              />
+                <ProgressBar
+                  value={item.progress}
+                  label={
+                    state.roleTab === 'tenant'
+                      ? 'Tiến trình thuê nhà'
+                      : 'Tiến trình cho thuê'
+                  }
+                />
 
-              {item.nextStep ? (
-                <Text className="font-body text-xs text-muted leading-5">
-                  Bước tiếp theo:{' '}
-                  <Text
-                    className={`font-semibold ${
-                      state.roleTab === 'tenant'
-                        ? 'text-primary'
-                        : 'text-accent-DEFAULT'
-                    }`}
-                  >
-                    {item.nextStep.label}
+                {item.nextStep ? (
+                  <Text className="font-body text-xs text-muted leading-5">
+                    Bước tiếp theo:{' '}
+                    <Text
+                      className={`font-semibold ${
+                        state.roleTab === 'tenant'
+                          ? 'text-primary'
+                          : 'text-accent-DEFAULT'
+                      }`}
+                    >
+                      {item.nextStep.label}
+                    </Text>
+                    {` - ${item.nextStep.description}`}
                   </Text>
-                  {` - ${item.nextStep.description}`}
-                </Text>
-              ) : null}
-            </Pressable>
-          ))}
+                ) : item.applicationSummary ? (
+                  <Text className="font-body text-xs text-muted leading-5">
+                    {item.applicationSummary}
+                  </Text>
+                ) : null}
 
-          {filter !== 'active' ? (
-            <View className={filter === 'pending' ? '' : 'mt-2'}>
-              <RentalApplicationsPanel
-                mode={state.roleTab}
-                filterStatus={
-                  filter === 'pending'
-                    ? 'pending'
-                    : filter === 'closed'
-                      ? 'closed'
-                      : 'all'
-                }
-              />
-            </View>
-          ) : null}
+                {isApplication &&
+                state.roleTab === 'landlord' &&
+                app?.status === 'pending' ? (
+                  <View className="gap-2 pt-1 border-t border-border/60">
+                    <TextInput
+                      value={reasons[app._id] ?? ''}
+                      onChangeText={val =>
+                        setReasons(prev => ({ ...prev, [app._id]: val }))
+                      }
+                      placeholder="Nhập lý do duyệt / từ chối..."
+                      placeholderTextColor="#A49389"
+                      className="rounded-xl border border-border bg-surface-muted/30 px-3 py-2 text-xs text-fg"
+                    />
+                    <View className="flex-row gap-2">
+                      <Pressable
+                        disabled={savingAppId === app._id}
+                        onPress={() =>
+                          void handleRespondApplication(app._id, 'rejected')
+                        }
+                        className="flex-1 rounded-xl border border-border bg-surface py-2 items-center"
+                      >
+                        <Text className="text-xs font-semibold text-fg">
+                          Từ chối
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        disabled={savingAppId === app._id}
+                        onPress={() =>
+                          void handleRespondApplication(app._id, 'accepted')
+                        }
+                        className="flex-1 rounded-xl bg-primary py-2 items-center"
+                      >
+                        <Text className="text-xs font-semibold text-white">
+                          Chấp nhận
+                        </Text>
+                      </Pressable>
+                    </View>
+                  </View>
+                ) : null}
+              </Pressable>
+            )
+          })}
         </View>
       </ScrollView>
     </Screen>

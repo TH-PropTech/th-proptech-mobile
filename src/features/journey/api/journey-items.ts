@@ -19,16 +19,24 @@ import {
   type MobilePayment,
 } from '@/features/payments/api/payments-api'
 import { bookingStatusLabel } from '@/features/journey/booking-status'
+import {
+  getRentalApplicationsMobile,
+  resolveApartmentTitles,
+  type MobileRentalApplication,
+} from '@/features/rental-application/api/rental-application-api'
+import { resolveContractHandoffId } from '@/features/rental-application/components/rental-application-handoff'
+import { describeRentalApplication } from '@/features/rental-application/components/rental-application-view'
 import { buildJourney, mapBooking } from './journey-api'
 
 export interface JourneyItem {
   id: string
-  kind: 'contract' | 'booking'
+  kind: 'contract' | 'booking' | 'application'
   contractId: string | null
   bookingId: string | null
   propertyTitle: string
   code: string | null
   statusLabel: string
+  isPending?: boolean
   isClosed: boolean
   progress: number
   nextStep: JourneyStep | undefined
@@ -37,6 +45,8 @@ export interface JourneyItem {
   contracts: Contract[]
   payments: Payment[]
   records: BlockchainRecord[]
+  application?: MobileRentalApplication
+  applicationSummary?: string
 }
 
 const CONTRACT_STATUS_LABELS: Record<MobileContractStatus, string> = {
@@ -58,10 +68,56 @@ export function buildJourneyItems(
     bookings: Booking[]
     contracts: MobileContract[]
     payments: MobilePayment[]
+    applications?: MobileRentalApplication[]
+    applicationTitles?: Record<string, string | null>
   }
 ): JourneyItem[] {
   const matchedBookingIds = new Set<string>()
+  const contractIds = new Set(input.contracts.map(c => c._id))
   const items: JourneyItem[] = []
+
+  for (const app of input.applications ?? []) {
+    const handoffContractId = resolveContractHandoffId(app.contractId)
+    if (
+      app.status === 'accepted' &&
+      handoffContractId &&
+      contractIds.has(handoffContractId)
+    ) {
+      continue
+    }
+    const card = describeRentalApplication(app, input.applicationTitles ?? {})
+    const isPending =
+      app.status === 'pending' ||
+      (app.status === 'accepted' && !handoffContractId)
+    items.push({
+      id: `app-${app._id}`,
+      kind: 'application',
+      contractId: handoffContractId,
+      bookingId: null,
+      propertyTitle: card.name,
+      code: null,
+      statusLabel: app.status === 'pending' ? 'Chờ duyệt' : card.statusLabel,
+      isPending,
+      isClosed: app.status === 'rejected',
+      progress:
+        app.status === 'pending' ? 15 : app.status === 'accepted' ? 30 : 100,
+      nextStep: isPending
+        ? {
+            id: 'application',
+            label: role === 'landlord' ? 'Duyệt đơn thuê' : 'Chờ chủ nhà duyệt',
+            description: card.summary,
+            status: 'current',
+          }
+        : undefined,
+      steps: [],
+      bookings: [],
+      contracts: [],
+      payments: [],
+      records: [],
+      application: app,
+      applicationSummary: card.summary,
+    })
+  }
 
   for (const contract of input.contracts) {
     const matchedBookings = input.bookings.filter(b => {
@@ -144,18 +200,28 @@ export async function loadJourneyItems(
     role === 'tenant'
       ? '/bookings/my?limit=100'
       : '/bookings/landlord?limit=100'
-  const [bookingRes, allContracts] = await Promise.all([
+  const [bookingRes, allContracts, applications] = await Promise.all([
     apiClient.get<{ items?: Parameters<typeof mapBooking>[0][] }>(bookingsPath),
     getMobileContracts(),
+    getRentalApplicationsMobile(role).catch(() => []),
   ])
   const contracts = allContracts ?? []
-  const paymentLists = await Promise.all(
-    contracts.map(c => getMobilePayments(c._id).catch(() => []))
-  )
+  const appIds = [...new Set(applications.map(a => a.apartmentId))]
+  let applicationTitles: Record<string, string | null> = {}
+  const [paymentLists] = await Promise.all([
+    Promise.all(contracts.map(c => getMobilePayments(c._id).catch(() => []))),
+    appIds.length > 0
+      ? resolveApartmentTitles(appIds, next => {
+          applicationTitles = next
+        }).catch(() => undefined)
+      : Promise.resolve(),
+  ])
   return buildJourneyItems(role, {
     kycStatus,
     bookings: (bookingRes?.items ?? []).map(mapBooking),
     contracts,
     payments: paymentLists.flat(),
+    applications,
+    applicationTitles,
   })
 }
