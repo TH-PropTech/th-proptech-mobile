@@ -15,7 +15,6 @@ import { describeDeadline } from './deadline-label'
 import { getRecordEventLabel } from './record-event-label'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useJourneyState, type ActiveTab } from './use-journey-state'
-import type { AppRole } from '@/domain/role'
 import { TenantActionCards } from './components/tenant-action-cards'
 import { LandlordActionCards } from './components/landlord-action-cards'
 import { cancelBooking } from '@/features/journey/api/journey-api'
@@ -23,14 +22,12 @@ import { bookingStatusLabel } from '@/features/journey/booking-status'
 
 export interface JourneyDetailScreenProps {
   itemId: string
-  initialRole?: AppRole | undefined
 }
 
 export function JourneyDetailScreen({
   itemId,
-  initialRole,
 }: JourneyDetailScreenProps): React.ReactElement {
-  const state = useJourneyState({ itemId, initialRole })
+  const state = useJourneyState({ itemId })
   useFocusEffect(
     useCallback(() => {
       void state.reload()

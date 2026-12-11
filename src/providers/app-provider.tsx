@@ -9,6 +9,7 @@ import {
 import type { ReactNode } from 'react'
 import { Alert, AppState } from 'react-native'
 import type { Booking, UserProfile } from '@/domain/types'
+import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
 import { bookings as initialBookings, profile } from '@/data/rental'
 import { mobileRepository } from '@/data/repository'
 import {
@@ -22,6 +23,8 @@ import {
 import * as SecureStore from 'expo-secure-store'
 import { fetchUnreadCount } from '@/features/notifications/api/notifications-api'
 import { usePushRegistration } from '@/features/notifications/push/use-push-registration'
+
+const ROLE_STORE_KEY = 'activeRole'
 
 /** Hồ sơ lưu từ bản cũ dùng `role`; đổi sang `roles` khi khôi phục phiên. */
 function withLegacyRoles(stored: UserProfile & { role?: string }): UserProfile {
@@ -57,6 +60,9 @@ export interface ToastState {
 
 export interface AppContextValue {
   user: UserProfile
+  /** Vai đang dùng cho toàn app; luôn là vai tài khoản thực sự có. */
+  role: AppRole
+  setRole: (role: AppRole) => void
   authenticated: boolean
   initializing: boolean
   favorites: string[]
@@ -88,6 +94,8 @@ export function AppProvider({
   const [isInitializing, setIsInitializing] = useState(true)
   const [authenticated, setAuthenticated] = useState(false)
   const [user, setUser] = useState<UserProfile>(profile)
+  const [storedRole, setStoredRole] = useState<AppRole | null>(null)
+  const role = resolveRole(storedRole ?? getDefaultRole(user), user)
   const [favorites, setFavorites] = useState<string[]>(['PROP-CAR-101'])
   const [bookings, setBookings] = useState<Booking[]>(initialBookings)
   const [unreadCount, setUnreadCount] = useState(0)
@@ -106,6 +114,9 @@ export function AppProvider({
         const { accessToken } = await initApiClient()
         const storedUserProfile = await SecureStore.getItemAsync('userProfile')
         if (accessToken && storedUserProfile) {
+          const savedRole = await SecureStore.getItemAsync(ROLE_STORE_KEY)
+          if (savedRole === 'tenant' || savedRole === 'landlord')
+            setStoredRole(savedRole)
           setUser(withLegacyRoles(JSON.parse(storedUserProfile)))
           setAuthenticated(true)
         }
@@ -122,7 +133,9 @@ export function AppProvider({
     const unsubscribe = onSessionExpired(() => {
       setUser(profile)
       setAuthenticated(false)
+      setStoredRole(null)
       SecureStore.deleteItemAsync('userProfile').catch(() => {})
+      SecureStore.deleteItemAsync(ROLE_STORE_KEY).catch(() => {})
     })
     return unsubscribe
   }, [])
@@ -298,6 +311,13 @@ export function AppProvider({
 
     return {
       user,
+      role,
+      setRole: (next: AppRole): void => {
+        const resolved = resolveRole(next, user)
+        if (resolved === role) return
+        setStoredRole(resolved)
+        SecureStore.setItemAsync(ROLE_STORE_KEY, resolved).catch(() => {})
+      },
       authenticated,
       initializing: isInitializing,
       favorites,
@@ -343,7 +363,9 @@ export function AppProvider({
         setUser(profile)
         setAuthenticated(false)
         setFavorites(['PROP-CAR-101'])
+        setStoredRole(null)
         SecureStore.deleteItemAsync('userProfile').catch(() => {})
+        SecureStore.deleteItemAsync(ROLE_STORE_KEY).catch(() => {})
         // Hủy push token khi phiên còn hiệu lực; không bao giờ ném lỗi.
         void unregisterPush().finally(() => {
           // Another account may have signed in while the push token was being removed.
@@ -378,6 +400,7 @@ export function AppProvider({
     refreshUnreadCount,
     unregisterPush,
     user,
+    role,
     toast,
   ])
 

@@ -304,18 +304,18 @@ describe('JourneyScreen (Master List)', () => {
     expect(textsClosed).not.toContain('Đơn thuê của tôi')
   })
 
-  it('switches roles when tapping "Tôi cho thuê" / "Tôi đi thuê"', () => {
+  it('switches to the other role from the "Đang xem" label', () => {
     const setRoleTab = vi.fn()
     vi.mocked(useJourneyState).mockReturnValue(
       makeJourneyState({ roleTab: 'tenant', setRoleTab })
     )
     const tree = renderJourney()
 
-    const landlordBtn = tree.root
+    const switcher = tree.root
       .findAllByType('Pressable' as never)
-      .find(node => collectText(node.children).includes('Tôi cho thuê'))
+      .find(node => collectText(node.children).includes('Đang xem'))
     act(() => {
-      landlordBtn?.props.onPress()
+      switcher?.props.onPress()
     })
     expect(setRoleTab).toHaveBeenCalledWith('landlord')
   })

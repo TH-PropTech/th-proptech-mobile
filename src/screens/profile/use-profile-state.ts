@@ -10,7 +10,7 @@ import type {
   NotificationChannels,
 } from './types'
 import { useApp } from '@/hooks/use-app'
-import { getDefaultRole, resolveRole, type AppRole } from '@/domain/role'
+import { resolveRole, type AppRole } from '@/domain/role'
 import {
   getMobileContracts,
   type MobileContract,
@@ -38,11 +38,7 @@ export function pickActiveContract(
 }
 
 export function useProfileState(): UseProfileStateResult {
-  const { user } = useApp()
-  const [role, setRole] = useState<AppRole>(getDefaultRole(user))
-  useEffect(() => {
-    setRole(current => resolveRole(current, user))
-  }, [user])
+  const { user, role, setRole } = useApp()
 
   const [activeTab, setActiveTab] = useState<ProfileTab>('handbook')
   const [expandedLogId, setExpandedLogId] = useState<string | null>(null)
@@ -149,7 +145,7 @@ export function useProfileState(): UseProfileStateResult {
       }
       setRole(resolved)
     },
-    [user]
+    [user, setRole]
   )
 
   const handleSignOut = useCallback((signOutFn: () => void): void => {
