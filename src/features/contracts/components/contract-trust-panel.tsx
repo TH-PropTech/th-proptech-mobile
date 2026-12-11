@@ -37,7 +37,7 @@ function SignerEvidence({
           size={16}
         />
         <Text className="font-bold text-xs text-fg">
-          {party.role === 'tenant' ? 'Bên thuê' : 'Bên cho thuê'}
+          {party.role === 'tenant' ? 'Khách thuê' : 'Chủ nhà'}
         </Text>
         <Text className="ml-auto text-[11px] text-muted">
           {party.hasSigned ? 'Đã ký' : 'Chưa ký'}

@@ -129,7 +129,7 @@ export const HANDBOOK_DATA: HandbookCategory[] = [
           'Quy trình đăng bài viết cho thuê căn hộ đơn giản dành cho chủ nhà trực tiếp bằng máy ảnh điện thoại di động.',
           '• Khai báo thông số kỹ thuật: Chủ nhà phải nhập đầy đủ các thông số chi tiết của căn hộ bao gồm Hướng nhà, Hướng ban công, Tình trạng bàn giao nội thất, Thời gian dọn vào, Đơn giá điện và đơn giá nước.',
           '• Định vị GPS tự động: Bật định vị định vị GPS khi chụp ảnh các góc phòng thực tế để hệ thống tự động điền vị trí căn hộ lên bản đồ, tránh đăng sai địa chỉ.',
-          '• Trạng thái kiểm duyệt: Tin đăng mới ở dạng Chờ duyệt (pending). Khi nhân viên kiểm duyệt (Staff) xác nhận thông tin thực tế khớp đúng, tin đăng chuyển sang Được duyệt (available) và tự động gắn cờ xác thực chính chủ isVerified thành true.',
+          '• Trạng thái kiểm duyệt: Tin đăng mới ở dạng Chờ duyệt. Khi Ban quản trị xác nhận thông tin thực tế khớp đúng, tin đăng chuyển sang Đang hiển thị và tự động gắn cờ xác thực chính chủ.',
         ],
       },
       {

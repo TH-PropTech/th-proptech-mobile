@@ -161,7 +161,7 @@ describe('summarizeParty', () => {
         certificateSerial: '540110010123456789',
       })
     ).toEqual({
-      roleLabel: 'Bên thuê',
+      roleLabel: 'Khách thuê',
       signed: true,
       signStatus: 'Đã ký',
       method: 'VNPT SmartCA',
@@ -237,7 +237,7 @@ describe('describeAmendment', () => {
     ).toEqual({
       title: 'Phụ lục #2',
       status: 'Chờ hai bên ký',
-      signing: 'Bên thuê đã ký, chờ chủ nhà',
+      signing: 'Khách thuê đã ký, chờ chủ nhà',
     })
   })
 

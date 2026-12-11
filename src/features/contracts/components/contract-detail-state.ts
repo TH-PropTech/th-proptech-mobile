@@ -276,7 +276,7 @@ export function summarizeParty(party: MobileContractParty): PartySummary {
         ? 'Đã từ chối ký'
         : 'Chưa ký'
   return {
-    roleLabel: party.role === 'tenant' ? 'Bên thuê' : 'Chủ nhà',
+    roleLabel: party.role === 'tenant' ? 'Khách thuê' : 'Chủ nhà',
     signed: party.hasSigned,
     signStatus,
     method: party.hasSigned ? method : null,
@@ -335,9 +335,9 @@ export function describeAmendment(item: MobileContractAmendmentSummary): {
     signing: both
       ? 'Hai bên đã ký'
       : item.tenantSigned
-        ? 'Bên thuê đã ký, chờ chủ nhà'
+        ? 'Khách thuê đã ký, chờ chủ nhà'
         : item.landlordSigned
-          ? 'Chủ nhà đã ký, chờ bên thuê'
+          ? 'Chủ nhà đã ký, chờ khách thuê'
           : 'Chưa bên nào ký',
   }
 }

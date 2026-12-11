@@ -3,7 +3,7 @@ import { formatPeriodKey } from '@/shared/lib/format'
 const RENT_PERIOD = /^Rent (\d{4}-(?:0[1-9]|1[0-2]))$/
 const LABELLED_PERIOD = /^(Kỳ thuê|Lãi chậm trả) (\d{4}-(?:0[1-9]|1[0-2]))$/
 
-/** Việt hóa nhãn kỳ tiền backend gửi (`Rent 2028-05`); chuỗi khác giữ nguyên. */
+/** Việt hóa nhãn kỳ tiền backend gửi (`Rent 2028-05`) và chuẩn hóa kỳ `YYYY-MM` -> `MM/YYYY`. */
 export function formatPaymentDescription(
   description: string | null | undefined
 ): string {

@@ -430,8 +430,8 @@ function TerminationWizardForm({
                   }
                   hint={
                     mode === 'unilateral'
-                      ? `Báo trước tối thiểu ${Math.max(noticeDays, TERMINATION_MIN_NOTICE_DAYS)} ngày (sớm nhất: ${defaultEarliestUnilateral})`
-                      : `Không trước ngày hôm nay (${todayStr})`
+                      ? `Báo trước tối thiểu ${Math.max(noticeDays, TERMINATION_MIN_NOTICE_DAYS)} ngày (sớm nhất: ${formatTerminationDate(defaultEarliestUnilateral)})`
+                      : `Không trước ngày hôm nay (${formatTerminationDate(todayStr)})`
                   }
                 />
               </View>

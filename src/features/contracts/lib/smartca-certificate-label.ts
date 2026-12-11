@@ -9,7 +9,7 @@ export interface CertificateLabel {
 const INTEGRATED_SERVICE_TYPE = 'ESEAL'
 
 export const INTEGRATED_CERTIFICATE_REQUIRED_MESSAGE =
-  'Hãy chọn chứng thư tích hợp (eSeal) của TH PropTech để ký.'
+  'Hãy chọn chứng thư chữ ký số tổ chức của TH PropTech để ký.'
 
 export function isIntegratedCertificate(
   certificate: MobileSmartCaCertificate
@@ -85,7 +85,7 @@ export function describeCertificate(
   const tail = certificate.serialNumber.slice(-4)
   const kind = certificate.serviceType
     ? isIntegratedCertificate(certificate)
-      ? 'Chứng thư tích hợp (eSeal)'
+      ? 'Chữ ký số tổ chức'
       : 'Chứng thư thường (SmartCA)'
     : null
   // Two certificates of one person share a name, so the kind is what tells them apart.
