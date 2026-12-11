@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -64,6 +65,7 @@ export function RentalApplicationSheet({
   apartmentId,
   onClose,
 }: RentalApplicationSheetProps): React.ReactElement {
+  const router = useRouter()
   const [context, setContext] = useState<MobileRentalApplicationContext | null>(
     null
   )
@@ -367,6 +369,25 @@ export function RentalApplicationSheet({
               <Text className="text-center text-sm text-muted">
                 Chủ nhà sẽ xem xét trước khi tạo bản nháp hợp đồng.
               </Text>
+              <View className="mt-3 w-full flex-row gap-3">
+                <Pressable
+                  onPress={onClose}
+                  className="flex-1 items-center justify-center rounded-xl border border-border bg-surface px-4 py-3 active:opacity-80"
+                >
+                  <Text className="font-semibold text-fg">Đóng</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    onClose()
+                    router.push('/(tabs)/journey')
+                  }}
+                  className="flex-1 items-center justify-center rounded-xl bg-primary px-4 py-3 active:opacity-90"
+                >
+                  <Text className="font-semibold text-white">
+                    Xem hồ sơ thuê
+                  </Text>
+                </Pressable>
+              </View>
             </View>
           ) : null}
           {submitted && submittedExecutionPolicy ? (
