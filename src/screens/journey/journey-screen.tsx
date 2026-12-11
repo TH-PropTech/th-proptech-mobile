@@ -137,7 +137,7 @@ export function JourneyScreen(): React.ReactElement {
                     ? 'Tiến trình'
                     : tab === 'transactions'
                       ? 'Giao dịch'
-                      : 'Lưu trữ'}
+                      : 'Đối soát'}
                 </Text>
               </Pressable>
             )
@@ -157,6 +157,104 @@ export function JourneyScreen(): React.ReactElement {
       >
         {state.activeTab === 'progress' && (
           <View className="gap-6">
+            {/* Active Context Banner */}
+            {state.activeContract ? (
+              <View className="bg-surface border border-border rounded-2xl p-4 gap-3">
+                <View className="flex-row items-center justify-between gap-2">
+                  <Text className="font-semibold text-[11px] uppercase tracking-wider text-muted">
+                    Hồ sơ đang theo dõi
+                  </Text>
+                  <View className="px-2.5 py-0.5 rounded-full bg-primary-soft">
+                    <Text className="font-semibold text-[11px] text-primary">
+                      {state.activeContract.status === 'active'
+                        ? 'Đang hiệu lực'
+                        : 'Chờ ký'}
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="gap-1">
+                  <Text
+                    numberOfLines={2}
+                    className="font-display font-bold text-sm text-fg"
+                  >
+                    {state.activeContract.propertyTitle || 'Chưa cập nhật'}
+                  </Text>
+                  <Text className="font-body text-xs text-muted">
+                    {`Mã hợp đồng: ${state.activeContract.code ?? state.activeContract.id}`}
+                  </Text>
+                </View>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Mở chi tiết hợp đồng đang theo dõi"
+                  onPress={() =>
+                    router.push(
+                      `/contracts/${state.activeContract?.id}` as Href
+                    )
+                  }
+                  className="self-start flex-row items-center gap-1.5 rounded-full border border-border bg-surface-muted/40 px-3 py-1.5 min-h-[36px] active:bg-surface-muted"
+                >
+                  <Ionicons
+                    name="document-text-outline"
+                    size={14}
+                    color="#C65A3A"
+                  />
+                  <Text className="font-semibold text-xs text-primary">
+                    Mở hợp đồng
+                  </Text>
+                </Pressable>
+
+                {state.contracts.length > 1 ? (
+                  <ScrollView
+                    horizontal
+                    showsHorizontalScrollIndicator={false}
+                    contentContainerStyle={{ gap: 8 }}
+                  >
+                    {state.contracts.map(ct => {
+                      const isSelected = ct.id === state.activeContract?.id
+                      return (
+                        <Pressable
+                          key={ct.id}
+                          accessibilityRole="button"
+                          onPress={() => state.setSelectedContractId?.(ct.id)}
+                          className={`px-3 py-1.5 rounded-full border ${
+                            isSelected
+                              ? 'bg-primary-soft border-primary/40'
+                              : 'bg-surface border-border'
+                          }`}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            className={`text-[11px] font-semibold ${
+                              isSelected ? 'text-primary' : 'text-muted'
+                            }`}
+                          >
+                            {ct.propertyTitle || ct.code || ct.id}
+                          </Text>
+                        </Pressable>
+                      )
+                    })}
+                  </ScrollView>
+                ) : null}
+              </View>
+            ) : state.bookings[0] ? (
+              <View className="bg-surface border border-border rounded-2xl p-4 gap-1.5">
+                <Text className="font-semibold text-[11px] uppercase tracking-wider text-muted">
+                  Lịch hẹn đang theo dõi
+                </Text>
+                <Text
+                  numberOfLines={2}
+                  className="font-display font-bold text-sm text-fg"
+                >
+                  {state.bookings[0]?.propertyTitle || 'Chưa cập nhật'}
+                </Text>
+                <Text className="font-body text-xs text-muted">
+                  Lịch hẹn: {state.bookings[0]?.visitAt}
+                </Text>
+              </View>
+            ) : null}
+
             {/* Progress Summary Card */}
             <View className="bg-surface border border-border rounded-2xl p-5 gap-4">
               <View className="flex-row items-center justify-between">

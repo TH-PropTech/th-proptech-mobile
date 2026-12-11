@@ -23,6 +23,7 @@ export interface JourneyData {
   steps: JourneyStep[]
   bookings: Booking[]
   contracts: Contract[]
+  activeContract: Contract | null
   payments: Payment[]
   blockchainRecords: BlockchainRecord[]
 }
@@ -132,8 +133,17 @@ function buildRecords(
   return records
 }
 
-/** Hợp đồng đang theo dõi: bản mới nhất chưa bị huỷ. */
-function pickActive(contracts: MobileContract[]): MobileContract | undefined {
+/** Hợp đồng đang theo dõi: ưu tiên hợp đồng đang chọn (nếu chưa hủy), fallback bản mới nhất chưa bị huỷ. */
+function pickActive(
+  contracts: MobileContract[],
+  selectedContractId?: string | null
+): MobileContract | undefined {
+  if (selectedContractId) {
+    const matched = contracts.find(
+      c => c._id === selectedContractId && c.status !== 'cancelled'
+    )
+    if (matched) return matched
+  }
   return contracts.find(c => c.status !== 'cancelled')
 }
 
@@ -144,11 +154,15 @@ export function buildJourney(
     bookings: Booking[]
     contracts: MobileContract[]
     payments: MobilePayment[]
+    selectedContractId?: string | null | undefined
   }
 ): JourneyData {
-  const active = pickActive(input.contracts)
+  const active = pickActive(input.contracts, input.selectedContractId)
   const flags = progressFlags(active)
-  const unpaidDue = input.payments
+  const relevantPayments = active
+    ? input.payments.filter(p => !p.contractId || p.contractId === active._id)
+    : input.payments
+  const unpaidDue = relevantPayments
     .filter(p => p.status !== 'paid' && p.status !== 'waived')
     .map(p => p.dueDate)
     .sort()[0]
@@ -242,8 +256,9 @@ export function buildJourney(
           },
           {
             id: 'handover',
-            label: 'Nhận nhà',
-            description: 'Xác nhận hiện trạng thiết bị bàn giao cho khách.',
+            label: 'Bàn giao nhà',
+            description:
+              'Xác nhận hiện trạng thiết bị trước khi giao chìa khóa cho khách.',
             done: flags.handoverSigned,
           },
         ]
@@ -252,6 +267,7 @@ export function buildJourney(
     steps: sequence(defs),
     bookings: input.bookings,
     contracts: input.contracts.map(mapContract),
+    activeContract: active ? mapContract(active) : null,
     payments: input.payments.map(mapPayment),
     blockchainRecords: buildRecords(input.contracts, input.payments),
   }
@@ -264,7 +280,8 @@ export async function cancelBooking(bookingId: string): Promise<void> {
 
 export async function loadJourney(
   role: AppRole,
-  kycStatus: UserProfile['kycStatus']
+  kycStatus: UserProfile['kycStatus'],
+  selectedContractId?: string | null
 ): Promise<JourneyData> {
   const bookingsPath =
     role === 'tenant'
@@ -283,5 +300,6 @@ export async function loadJourney(
     bookings: (bookingRes?.items ?? []).map(mapBooking),
     contracts,
     payments: paymentLists.flat(),
+    selectedContractId,
   })
 }
