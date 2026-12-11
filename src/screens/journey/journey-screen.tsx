@@ -11,7 +11,6 @@ import { router, useFocusEffect, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
-import { ProgressBar } from '@/shared/ui/progress-bar'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useJourneyState } from './use-journey-state'
 import { useApp } from '@/hooks/use-app'
@@ -316,18 +315,9 @@ export function JourneyScreen(): React.ReactElement {
                   </View>
                 </View>
 
-                <ProgressBar
-                  value={item.progress}
-                  label={
-                    state.roleTab === 'tenant'
-                      ? 'Tiến trình thuê nhà'
-                      : 'Tiến trình cho thuê'
-                  }
-                />
-
                 {item.nextStep ? (
                   <Text className="font-body text-xs text-muted leading-5">
-                    Bước tiếp theo:{' '}
+                    Hiện tại:{' '}
                     <Text
                       className={`font-semibold ${
                         state.roleTab === 'tenant'

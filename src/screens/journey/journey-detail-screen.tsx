@@ -4,7 +4,6 @@ import { router, useFocusEffect, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
-import { ProgressBar } from '@/shared/ui/progress-bar'
 import { JourneyRail } from '@/features/journey/journey-rail'
 import { TransactionCard } from '@/features/journey/transaction-card'
 import { shortenHash } from '@/shared/lib/format'
@@ -139,7 +138,7 @@ export function JourneyDetailScreen({
 
         {item && state.activeTab === 'progress' ? (
           <View className="gap-6">
-            <View className="bg-surface border border-border rounded-2xl p-5 gap-4">
+            <View className="bg-surface border border-border rounded-2xl p-5 gap-2.5">
               <View className="flex-row items-center justify-between gap-2">
                 <Text className="font-display font-bold text-fg text-base">
                   {state.roleTab === 'tenant'
@@ -152,10 +151,9 @@ export function JourneyDetailScreen({
                   </Text>
                 </View>
               </View>
-              <ProgressBar value={state.progress} label="Tiến độ hoàn thành" />
               {state.nextStep ? (
                 <Text className="font-body text-xs text-muted leading-5">
-                  Bước tiếp theo:{' '}
+                  Hiện tại:{' '}
                   <Text
                     className={`font-semibold ${
                       state.roleTab === 'tenant'

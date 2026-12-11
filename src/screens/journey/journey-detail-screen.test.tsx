@@ -29,7 +29,6 @@ vi.mock('@/shared/ui/app-header', () => ({
   }) =>
     createElement('AppHeader' as never, { title, subtitle } as never, actions),
 }))
-vi.mock('@/shared/ui/progress-bar', () => ({ ProgressBar: 'ProgressBar' }))
 vi.mock('@/features/journey/journey-rail', () => ({
   JourneyRail: 'JourneyRail',
 }))
@@ -189,6 +188,8 @@ describe('JourneyDetailScreen', () => {
       .findAllByType('Pressable' as never)
       .filter(node => node.props.accessibilityRole === 'tab')
     expect(tabs).toHaveLength(3)
+    expect(tree.root.findAllByType('ProgressBar' as never)).toHaveLength(0)
+    expect(collectText(tree.root)).toContain('Hiện tại:')
     expect(collectText(tabs[0]?.children)).toContain('Tiến trình')
     expect(collectText(tabs[1]?.children)).toContain('Giao dịch')
     expect(collectText(tabs[2]?.children)).toContain('Đối soát')

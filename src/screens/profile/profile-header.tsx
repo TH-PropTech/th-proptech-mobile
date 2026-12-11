@@ -75,7 +75,7 @@ export function ProfileHeader({
 
           {!isKycVerified && (
             <Text className="text-[11px] text-danger font-medium mt-0.5">
-              * Yêu cầu xác minh danh tính CCCD ngay ở phần Tiến trình.
+              * Vui lòng xác minh danh tính CCCD để kích hoạt chữ ký số.
             </Text>
           )}
         </View>

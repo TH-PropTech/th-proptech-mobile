@@ -49,12 +49,7 @@ export interface RentalBill {
   contractCode?: string
 }
 
-export type ProfileTab =
-  | 'progress'
-  | 'handbook'
-  | 'bills'
-  | 'blockchain'
-  | 'security'
+export type ProfileTab = 'handbook' | 'bills' | 'blockchain' | 'security'
 
 export interface UseProfileStateResult {
   role: 'tenant' | 'landlord'
