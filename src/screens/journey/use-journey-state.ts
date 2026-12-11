@@ -33,6 +33,9 @@ export interface UseJourneyStateResult {
   setBookings: React.Dispatch<React.SetStateAction<Booking[]>>
   contracts: Contract[]
   setContracts: React.Dispatch<React.SetStateAction<Contract[]>>
+  activeContract: Contract | null
+  selectedContractId: string | null
+  setSelectedContractId: React.Dispatch<React.SetStateAction<string | null>>
   payments: Payment[]
   setPayments: React.Dispatch<React.SetStateAction<Payment[]>>
   records: BlockchainRecord[]
@@ -94,6 +97,10 @@ export function useJourneyState(): UseJourneyStateResult {
 
   const [bookings, setBookings] = useState<Booking[]>([])
   const [contracts, setContracts] = useState<Contract[]>([])
+  const [activeContract, setActiveContract] = useState<Contract | null>(null)
+  const [selectedContractId, setSelectedContractId] = useState<string | null>(
+    null
+  )
   const [payments, setPayments] = useState<Payment[]>([])
   const [records, setRecords] = useState<BlockchainRecord[]>([])
   const [isLoading, setIsLoading] = useState(false)
@@ -128,12 +135,13 @@ export function useJourneyState(): UseJourneyStateResult {
     setLoadError(null)
     setIsLoading(true)
 
-    loadJourney(roleTab, kycStatus)
+    loadJourney(roleTab, kycStatus, selectedContractId)
       .then(data => {
         if (!active) return
         setSteps(data.steps)
         setBookings(data.bookings)
         setContracts(data.contracts)
+        setActiveContract(data.activeContract)
         setPayments(data.payments)
         setRecords(data.blockchainRecords)
       })
@@ -150,7 +158,7 @@ export function useJourneyState(): UseJourneyStateResult {
     return (): void => {
       active = false
     }
-  }, [roleTab, kycStatus])
+  }, [roleTab, kycStatus, selectedContractId])
 
   // Bước trả nhà & hoàn cọc dùng dữ liệu hợp đồng thật, không thuộc luồng demo.
   useEffect(() => {
@@ -178,13 +186,14 @@ export function useJourneyState(): UseJourneyStateResult {
 
   /** Re-reads the journey from the server without resetting the signing forms. */
   const reload = useCallback(async (): Promise<void> => {
-    const data = await loadJourney(roleTab, kycStatus)
+    const data = await loadJourney(roleTab, kycStatus, selectedContractId)
     setSteps(data.steps)
     setBookings(data.bookings)
     setContracts(data.contracts)
+    setActiveContract(data.activeContract)
     setPayments(data.payments)
     setRecords(data.blockchainRecords)
-  }, [roleTab, kycStatus])
+  }, [roleTab, kycStatus, selectedContractId])
 
   const moveOut = useMoveOut(moveOutContractId)
 
@@ -291,6 +300,9 @@ export function useJourneyState(): UseJourneyStateResult {
     setBookings,
     contracts,
     setContracts,
+    activeContract,
+    selectedContractId,
+    setSelectedContractId,
     payments,
     setPayments,
     records,

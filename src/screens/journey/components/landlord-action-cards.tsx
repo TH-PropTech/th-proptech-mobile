@@ -148,7 +148,7 @@ export function LandlordActionCards({
       {handoverStep?.status === 'current' && (
         <View className="bg-white border border-border rounded-2xl p-5 gap-4">
           <Text className="font-display font-bold text-fg text-sm">
-            Biên bản bàn giao cho chủ nhà
+            Biên bản bàn giao căn hộ
           </Text>
           <Text className="font-body text-xs text-muted leading-5">
             Xác nhận tình trạng tài sản nội thất trong phòng cùng với khách thuê
@@ -198,7 +198,8 @@ export function LandlordActionCards({
             <TextInput
               value={signature}
               onChangeText={setSignature}
-              placeholder="Ký tên của bạn..."
+              placeholder="Nhập họ tên đầy đủ để ký xác nhận..."
+              placeholderTextColor="#A49389"
               className="border border-border rounded-xl px-4 py-2 text-xs text-fg bg-surface"
             />
           </View>

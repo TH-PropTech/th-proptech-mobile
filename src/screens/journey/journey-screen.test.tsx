@@ -121,6 +121,9 @@ function makeJourneyState(
     setStepsAndTrigger: vi.fn(),
     bookings: [],
     contracts: [],
+    activeContract: null,
+    selectedContractId: null,
+    setSelectedContractId: vi.fn(),
     payments: [],
     records: [],
     selectedTx: null,
@@ -202,6 +205,68 @@ describe('JourneyScreen', () => {
 
     expect(blockchainTab?.props.className).toContain('min-h-[44px]')
     expect(blockchainTab?.props.className).toContain('border-transparent')
+    expect(collectText(blockchainTab?.children)).toContain('Đối soát')
+  })
+
+  it('renders active contract context banner and switches between contracts', () => {
+    const setSelectedContractId = vi.fn()
+    const c1 = {
+      id: 'c-1',
+      code: 'HD-001',
+      propertyTitle: 'Vinhomes Smart City - 2PN',
+      monthlyRent: 14500000,
+      deposit: 14500000,
+      status: 'active' as const,
+      signedByTenant: true,
+    }
+    const c2 = {
+      id: 'c-2',
+      code: 'HD-002',
+      propertyTitle: 'Masteri West Heights - Studio',
+      monthlyRent: 9500000,
+      deposit: 9500000,
+      status: 'awaiting-signature' as const,
+      signedByTenant: false,
+    }
+    vi.mocked(useJourneyState).mockReturnValue(
+      makeJourneyState({
+        activeContract: c1,
+        contracts: [c1, c2],
+        setSelectedContractId,
+      })
+    )
+
+    const tree = renderJourney()
+    const allTexts = tree.root
+      .findAllByType('Text' as never)
+      .map(node => collectText(node.children).trim())
+
+    expect(allTexts).toContain('Hồ sơ đang theo dõi')
+    expect(allTexts).toContain('Vinhomes Smart City - 2PN')
+    expect(allTexts).toContain('Mã hợp đồng: HD-001')
+
+    const openBtn = tree.root
+      .findAllByType('Pressable' as never)
+      .find(
+        node =>
+          node.props.accessibilityLabel === 'Mở chi tiết hợp đồng đang theo dõi'
+      )
+    expect(openBtn).toBeDefined()
+    act(() => {
+      openBtn?.props.onPress()
+    })
+    expect(router.push).toHaveBeenCalledWith('/contracts/c-1')
+
+    const secondChip = tree.root
+      .findAllByType('Pressable' as never)
+      .find(node =>
+        collectText(node.children).includes('Masteri West Heights - Studio')
+      )
+    expect(secondChip).toBeDefined()
+    act(() => {
+      secondChip?.props.onPress()
+    })
+    expect(setSelectedContractId).toHaveBeenCalledWith('c-2')
   })
 
   it('resets activeTab to "progress" ("Tiến trình") when switching role', () => {
