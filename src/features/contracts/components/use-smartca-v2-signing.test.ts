@@ -137,7 +137,9 @@ describe('useSmartCaV2Signing certificates', () => {
       hook.current().setPassword('pw')
       hook.current().setOtp('123456')
     })
-    expect(hook.current().certificateProblem).toContain('chứng thư tích hợp')
+    expect(hook.current().certificateProblem).toContain(
+      'chứng thư chữ ký số tổ chức'
+    )
     await act(async () => hook.current().submit())
     expect(submitSign).not.toHaveBeenCalled()
   })
