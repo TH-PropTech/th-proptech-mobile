@@ -102,7 +102,7 @@ export const HANDBOOK_DATA: HandbookCategory[] = [
         content: [
           'Các hóa đơn tiền thuê nhà định kỳ hàng tháng được quản lý tập trung và phân loại theo các trạng thái thanh toán rõ ràng.',
           '• Theo dõi trạng thái công nợ: Hóa đơn gồm 3 trạng thái là Chưa thanh toán (unpaid), Đã thanh toán (paid), và Quá hạn (overdue) tương ứng với thời hạn quy định trên hợp đồng.',
-          '• Ghi nhận thanh toán: Khi người dùng thanh toán tiền nhà qua chuyển khoản, mã băm giao dịch (txHash) của giao dịch được cập nhật trực tiếp vào chi tiết hóa đơn để lưu vết kiểm toán.',
+          '• Ghi nhận thanh toán: Bạn thanh toán và xem lịch thanh toán của từng hợp đồng tại màn hình Hành trình. Khi thanh toán thành công, mã băm giao dịch (txHash) được cập nhật vào hóa đơn để lưu vết kiểm toán.',
         ],
       },
       {
@@ -110,7 +110,7 @@ export const HANDBOOK_DATA: HandbookCategory[] = [
         title: 'Tra cứu giao dịch trên sổ cái Hyperledger Fabric',
         content: [
           'Mỗi lần hóa đơn được cập nhật trạng thái đã thanh toán kèm txHash, hệ thống sẽ tự động đồng bộ ghi nhật ký BlockchainLog lên mạng lưới Hyperledger Fabric.',
-          '• Cách tra cứu: Tại màn hình Lịch sử hóa đơn, chạm vào dòng mã băm giao dịch (txHash) để mở trang thông tin tra cứu chi tiết sổ cái Blockchain.',
+          '• Cách tra cứu: Vào màn hình Hành trình, mở hợp đồng của bạn để xem thông tin giao dịch và mã băm (txHash) đã được ghi lên Blockchain.',
           '• Thông tin hiển thị: Biên lai Blockchain hiển thị chính xác ngày giờ thực tế nộp tiền, số tiền, và chữ ký số xác nhận không thể tẩy xóa hay sửa đổi.',
         ],
       },
