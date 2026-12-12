@@ -37,10 +37,22 @@ describe('toScriptJson', () => {
 })
 
 describe('parseLeafletMapMessage', () => {
-  it('accepts a select message and rejects anything else', () => {
+  it('accepts select, ready, tile_error, and error messages and rejects anything else', () => {
     expect(parseLeafletMapMessage('{"type":"select","id":"p1"}')).toEqual({
       type: 'select',
       id: 'p1',
+    })
+    expect(parseLeafletMapMessage('{"type":"ready"}')).toEqual({
+      type: 'ready',
+    })
+    expect(parseLeafletMapMessage('{"type":"tile_error"}')).toEqual({
+      type: 'tile_error',
+    })
+    expect(
+      parseLeafletMapMessage('{"type":"error","reason":"leaflet_unavailable"}')
+    ).toEqual({
+      type: 'error',
+      reason: 'leaflet_unavailable',
     })
     expect(parseLeafletMapMessage('{"type":"other"}')).toBeNull()
     expect(parseLeafletMapMessage('not json')).toBeNull()

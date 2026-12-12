@@ -90,7 +90,7 @@ export function HomeScreen(): React.ReactElement {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
-        contentContainerStyle={{ paddingBottom: 96 }}
+        contentContainerStyle={{ paddingBottom: 112 }}
         className="flex-1 bg-transparent"
       >
         {/* KYC Verification Alert Banner */}
