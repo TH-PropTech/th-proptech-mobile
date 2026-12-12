@@ -10,6 +10,13 @@ import {
 } from './use-explore-state'
 
 const listPropertiesPageMock = vi.fn()
+const searchParamsMock = vi.fn<() => Record<string, string | undefined>>(
+  () => ({})
+)
+
+vi.mock('expo-router', () => ({
+  useLocalSearchParams: () => searchParamsMock(),
+}))
 
 vi.mock('@/data/repository', () => ({
   mobileRepository: {
@@ -88,6 +95,7 @@ const flushPromises = async (): Promise<void> => {
 describe('useExploreState pagination & error handling', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    searchParamsMock.mockReturnValue({})
   })
 
   it('loads page 1 with EXPLORE_LIST_PAGE_LIMIT and loads more with id deduplication', async () => {
@@ -199,6 +207,26 @@ describe('useExploreState pagination & error handling', () => {
     expect(getState().allProperties).toEqual([])
     expect(getState().error).toBeNull()
     expect(getState().hasMore).toBe(false)
+
+    unmount()
+  })
+
+  it('initializes filter presets and showFilters from route search params', async () => {
+    searchParamsMock.mockReturnValue({
+      city: 'TP.HCM',
+      maxPrice: '15',
+      beds: '2',
+      showFilters: '1',
+    })
+    listPropertiesPageMock.mockResolvedValueOnce({ items: [], total: 0 })
+
+    const { getState, unmount } = mountHook()
+    await flushPromises()
+
+    expect(getState().selectedCity).toBe('TP.HCM')
+    expect(getState().maxPrice).toBe(15)
+    expect(getState().selectedBeds).toBe(2)
+    expect(getState().showFilters).toBe(true)
 
     unmount()
   })

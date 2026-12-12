@@ -1,9 +1,16 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useLocalSearchParams } from 'expo-router'
 import { mobileRepository } from '@/data/repository'
 import { filterProperties } from '@/domain/property-filter'
 import type { PropertyDetail, PropertyFilters } from '@/domain/types'
 
 export const EXPLORE_LIST_PAGE_LIMIT = 15
+
+function parsePositiveInt(value?: string): number | undefined {
+  if (!value) return undefined
+  const parsed = Number(value)
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined
+}
 
 function computeHasMore(
   loadedCount: number,
@@ -80,18 +87,44 @@ export function useExploreState(): UseExploreStateResult {
     setAllProperties(next)
   }, [])
 
+  const params = useLocalSearchParams<{
+    city?: string
+    maxPrice?: string
+    beds?: string
+    showFilters?: string
+  }>()
+
   // Filter states
   const [query, setQuery] = useState('')
   const [selectedCity, setSelectedCity] = useState<string | undefined>(
-    undefined
+    () => params.city || undefined
   )
-  const [maxPrice, setMaxPrice] = useState<number | undefined>(undefined)
-  const [selectedBeds, setSelectedBeds] = useState<number | undefined>(
-    undefined
+  const [maxPrice, setMaxPrice] = useState<number | undefined>(() =>
+    parsePositiveInt(params.maxPrice)
+  )
+  const [selectedBeds, setSelectedBeds] = useState<number | undefined>(() =>
+    parsePositiveInt(params.beds)
   )
   const [selectedAmenities, setSelectedAmenities] = useState<string[]>([])
   const [onlyAvailable, setOnlyAvailable] = useState(true)
-  const [showFilters, setShowFilters] = useState(false)
+  const [showFilters, setShowFilters] = useState(
+    () => params.showFilters === '1'
+  )
+
+  useEffect(() => {
+    const hasFilterPreset =
+      Boolean(params.city) || Boolean(params.maxPrice) || Boolean(params.beds)
+
+    if (hasFilterPreset) {
+      setSelectedCity(params.city || undefined)
+      setMaxPrice(parsePositiveInt(params.maxPrice))
+      setSelectedBeds(parsePositiveInt(params.beds))
+    }
+
+    if (params.showFilters === '1') {
+      setShowFilters(true)
+    }
+  }, [params.city, params.maxPrice, params.beds, params.showFilters])
 
   const triggerSearch = useCallback((): void => {
     setDebouncedQuery(query)
