@@ -58,6 +58,7 @@ vi.mock('react-native', () => ({
         ? ListEmptyComponent
         : data.map((item, index) => renderItem({ item, index }))
     ),
+  Image: 'Image',
   Pressable: ({
     children,
     ...props
@@ -67,6 +68,7 @@ vi.mock('react-native', () => ({
   }) => createElement('Pressable', props, children),
   RefreshControl: 'RefreshControl',
   Text: 'Text',
+  TextInput: 'TextInput',
   View: 'View',
 }))
 ;(
@@ -200,7 +202,11 @@ describe('MessagesListScreen', () => {
       renderer = create(createElement(MessagesListScreen))
     })
 
-    const rows = renderer.root.findAllByType('Pressable' as never)
+    const rows = renderer.root
+      .findAllByType('Pressable' as never)
+      .filter(node =>
+        String(node.props.accessibilityLabel ?? '').startsWith('Hội thoại với ')
+      )
     expect(rows).toHaveLength(3)
 
     const [unreadRow, readRow, emptyRow] = rows
@@ -208,15 +214,15 @@ describe('MessagesListScreen', () => {
       throw new Error('Expected 3 conversation rows')
     }
 
-    // Unread row: bold message + badge + person avatar + home-outline
+    // Unread row: bold message + badge + home-outline fallback + role badge
     const unreadTexts = unreadRow.findAllByType('Text' as never)
     const unreadMsg = unreadTexts.find(t => t.props.children === 'Tin chưa đọc')
     expect(unreadMsg?.props.className).toContain('font-bold')
     expect(unreadMsg?.props.className).toContain('text-fg')
     expect(unreadTexts.some(t => t.props.children === 3)).toBe(true)
+    expect(unreadTexts.some(t => t.props.children === 'Chủ nhà')).toBe(true)
 
     const unreadIcons = unreadRow.findAllByType('Ionicons' as never)
-    expect(unreadIcons.some(i => i.props.name === 'person')).toBe(true)
     expect(unreadIcons.some(i => i.props.name === 'home-outline')).toBe(true)
 
     // Read row: muted, not bold, no badge
@@ -225,15 +231,69 @@ describe('MessagesListScreen', () => {
     expect(readMsg?.props.className).toContain('text-muted')
     expect(readMsg?.props.className).not.toContain('font-bold')
 
-    // No-message row: italic text-muted, no time
+    // No-message row: italic text-muted
     const emptyTexts = emptyRow.findAllByType('Text' as never)
     const emptyMsg = emptyTexts.find(
       t => t.props.children === 'Chưa có tin nhắn'
     )
     expect(emptyMsg?.props.className).toContain('italic')
     expect(emptyMsg?.props.className).toContain('text-muted')
-    expect(
-      emptyTexts.some(t => t.props.className?.includes('text-[11px]'))
-    ).toBe(false)
+  })
+
+  it('renders apartmentImage thumbnail, filters unread/search, and passes apartmentId on press', async () => {
+    const withImage = makeConversation({
+      id: 'c1',
+      apartmentId: 'apt-1',
+      apartmentTitle: 'Căn hộ An Nhơn',
+      apartmentImage: 'https://cdn.example.com/1.jpg',
+      otherUserName: 'Thạch chủ nhà',
+      unreadCount: 0,
+    })
+    const unreadItem = makeConversation({
+      id: 'c2',
+      apartmentId: 'apt-2',
+      apartmentTitle: '151 An Phú Đông',
+      apartmentImage: null,
+      otherUserName: 'Lan quản lý',
+      unreadCount: 2,
+    })
+    mocks.listConversations.mockResolvedValue([withImage, unreadItem])
+
+    let renderer!: ReactTestRenderer
+    await act(async () => {
+      renderer = create(createElement(MessagesListScreen))
+    })
+
+    const images = renderer.root.findAllByType('Image' as never)
+    expect(images).toHaveLength(1)
+    expect(images[0]?.props.source).toEqual({
+      uri: 'https://cdn.example.com/1.jpg',
+    })
+
+    const searchInput = renderer.root.findByType('TextInput' as never)
+    act(() => {
+      searchInput.props.onChangeText('Phú Đông')
+    })
+    const filteredRows = renderer.root
+      .findAllByType('Pressable' as never)
+      .filter(node =>
+        String(node.props.accessibilityLabel ?? '').startsWith('Hội thoại với ')
+      )
+    expect(filteredRows).toHaveLength(1)
+    expect(filteredRows[0]?.props.accessibilityLabel).toBe(
+      'Hội thoại với Lan quản lý'
+    )
+
+    act(() => {
+      filteredRows[0]?.props.onPress()
+    })
+    expect(mocks.push).toHaveBeenCalledWith({
+      pathname: '/messages/c2',
+      params: {
+        title: 'Lan quản lý',
+        apartmentId: 'apt-2',
+        apartmentTitle: '151 An Phú Đông',
+      },
+    })
   })
 })

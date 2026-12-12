@@ -148,11 +148,6 @@ describe('JourneyDetailScreen', () => {
       handleSignLandlordContract: vi.fn(),
       isLoading: false,
       loadError: null,
-      setSteps: vi.fn(),
-      setBookings: vi.fn(),
-      setContracts: vi.fn(),
-      setPayments: vi.fn(),
-      setRecords: vi.fn(),
       setHandoverChecklist: vi.fn(),
     })
 
