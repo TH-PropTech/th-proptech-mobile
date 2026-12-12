@@ -1,6 +1,10 @@
 import { useState, useCallback, useRef } from 'react'
 import { mobileRepository } from '@/data/repository'
-import type { SurveyState, RecommendationResult } from '@/domain/types'
+import type {
+  SurveyState,
+  RecommendationResult,
+  RecommendationLocation,
+} from '@/domain/types'
 
 export const useRecommendation = () => {
   const [step, setStep] = useState<number>(1)
@@ -14,13 +18,34 @@ export const useRecommendation = () => {
   const [survey, setSurvey] = useState<SurveyState>({
     age: 25,
     income: 15000000,
-    preferred_district: 'Quận 1',
+    preferred_district: '',
+    preferred_city: '',
     rooms: 1,
     has_gym: false,
     has_parking: false,
   })
   const [hasSubmitted, setHasSubmitted] = useState<boolean>(false)
   const requestIdRef = useRef(0)
+  const [locations, setLocations] = useState<RecommendationLocation[]>([])
+  const [locationsLoaded, setLocationsLoaded] = useState<boolean>(false)
+
+  /** Tải Tỉnh/Thành + Phường đang có căn trống; chọn sẵn Tỉnh/Thành nhiều căn nhất. */
+  const loadLocations = useCallback(async () => {
+    try {
+      const data = await mobileRepository.getRecommendationLocations()
+      setLocations(data)
+      const first = data[0]
+      if (first) {
+        setSurvey(prev =>
+          prev.preferred_city ? prev : { ...prev, preferred_city: first.city }
+        )
+      }
+    } catch {
+      setLocations([])
+    } finally {
+      setLocationsLoaded(true)
+    }
+  }, [])
 
   const updateSurvey = useCallback((fields: Partial<SurveyState>) => {
     setSurvey(prev => ({ ...prev, ...fields }))
@@ -70,6 +95,7 @@ export const useRecommendation = () => {
           age: survey.age,
           income: survey.income,
           preferred_district: survey.preferred_district,
+          preferred_city: survey.preferred_city,
           rooms: survey.rooms,
           has_gym: survey.has_gym,
           has_parking: survey.has_parking,
@@ -95,6 +121,9 @@ export const useRecommendation = () => {
     error,
     likedIds,
     hasSubmitted,
+    locations,
+    locationsLoaded,
+    loadLocations,
     updateSurvey,
     nextStep,
     prevStep,

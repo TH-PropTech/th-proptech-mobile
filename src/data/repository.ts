@@ -4,6 +4,7 @@ import type {
   PropertyFilters,
   SurveyState,
   RecommendationResult,
+  RecommendationLocation,
   FeedbackResponse,
 } from '@/domain/types'
 import type { LandlordListing } from '@/domain/landlord-listing'
@@ -177,6 +178,9 @@ export const mobileRepository = {
       '/recommendations/recommend',
       survey
     )
+  },
+  getRecommendationLocations: async (): Promise<RecommendationLocation[]> => {
+    return apiClient.get<RecommendationLocation[]>('/recommendations/locations')
   },
   sendFeedback: async (
     feedback: Record<string, unknown>
