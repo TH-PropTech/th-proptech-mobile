@@ -57,9 +57,11 @@ export function buildLeafletMapHtml(data: LeafletMapData): string {
 <script>
 (function () {
   var map = L.map('map', { zoomControl: false }).setView([0, 0], 12);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  // Gạch CARTO (dữ liệu OpenStreetMap): không chặn WebView thiếu Referer như máy chủ gạch chính của OSM.
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    subdomains: 'abcd',
     maxZoom: 19,
-    attribution: '&copy; OpenStreetMap contributors'
+    attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
   }).addTo(map);
   var layer = L.layerGroup().addTo(map);
   var generation = 0;
