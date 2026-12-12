@@ -47,6 +47,7 @@ export interface RentalBill {
   status: 'paid' | 'unpaid'
   txHash?: string
   contractCode?: string
+  contractId?: string
 }
 
 export type ProfileTab = 'handbook' | 'bills' | 'blockchain' | 'security'
