@@ -104,6 +104,7 @@ export function contractToBills(c: {
     amount: c.deposit,
     status: depositPaid ? 'paid' : 'unpaid',
     contractCode: c.contractCode,
+    ...(c._id ? { contractId: c._id } : {}),
     ...(c.contractHash ? { txHash: c.contractHash } : {}),
   })
 
@@ -116,6 +117,7 @@ export function contractToBills(c: {
       amount: c.monthlyRent,
       status: 'paid',
       contractCode: c.contractCode,
+      ...(c._id ? { contractId: c._id } : {}),
       ...(c.contractHash ? { txHash: c.contractHash } : {}),
     })
   }
