@@ -48,6 +48,8 @@ export interface RentalBill {
   txHash?: string
   contractCode?: string
   contractId?: string
+  /** Tên căn hộ; phân biệt hóa đơn khi người thuê có nhiều hợp đồng. */
+  propertyName?: string
 }
 
 export type ProfileTab = 'handbook' | 'bills' | 'blockchain' | 'security'
@@ -67,6 +69,9 @@ export interface UseProfileStateResult {
   firstMonthPaid: boolean
   blockchainLogs: BlockchainLog[]
   bills: RentalBill[]
+  /** Hợp đồng không tải được hóa đơn (các hợp đồng còn lại vẫn hiển thị). */
+  failedBillContracts: { id: string; name: string }[]
+  retryBills: () => void
   hasPasskey: boolean
   setHasPasskey: React.Dispatch<React.SetStateAction<boolean>>
   activeSessions: ActiveSession[]

@@ -77,8 +77,52 @@ export function computeContractProgressPercent(
 /**
  * Tạo danh sách hóa đơn từ hợp đồng theo quy tắc chung giữa web và mobile.
  */
+export function contractName(c: {
+  propertyTitle?: string
+  contractCode: string
+}): string {
+  return c.propertyTitle || `Căn hộ ${c.contractCode}`
+}
+
+/** Hợp đồng đã hủy không tính vào hóa đơn, trừ khi người thuê chỉ có hợp đồng đã hủy. */
+export function contractsForBills<T extends { status: string }>(
+  contracts: readonly T[]
+): T[] {
+  const live = contracts.filter(c => c.status !== 'cancelled')
+  return live.length > 0 ? live : [...contracts]
+}
+
+/** Hóa đơn thật từ `/payments?contractId=`; `waived` (được miễn) không tính là khoản phải trả. */
+export function paymentsToBills(
+  payments: readonly {
+    _id: string
+    type?: string
+    amount: number
+    description: string
+    dueDate: string
+    status: string
+    txHash: string | null
+  }[],
+  c: { _id: string; contractCode: string; propertyTitle?: string }
+): RentalBill[] {
+  return payments
+    .filter(p => p.status !== 'waived')
+    .map(p => ({
+      id: `PAY-${p.type ?? 'rent'}-${p._id}`,
+      title: p.description || 'Khoản thanh toán',
+      dueDate: p.dueDate,
+      amount: p.amount,
+      status: p.status === 'paid' ? ('paid' as const) : ('unpaid' as const),
+      contractCode: c.contractCode,
+      contractId: c._id,
+      propertyName: contractName(c),
+      ...(p.txHash ? { txHash: p.txHash } : {}),
+    }))
+}
+
 export function contractToBills(c: {
   _id?: string
+  propertyTitle?: string
   contractCode: string
   status: string
   startDate?: string
@@ -105,6 +149,7 @@ export function contractToBills(c: {
     status: depositPaid ? 'paid' : 'unpaid',
     contractCode: c.contractCode,
     ...(c._id ? { contractId: c._id } : {}),
+    propertyName: contractName(c),
     ...(c.contractHash ? { txHash: c.contractHash } : {}),
   })
 
@@ -118,6 +163,7 @@ export function contractToBills(c: {
       status: 'paid',
       contractCode: c.contractCode,
       ...(c._id ? { contractId: c._id } : {}),
+      propertyName: contractName(c),
       ...(c.contractHash ? { txHash: c.contractHash } : {}),
     })
   }

@@ -5,13 +5,21 @@ import { Badge } from '@/shared/ui/badge'
 import { RentalBill } from './types'
 import { BillReceiptSheet } from './components/bill-receipt-sheet'
 import { formatDate } from '@/shared/lib/format'
-import { isBillOverdue, sortBills, summarizeBills } from './lib/bills-summary'
+import {
+  filterBillsByContract,
+  isBillOverdue,
+  listBillContracts,
+  sortBills,
+  summarizeBills,
+} from './lib/bills-summary'
 
 export interface TabBillsProps {
   role: 'tenant' | 'landlord'
   bills: RentalBill[]
   firstMonthPaid: boolean
   activeContract?: { monthlyRent?: number; deposit?: number } | null
+  failedContracts?: { id: string; name: string }[]
+  onRetryBills?: () => void
 }
 
 const formatVnd = (amount: number): string =>
@@ -22,54 +30,102 @@ export function TabBills({
   bills,
   firstMonthPaid,
   activeContract,
+  failedContracts = [],
+  onRetryBills,
 }: TabBillsProps): React.ReactElement {
-  const sortedBills = React.useMemo(() => sortBills(bills), [bills])
-  const summary = React.useMemo(() => summarizeBills(bills), [bills])
+  const [scope, setScope] = React.useState<string>('all')
+  const billContracts = React.useMemo(() => listBillContracts(bills), [bills])
+  const multi = role === 'tenant' && billContracts.length > 1
+  const activeScope = billContracts.some(c => c.id === scope) ? scope : 'all'
+  const scopedBills = React.useMemo(
+    () => filterBillsByContract(bills, activeScope),
+    [bills, activeScope]
+  )
+  const sortedBills = React.useMemo(() => sortBills(scopedBills), [scopedBills])
+  const summary = React.useMemo(
+    () => summarizeBills(scopedBills),
+    [scopedBills]
+  )
   const [receiptBill, setReceiptBill] = React.useState<RentalBill | null>(null)
+  // Mã hợp đồng chỉ có nghĩa khi phạm vi đang xem là đúng một hợp đồng.
   const contractCode =
-    role === 'tenant'
-      ? bills.find(b => b.contractCode)?.contractCode
+    role === 'tenant' && (!multi || activeScope !== 'all')
+      ? scopedBills.find(b => b.contractCode)?.contractCode
       : undefined
+  const scopeNote = [
+    multi && activeScope === 'all'
+      ? `Tổng của tất cả ${billContracts.length} căn`
+      : '',
+    failedContracts.length > 0
+      ? `Chưa gồm ${failedContracts.map(c => c.name).join(', ')} (không tải được)`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' • ')
 
   return (
     <View className="gap-4">
       {role === 'tenant' && bills.length > 0 && (
-        <View className="flex-row gap-3">
-          <View className="flex-1 bg-white border border-border rounded-2xl p-4 gap-1">
-            <Text className="text-[11px] font-semibold uppercase text-muted">
-              Cần thanh toán
-            </Text>
-            {summary.unpaidCount > 0 ? (
-              <>
-                <Text className="font-display font-bold text-base text-fg">
-                  {formatVnd(summary.unpaidTotal)}
-                </Text>
-                <Text className="text-[11px] text-muted">
-                  {summary.unpaidCount} hóa đơn
-                  {summary.nextDueDate
-                    ? ` • Hạn ${formatDate(summary.nextDueDate)}`
-                    : ''}
-                </Text>
-              </>
-            ) : (
-              <Text className="text-xs font-medium text-fg pt-1">
-                Không có khoản cần thanh toán
+        <View className="gap-2">
+          <View className="flex-row gap-3">
+            <View className="flex-1 bg-white border border-border rounded-2xl p-4 gap-1">
+              <Text className="text-[11px] font-semibold uppercase text-muted">
+                Cần thanh toán
               </Text>
-            )}
+              {summary.unpaidCount > 0 ? (
+                <>
+                  <Text className="font-display font-bold text-base text-fg">
+                    {formatVnd(summary.unpaidTotal)}
+                  </Text>
+                  <Text className="text-[11px] text-muted">
+                    {summary.unpaidCount} hóa đơn
+                    {summary.nextDueDate
+                      ? ` • Hạn ${formatDate(summary.nextDueDate)}`
+                      : ''}
+                  </Text>
+                </>
+              ) : (
+                <Text className="text-xs font-medium text-fg pt-1">
+                  Không có khoản cần thanh toán
+                </Text>
+              )}
+            </View>
+            <View className="flex-1 bg-white border border-border rounded-2xl p-4 gap-1">
+              <Text className="text-[11px] font-semibold uppercase text-muted">
+                Đã thanh toán
+              </Text>
+              <Text className="font-display font-bold text-base text-fg">
+                {formatVnd(summary.paidTotal)}
+              </Text>
+              <Text className="text-[11px] text-muted">
+                {summary.paidCount} hóa đơn
+              </Text>
+            </View>
           </View>
-          <View className="flex-1 bg-white border border-border rounded-2xl p-4 gap-1">
-            <Text className="text-[11px] font-semibold uppercase text-muted">
-              Đã thanh toán
-            </Text>
-            <Text className="font-display font-bold text-base text-fg">
-              {formatVnd(summary.paidTotal)}
-            </Text>
-            <Text className="text-[11px] text-muted">
-              {summary.paidCount} hóa đơn
-            </Text>
-          </View>
+          {scopeNote ? (
+            <Text className="text-[11px] text-muted px-1">{scopeNote}</Text>
+          ) : null}
         </View>
       )}
+
+      {role === 'tenant' && failedContracts.length > 0 && onRetryBills ? (
+        <View
+          accessibilityRole="alert"
+          className="bg-white border border-border rounded-2xl p-3 gap-2"
+        >
+          <Text className="text-xs text-fg">
+            Không tải được hóa đơn của{' '}
+            {failedContracts.map(c => c.name).join(', ')}.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onRetryBills}
+            className="self-start rounded-xl border border-border bg-surface px-4 py-2 min-h-[44px] justify-center active:bg-surface-muted"
+          >
+            <Text className="font-display text-xs text-fg">Thử lại</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {/* Transactions List */}
       <View className="bg-white border border-border rounded-2xl p-4 gap-3">
@@ -92,6 +148,35 @@ export function TabBills({
           ) : null}
         </View>
 
+        {multi ? (
+          <View
+            accessibilityRole="tablist"
+            className="flex-row flex-wrap gap-2"
+          >
+            {[{ id: 'all', name: 'Tất cả' }, ...billContracts].map(c => (
+              <Pressable
+                key={c.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: activeScope === c.id }}
+                onPress={() => setScope(c.id)}
+                className={`rounded-full border px-4 py-2 min-h-[44px] justify-center ${
+                  activeScope === c.id
+                    ? 'border-primary bg-primary'
+                    : 'border-border bg-white'
+                }`}
+              >
+                <Text
+                  className={`text-xs font-semibold ${
+                    activeScope === c.id ? 'text-white' : 'text-muted'
+                  }`}
+                >
+                  {c.name}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+
         <View className="gap-2.5">
           {role === 'tenant' ? (
             bills.length === 0 ? (
@@ -110,6 +195,11 @@ export function TabBills({
                     <Text className="font-semibold text-xs text-fg">
                       {b.title}
                     </Text>
+                    {multi && b.propertyName ? (
+                      <Text className="text-[11px] text-muted">
+                        {b.propertyName}
+                      </Text>
+                    ) : null}
                     <Text className="text-[11px] text-muted">
                       Hạn:{' '}
                       {b.dueDate.includes('T') || b.dueDate.includes('-')

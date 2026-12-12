@@ -117,6 +117,70 @@ describe('TabBills component', () => {
     expect(text).not.toContain('Chưa thanh toán')
   })
 
+  describe('nhiều hợp đồng', () => {
+    const multi: RentalBill[] = [
+      {
+        id: 'a',
+        title: 'Tiền thuê A',
+        amount: 10_000_000,
+        dueDate: '2099-03-05T00:00:00.000Z',
+        status: 'unpaid',
+        contractId: 'cA',
+        contractCode: 'HD-A',
+        propertyName: 'Căn Alpha',
+      },
+      {
+        id: 'b',
+        title: 'Tiền thuê B',
+        amount: 6_000_000,
+        dueDate: '2099-03-01T00:00:00.000Z',
+        status: 'unpaid',
+        contractId: 'cB',
+        contractCode: 'HD-B',
+        propertyName: 'Căn Beta',
+      },
+    ]
+    const pressable = (tree: ReactTestRenderer, label: string) =>
+      tree.root.find(
+        n => (n.type as unknown) === 'Pressable' && textOf(n).trim() === label
+      )
+
+    it('gộp tổng, hiện tên căn, ẩn mã hợp đồng khi xem tất cả', () => {
+      const text = textOf(render({ bills: multi }).root)
+      expect(text).toContain('16.000.000')
+      expect(text).toContain('Tổng của tất cả 2 căn')
+      expect(text).toContain('Căn Alpha')
+      expect(text).not.toContain('HD-A')
+    })
+
+    it('lọc một căn: tổng theo căn, hiện mã hợp đồng, Thanh toán đúng căn', () => {
+      const tree = render({ bills: multi })
+      act(() => pressable(tree, 'Căn Beta').props.onPress())
+      const text = textOf(tree.root)
+      expect(text).toContain('HD-B')
+      expect(text).not.toContain('Tiền thuê A')
+      act(() => pressable(tree, 'Thanh toán').props.onPress())
+      expect(push).toHaveBeenCalledWith('/contracts/cB')
+    })
+
+    it('không có chip lọc khi chỉ một hợp đồng', () => {
+      const tree = render({ bills: multi.slice(0, 1) })
+      expect(textOf(tree.root)).not.toContain('Tất cả')
+    })
+
+    it('báo căn không tải được kèm nút thử lại', () => {
+      const onRetryBills = vi.fn()
+      const tree = render({
+        bills: multi,
+        failedContracts: [{ id: 'cC', name: 'Căn Gamma' }],
+        onRetryBills,
+      })
+      expect(textOf(tree.root)).toContain('Chưa gồm Căn Gamma')
+      act(() => pressable(tree, 'Thử lại').props.onPress())
+      expect(onRetryBills).toHaveBeenCalled()
+    })
+  })
+
   it('landlord view has no hard-coded chart or profit card', () => {
     const text = textOf(
       render({

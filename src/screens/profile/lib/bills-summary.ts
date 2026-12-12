@@ -60,3 +60,34 @@ export function isBillOverdue(
   startOfToday.setHours(0, 0, 0, 0)
   return due < startOfToday.getTime()
 }
+
+export interface BillContractOption {
+  id: string
+  name: string
+  code?: string
+}
+
+/** Các hợp đồng xuất hiện trong danh sách hóa đơn, theo thứ tự xuất hiện. */
+export function listBillContracts(
+  bills: readonly RentalBill[]
+): BillContractOption[] {
+  const seen = new Map<string, BillContractOption>()
+  for (const b of bills) {
+    if (!b.contractId || seen.has(b.contractId)) continue
+    seen.set(b.contractId, {
+      id: b.contractId,
+      name: b.propertyName || b.contractCode || 'Căn hộ',
+      ...(b.contractCode ? { code: b.contractCode } : {}),
+    })
+  }
+  return [...seen.values()]
+}
+
+export function filterBillsByContract(
+  bills: readonly RentalBill[],
+  contractId: string | 'all'
+): RentalBill[] {
+  return contractId === 'all'
+    ? [...bills]
+    : bills.filter(b => b.contractId === contractId)
+}
