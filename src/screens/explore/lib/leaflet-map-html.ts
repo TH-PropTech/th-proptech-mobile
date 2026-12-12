@@ -10,15 +10,32 @@ export interface LeafletMapData {
   markers: LeafletMarker[]
 }
 
-/** Tin nhắn WebView gửi về khi người dùng chạm vào một căn. */
-export type LeafletMapMessage = { type: 'select'; id: string }
+/** Tin nhắn WebView gửi về cho app React Native. */
+export type LeafletMapMessage =
+  | { type: 'select'; id: string }
+  | { type: 'ready' }
+  | { type: 'tile_error' }
+  | { type: 'error'; reason?: string }
 
 export function parseLeafletMapMessage(raw: string): LeafletMapMessage | null {
   try {
-    const value = JSON.parse(raw) as { type?: unknown; id?: unknown }
-    return value.type === 'select' && typeof value.id === 'string'
-      ? { type: 'select', id: value.id }
-      : null
+    const value = JSON.parse(raw) as {
+      type?: unknown
+      id?: unknown
+      reason?: unknown
+    }
+    if (value.type === 'select' && typeof value.id === 'string') {
+      return { type: 'select', id: value.id }
+    }
+    if (value.type === 'ready' || value.type === 'tile_error') {
+      return { type: value.type }
+    }
+    if (value.type === 'error') {
+      return typeof value.reason === 'string'
+        ? { type: 'error', reason: value.reason }
+        : { type: 'error' }
+    }
+    return null
   } catch {
     return null
   }
@@ -56,19 +73,31 @@ export function buildLeafletMapHtml(data: LeafletMapData): string {
 <div id="map"></div>
 <script>
 (function () {
+  function post(msg) {
+    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
+  }
+  if (typeof window.L === 'undefined') {
+    post({ type: 'error', reason: 'leaflet_unavailable' });
+    return;
+  }
   var map = L.map('map', { zoomControl: false }).setView([0, 0], 12);
   // Gạch CARTO (dữ liệu OpenStreetMap): không chặn WebView thiếu Referer như máy chủ gạch chính của OSM.
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
     subdomains: 'abcd',
     maxZoom: 19,
     attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
   }).addTo(map);
+  var tileErrors = 0;
+  var tileLoaded = false;
+  tiles.on('tileload', function () {
+    if (!tileLoaded) { tileLoaded = true; post({ type: 'ready' }); }
+  });
+  tiles.on('tileerror', function () {
+    tileErrors++;
+    if (!tileLoaded && tileErrors >= 2) { post({ type: 'tile_error' }); }
+  });
   var layer = L.layerGroup().addTo(map);
   var generation = 0;
-
-  function post(msg) {
-    if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(msg));
-  }
   function cached(query) {
     try { var v = localStorage.getItem('geo:' + query); return v ? JSON.parse(v) : undefined; }
     catch (e) { return undefined; }

@@ -157,7 +157,7 @@ describe('ExploreScreen', () => {
 
     const flatList = renderer.root.findByType('FlatList' as never)
     expect(flatList.props.contentContainerStyle).toMatchObject({
-      paddingBottom: 40,
+      paddingBottom: 112,
     })
 
     const allTexts = renderer.root

@@ -110,6 +110,7 @@ export default function TabLayout(): React.ReactElement {
   const { user } = useApp()
 
   const isAssistantActive = pathname.includes('/assistant')
+  const isExplore = pathname.includes('/explore')
 
   return (
     <View className="flex-1">
@@ -134,7 +135,7 @@ export default function TabLayout(): React.ReactElement {
 
       {!isAssistantActive && (
         <AssistantFab
-          bottom={TAB_BAR_HEIGHT + insets.bottom + 8}
+          bottom={TAB_BAR_HEIGHT + insets.bottom + (isExplore ? 34 : 8)}
           onPress={() => router.push('/(tabs)/assistant')}
         />
       )}

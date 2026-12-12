@@ -133,6 +133,7 @@ export function CommunityScreen(): React.ReactElement {
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
+        contentContainerStyle={{ paddingBottom: 112 }}
         className="flex-1 bg-transparent"
       >
         <View className="px-4 py-5 gap-4">
