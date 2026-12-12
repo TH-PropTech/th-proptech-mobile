@@ -6,12 +6,13 @@ import {
 } from './leaflet-map-html'
 
 describe('buildLeafletMapHtml', () => {
-  it('uses OpenStreetMap tiles with attribution and no API key', () => {
+  it('uses OpenStreetMap-based tiles with attribution and no API key', () => {
     const html = buildLeafletMapHtml({
       center: { latitude: 10.77, longitude: 106.7 },
       markers: [],
     })
-    expect(html).toContain('tile.openstreetmap.org')
+    expect(html).toContain('basemaps.cartocdn.com')
+    expect(html).not.toContain('tile.openstreetmap.org')
     expect(html).toContain('OpenStreetMap contributors')
     expect(html).toContain('nominatim.openstreetmap.org')
     expect(html).not.toMatch(/key=/i)
