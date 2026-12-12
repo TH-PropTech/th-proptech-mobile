@@ -6,7 +6,6 @@ describe('PROFILE_FEATURE_LINKS', () => {
     expect(PROFILE_FEATURE_LINKS.map(link => link.href)).toEqual([
       '/properties/favorites',
       '/profile/saved-searches',
-      '/profile/safety-reports',
     ])
   })
 })

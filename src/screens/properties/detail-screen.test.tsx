@@ -80,9 +80,6 @@ vi.mock('@/features/direct-messaging/chat-api', () => ({
 vi.mock('./components/gallery-lightbox-modal', () => ({
   GalleryLightboxModal: () => null,
 }))
-vi.mock('@/features/safety-reports/components/ReportFormModal', () => ({
-  ReportFormModal: () => null,
-}))
 vi.mock('@/features/viewing-notes/components/ViewingNoteSheet', () => ({
   ViewingNoteSheet: () => null,
 }))

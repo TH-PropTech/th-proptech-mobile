@@ -28,7 +28,6 @@ import { isListingOwner } from './components/is-listing-owner'
 import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
 import { PropertySpecifications } from './components/property-specifications'
 import { PropertyReviews } from './components/property-reviews'
-import { ReportFormModal } from '@/features/safety-reports/components/ReportFormModal'
 import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNoteSheet'
 import { PropertyP1Features } from './components/property-p1-features'
 import {
@@ -90,7 +89,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const [isLightboxVisible, setIsLightboxVisible] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
 
-  const [showSafetyReport, setShowSafetyReport] = useState(false)
   const [showViewingNotes, setShowViewingNotes] = useState(false)
   const [openingChat, setOpeningChat] = useState(false)
 
@@ -530,23 +528,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             <Text className="text-sm font-bold text-fg">
               Đánh giá trước khi thuê
             </Text>
-            <Text className="mb-3 mt-1 text-xs leading-5 text-muted">
-              Báo cáo dấu hiệu bất thường của tin đăng.
-            </Text>
-            <View className="flex-row gap-3">
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setShowSafetyReport(true)}
-                className="flex-1 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface-muted px-3 py-3"
-              >
-                <Ionicons
-                  name="shield-outline"
-                  size={17}
-                  color={themeColors.primary}
-                />
-                <Text className="text-xs font-bold text-fg">Báo cáo</Text>
-              </Pressable>
-            </View>
             <Pressable
               accessibilityRole="button"
               onPress={() => setShowViewingNotes(true)}
@@ -676,13 +657,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         lightboxIndex={lightboxIndex}
         setLightboxIndex={setLightboxIndex}
         labels={LABELS}
-      />
-      <ReportFormModal
-        visible={showSafetyReport}
-        targetType="listing"
-        targetId={property.id}
-        targetTitle={property.title}
-        onClose={() => setShowSafetyReport(false)}
       />
       <ViewingNoteSheet
         visible={showViewingNotes}
