@@ -5,7 +5,6 @@ import type { PropertyDetail } from '@/domain/types'
 
 import {
   EXPLORE_LIST_PAGE_LIMIT,
-  EXPLORE_MAP_VIEW_LIMIT,
   useExploreState,
   type UseExploreStateResult,
 } from './use-explore-state'
@@ -17,12 +16,7 @@ vi.mock('@/data/repository', () => ({
     listPropertiesPage: (...args: unknown[]) => listPropertiesPageMock(...args),
   },
 }))
-
-vi.mock('react-native', () => ({
-  Alert: { alert: vi.fn() },
-  Linking: { canOpenURL: vi.fn(), openURL: vi.fn() },
-  Platform: { select: (obj: Record<string, string>) => obj.default },
-}))(
+;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -169,35 +163,6 @@ describe('useExploreState pagination & error handling', () => {
 
     expect(getState().allProperties.map(p => p.id)).toEqual(['hn-1'])
     expect(getState().page).toBe(1)
-    expect(getState().hasMore).toBe(false)
-
-    unmount()
-  })
-
-  it('fetches with EXPLORE_MAP_VIEW_LIMIT when switching to map mode while hasMore is true', async () => {
-    listPropertiesPageMock
-      .mockResolvedValueOnce({ items: [makeProperty('1')], total: 50 })
-      .mockResolvedValueOnce({
-        items: [makeProperty('1'), makeProperty('2'), makeProperty('3')],
-        total: 3,
-      })
-
-    const { getState, unmount } = mountHook()
-    await flushPromises()
-
-    expect(getState().hasMore).toBe(true)
-
-    act(() => {
-      getState().setViewMode('map')
-    })
-    await flushPromises()
-
-    expect(listPropertiesPageMock).toHaveBeenNthCalledWith(
-      2,
-      expect.any(Object),
-      { page: 1, limit: EXPLORE_MAP_VIEW_LIMIT }
-    )
-    expect(getState().allProperties).toHaveLength(3)
     expect(getState().hasMore).toBe(false)
 
     unmount()

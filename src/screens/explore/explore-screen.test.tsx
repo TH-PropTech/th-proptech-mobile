@@ -83,14 +83,6 @@ vi.mock('./components/filter-section', () => ({
   FilterSection: 'FilterSection',
 }))
 
-vi.mock('./components/map-popups', () => ({
-  PropertyPopup: 'PropertyPopup',
-}))
-
-vi.mock('./components/explore-map-view', () => ({
-  ExploreMapView: 'ExploreMapView',
-}))
-
 const mockState = {
   query: '',
   setQuery: vi.fn(),
@@ -108,15 +100,6 @@ const mockState = {
   selectedAmenities: [],
   setSelectedAmenities: vi.fn(),
   resetFilters: vi.fn(),
-  viewMode: 'list' as 'list' | 'map',
-  setViewMode: vi.fn(),
-  mapRegion: {
-    latitude: 10.77,
-    longitude: 106.7,
-    latitudeDelta: 0.1,
-    longitudeDelta: 0.1,
-  },
-  setMapRegion: vi.fn(),
   filtered: [sampleProperty],
   allProperties: [sampleProperty],
   loadingProperties: false,
@@ -128,9 +111,6 @@ const mockState = {
   refresh: vi.fn(),
   retry: vi.fn(),
   loadMore: vi.fn(),
-  selectedMapProp: null,
-  setSelectedMapProp: vi.fn(),
-  handleOpenMap: vi.fn(),
 }
 
 vi.mock('./use-explore-state', () => ({
@@ -157,7 +137,7 @@ describe('ExploreScreen', () => {
 
     const flatList = renderer.root.findByType('FlatList' as never)
     expect(flatList.props.contentContainerStyle).toMatchObject({
-      paddingBottom: 40,
+      paddingBottom: 112,
     })
 
     const allTexts = renderer.root

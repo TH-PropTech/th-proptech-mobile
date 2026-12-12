@@ -1,11 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { Alert, Linking, Platform } from 'react-native'
 import { mobileRepository } from '@/data/repository'
 import { filterProperties } from '@/domain/property-filter'
 import type { PropertyDetail, PropertyFilters } from '@/domain/types'
 
 export const EXPLORE_LIST_PAGE_LIMIT = 15
-export const EXPLORE_MAP_VIEW_LIMIT = 100
 
 function computeHasMore(
   loadedCount: number,
@@ -46,12 +44,6 @@ export interface UseExploreStateResult {
   retry: () => void
   loadMore: () => void
   filtered: PropertyDetail[]
-  viewMode: 'list' | 'map'
-  setViewMode: React.Dispatch<React.SetStateAction<'list' | 'map'>>
-  selectedMapProp: PropertyDetail | null
-  setSelectedMapProp: React.Dispatch<
-    React.SetStateAction<PropertyDetail | null>
-  >
   query: string
   setQuery: React.Dispatch<React.SetStateAction<string>>
   selectedCity: string | undefined
@@ -67,22 +59,7 @@ export interface UseExploreStateResult {
   setOnlyAvailable: React.Dispatch<React.SetStateAction<boolean>>
   showFilters: boolean
   setShowFilters: React.Dispatch<React.SetStateAction<boolean>>
-  mapRegion: {
-    latitude: number
-    longitude: number
-    latitudeDelta: number
-    longitudeDelta: number
-  }
-  setMapRegion: React.Dispatch<
-    React.SetStateAction<{
-      latitude: number
-      longitude: number
-      latitudeDelta: number
-      longitudeDelta: number
-    }>
-  >
   resetFilters: () => void
-  handleOpenMap: (address: string) => void
 }
 
 export function useExploreState(): UseExploreStateResult {
@@ -95,17 +72,9 @@ export function useExploreState(): UseExploreStateResult {
   const [refreshing, setRefreshing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
-  const [viewMode, setViewMode] = useState<'list' | 'map'>('list')
-  const [selectedMapProp, setSelectedMapProp] = useState<PropertyDetail | null>(
-    null
-  )
-
   const requestVersionRef = useRef(0)
   const loadingMoreRef = useRef(false)
   const allPropertiesRef = useRef<PropertyDetail[]>([])
-  const viewModeRef = useRef(viewMode)
-  viewModeRef.current = viewMode
-
   const updateAllProperties = useCallback((next: PropertyDetail[]): void => {
     allPropertiesRef.current = next
     setAllProperties(next)
@@ -127,31 +96,6 @@ export function useExploreState(): UseExploreStateResult {
   const triggerSearch = useCallback((): void => {
     setDebouncedQuery(query)
   }, [query])
-
-  const [mapRegion, setMapRegion] = useState({
-    latitude: 10.7951,
-    longitude: 106.7218,
-    latitudeDelta: 0.1,
-    longitudeDelta: 0.1,
-  })
-
-  useEffect(() => {
-    if (selectedCity === 'Hà Nội') {
-      setMapRegion({
-        latitude: 21.0285,
-        longitude: 105.8542,
-        latitudeDelta: 0.15,
-        longitudeDelta: 0.15,
-      })
-    } else {
-      setMapRegion({
-        latitude: 10.7951,
-        longitude: 106.7218,
-        latitudeDelta: 0.1,
-        longitudeDelta: 0.1,
-      })
-    }
-  }, [selectedCity])
 
   const [debouncedQuery, setDebouncedQuery] = useState(query)
 
@@ -189,10 +133,7 @@ export function useExploreState(): UseExploreStateResult {
   // Load page 1 reactively when filters or reloadKey change
   useEffect(() => {
     const currentVersion = ++requestVersionRef.current
-    const initialLimit =
-      viewModeRef.current === 'map'
-        ? EXPLORE_MAP_VIEW_LIMIT
-        : EXPLORE_LIST_PAGE_LIMIT
+    const initialLimit = EXPLORE_LIST_PAGE_LIMIT
 
     loadingMoreRef.current = false
     setLoadingMore(false)
@@ -231,55 +172,6 @@ export function useExploreState(): UseExploreStateResult {
       requestVersionRef.current += 1
     }
   }, [currentFilters, reloadKey, updateAllProperties])
-
-  // Ensure Map View has enough markers when switching from paginated List View
-  useEffect(() => {
-    if (viewMode !== 'map' || !hasMore || loadingProperties || error !== null) {
-      return
-    }
-    const currentVersion = ++requestVersionRef.current
-    loadingMoreRef.current = false
-    setLoadingMore(false)
-    setLoadingProperties(true)
-
-    mobileRepository
-      .listPropertiesPage(currentFilters, {
-        page: 1,
-        limit: EXPLORE_MAP_VIEW_LIMIT,
-      })
-      .then(({ items, total }) => {
-        if (requestVersionRef.current !== currentVersion) return
-        updateAllProperties(items)
-        setPage(1)
-        setHasMore(
-          computeHasMore(
-            items.length,
-            EXPLORE_MAP_VIEW_LIMIT,
-            total,
-            items.length
-          )
-        )
-      })
-      .catch(err => {
-        if (requestVersionRef.current !== currentVersion) return
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'Không thể tải danh sách căn hộ. Vui lòng thử lại.'
-        )
-      })
-      .finally(() => {
-        if (requestVersionRef.current !== currentVersion) return
-        setLoadingProperties(false)
-      })
-  }, [
-    viewMode,
-    hasMore,
-    loadingProperties,
-    error,
-    currentFilters,
-    updateAllProperties,
-  ])
 
   const loadMore = useCallback((): void => {
     if (
@@ -374,27 +266,6 @@ export function useExploreState(): UseExploreStateResult {
     setOnlyAvailable(true)
   }, [])
 
-  const handleOpenMap = useCallback((address: string): void => {
-    const url = Platform.select({
-      ios: `maps:0,0?q=${encodeURIComponent(address)}`,
-      android: `geo:0,0?q=${encodeURIComponent(address)}`,
-      default: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`,
-    })
-
-    void Linking.canOpenURL(url)
-      .then(supported => {
-        if (supported) {
-          void Linking.openURL(url)
-        } else {
-          const webUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
-          void Linking.openURL(webUrl)
-        }
-      })
-      .catch(() => {
-        Alert.alert('Lỗi', 'Không thể mở bản đồ.')
-      })
-  }, [])
-
   return {
     allProperties,
     loadingProperties,
@@ -407,10 +278,6 @@ export function useExploreState(): UseExploreStateResult {
     retry,
     loadMore,
     filtered,
-    viewMode,
-    setViewMode,
-    selectedMapProp,
-    setSelectedMapProp,
     query,
     setQuery,
     selectedCity,
@@ -426,9 +293,6 @@ export function useExploreState(): UseExploreStateResult {
     setOnlyAvailable,
     showFilters,
     setShowFilters,
-    mapRegion,
-    setMapRegion,
     resetFilters,
-    handleOpenMap,
   }
 }
