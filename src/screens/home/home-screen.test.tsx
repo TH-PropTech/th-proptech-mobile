@@ -12,6 +12,11 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
   syncKycStatus: vi.fn().mockResolvedValue(undefined),
+  appState: {
+    user: null as { fullName: string; kycStatus: string } | null,
+    authenticated: false,
+    unreadCount: 0,
+  },
 }))
 
 vi.mock('react-native', () => ({
@@ -32,6 +37,10 @@ vi.mock('@/shared/ui/screen', () => ({
     createElement('Screen', null, children),
 }))
 vi.mock('@/shared/ui/app-header', () => ({ AppHeader: 'AppHeader' }))
+vi.mock('@/shared/ui/choice-chip', () => ({
+  ChoiceChip: ({ label, onPress }: { label: string; onPress: () => void }) =>
+    createElement('Pressable', { onPress }, createElement('Text', null, label)),
+}))
 vi.mock('@/features/home/stats-strip', () => ({ StatsStrip: 'StatsStrip' }))
 vi.mock('@/features/home/platform-features', () => ({
   PlatformFeatures: 'PlatformFeatures',
@@ -47,9 +56,7 @@ vi.mock('@/features/home/testimonials-slider', () => ({
 }))
 vi.mock('@/hooks/use-app', () => ({
   useApp: () => ({
-    user: null,
-    authenticated: false,
-    unreadCount: 0,
+    ...mocks.appState,
     refreshUnreadCount: mocks.refreshUnreadCount,
   }),
 }))
@@ -84,6 +91,8 @@ function getTextStrings(node: ReactTestInstance): string[] {
 describe('HomeScreen quick-action cards', () => {
   beforeEach(() => {
     mocks.push.mockClear()
+    mocks.appState.user = null
+    mocks.appState.authenticated = false
   })
 
   it('shows complete title and distinct subtitle on the 4th card and navigates to journey', () => {
@@ -106,5 +115,79 @@ describe('HomeScreen quick-action cards', () => {
       fourthCard!.props.onPress()
     })
     expect(mocks.push).toHaveBeenCalledWith('/(tabs)/journey')
+  })
+})
+
+describe('HomeScreen hero card enhancements', () => {
+  beforeEach(() => {
+    mocks.push.mockClear()
+    mocks.appState.user = null
+    mocks.appState.authenticated = false
+  })
+
+  it('navigates to explore with showFilters=1 when tapping the hero filter button', () => {
+    const root = renderHome()
+    const filterBtn = root
+      .findAllByType('Pressable' as never)
+      .find(p => p.props.accessibilityLabel === 'Mở bộ lọc căn hộ')
+
+    expect(filterBtn).toBeDefined()
+    act(() => {
+      filterBtn!.props.onPress()
+    })
+    expect(mocks.push).toHaveBeenCalledWith({
+      pathname: '/(tabs)/explore',
+      params: { showFilters: '1' },
+    })
+  })
+
+  it('navigates to explore with preset params when tapping hero quick-filter chips', () => {
+    const root = renderHome()
+    const pressables = root.findAllByType('Pressable' as never)
+
+    const priceChip = pressables.find(p =>
+      getTextStrings(p).includes('Dưới 15tr')
+    )
+    const bedsChip = pressables.find(p => getTextStrings(p).includes('2 PN'))
+
+    expect(priceChip).toBeDefined()
+    expect(bedsChip).toBeDefined()
+
+    act(() => {
+      priceChip!.props.onPress()
+    })
+    expect(mocks.push).toHaveBeenCalledWith({
+      pathname: '/(tabs)/explore',
+      params: { maxPrice: '15' },
+    })
+
+    act(() => {
+      bedsChip!.props.onPress()
+    })
+    expect(mocks.push).toHaveBeenCalledWith({
+      pathname: '/(tabs)/explore',
+      params: { beds: '2' },
+    })
+  })
+
+  it('renders concise verified KYC badge and single-line truncated name for authenticated user', () => {
+    mocks.appState.authenticated = true
+    mocks.appState.user = {
+      fullName: 'Nguyễn Thị Thanh Thảo',
+      kycStatus: 'verified',
+    }
+
+    const root = renderHome()
+    const nameText = root
+      .findAllByType('Text' as never)
+      .find(t => t.props.children === 'Nguyễn Thị Thanh Thảo')
+    expect(nameText).toBeDefined()
+    expect(nameText!.props.numberOfLines).toBe(1)
+
+    const badge = root
+      .findAllByType('Pressable' as never)
+      .find(p => getTextStrings(p).includes('Đã xác minh'))
+    expect(badge).toBeDefined()
+    expect(badge!.props.hitSlop).toBe(8)
   })
 })

@@ -5,6 +5,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useEffect, useState } from 'react'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
+import { ChoiceChip } from '@/shared/ui/choice-chip'
+import { themeColors } from '@/shared/config/theme'
 import { StatsStrip } from '@/features/home/stats-strip'
 import { PlatformFeatures } from '@/features/home/platform-features'
 import { RentalSteps } from '@/features/home/rental-steps'
@@ -18,6 +20,13 @@ import {
   useRecommendation,
   AIRecommendationSection,
 } from '@/features/ai-recommendation'
+
+const HERO_QUICK_FILTERS = [
+  { label: 'TP.HCM', params: { city: 'TP.HCM' } },
+  { label: 'Hà Nội', params: { city: 'Hà Nội' } },
+  { label: 'Dưới 15tr', params: { maxPrice: '15' } },
+  { label: '2 PN', params: { beds: '2' } },
+] as const
 
 export function HomeScreen(): React.ReactElement {
   const { user, authenticated, unreadCount, refreshUnreadCount } = useApp()
@@ -120,14 +129,17 @@ export function HomeScreen(): React.ReactElement {
         )}
 
         {/* Welcome Section - Premium Cream Banner */}
-        <View className="mx-5 my-3 bg-surface rounded-3xl overflow-hidden shadow-sm border border-border">
-          <View className="px-6 py-6 gap-4">
-            <View className="flex-row items-center justify-between">
-              <View>
+        <View className="mx-4 my-3 bg-surface rounded-2xl overflow-hidden shadow-sm border border-border">
+          <View className="px-5 py-5 gap-3.5">
+            <View className="flex-row items-center justify-between gap-2">
+              <View className="flex-1 min-w-0 pr-1">
                 <Text className="font-body text-xs text-muted">
                   {authenticated ? 'Chào mừng trở lại,' : 'Chào mừng đến với'}
                 </Text>
-                <Text className="font-display text-xl font-bold text-fg mt-0.5">
+                <Text
+                  numberOfLines={1}
+                  className="font-display text-xl font-bold text-fg mt-0.5"
+                >
                   {authenticated ? user.fullName : 'TH PropTech'}
                 </Text>
               </View>
@@ -135,26 +147,28 @@ export function HomeScreen(): React.ReactElement {
                 user.kycStatus === 'verified' ? (
                   <Pressable
                     onPress={() => router.push('/(tabs)/profile')}
-                    className="flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
+                    hitSlop={8}
+                    className="shrink-0 flex-row items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2.5 py-1"
                   >
                     <Ionicons
                       name="shield-checkmark"
                       size={12}
-                      color="#4CAF50"
+                      color={themeColors.success}
                     />
                     <Text className="font-semibold text-[10px] uppercase text-success">
-                      Đã xác minh danh tính
+                      Đã xác minh
                     </Text>
                   </Pressable>
                 ) : (
                   <Pressable
                     onPress={() => router.push('/(tabs)/profile')}
-                    className="flex-row items-center gap-1 bg-red-100/80 border border-red-200 rounded-full px-2.5 py-1"
+                    hitSlop={8}
+                    className="shrink-0 flex-row items-center gap-1 bg-red-100/80 border border-red-200 rounded-full px-2.5 py-1"
                   >
                     <Ionicons
                       name="warning-outline"
                       size={12}
-                      color="#C65A3A"
+                      color={themeColors.primary}
                     />
                     <Text className="font-semibold text-[10px] uppercase text-[#C65A3A]">
                       Chưa xác minh
@@ -164,9 +178,14 @@ export function HomeScreen(): React.ReactElement {
               ) : (
                 <Pressable
                   onPress={() => router.push('/(auth)/login' as Href)}
-                  className="flex-row items-center gap-1 bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1"
+                  hitSlop={8}
+                  className="shrink-0 flex-row items-center gap-1 bg-primary/10 border border-primary/20 rounded-full px-2.5 py-1"
                 >
-                  <Ionicons name="log-in-outline" size={12} color="#C65A3A" />
+                  <Ionicons
+                    name="log-in-outline"
+                    size={12}
+                    color={themeColors.primary}
+                  />
                   <Text className="font-semibold text-[10px] uppercase text-primary">
                     Đăng nhập
                   </Text>
@@ -174,7 +193,7 @@ export function HomeScreen(): React.ReactElement {
               )}
             </View>
 
-            <View className="gap-1 mt-2">
+            <View className="gap-1 mt-0.5">
               <Text className="font-mono text-[10px] font-bold uppercase tracking-widest text-primary">
                 Thuê nhà minh bạch
               </Text>
@@ -183,16 +202,60 @@ export function HomeScreen(): React.ReactElement {
               </Text>
             </View>
 
-            {/* Search Trigger */}
-            <Pressable
-              onPress={() => router.push('/(tabs)/explore')}
-              className="flex-row items-center gap-3 bg-surface-muted border border-border rounded-xl px-4 py-3 active:bg-surface-muted/80 mt-2"
-            >
-              <Ionicons name="search-outline" size={18} color="#A49389" />
-              <Text className="font-body text-sm text-muted">
-                Tìm kiếm căn hộ, dự án...
-              </Text>
-            </Pressable>
+            {/* Search Trigger + Quick Filter Entry */}
+            <View className="flex-row items-center bg-bg border border-border rounded-xl pl-3.5 pr-1.5 min-h-[48px] mt-1 gap-2">
+              <Pressable
+                onPress={() => router.push('/(tabs)/explore')}
+                className="flex-1 flex-row items-center gap-2.5 py-2.5 active:opacity-80"
+              >
+                <Ionicons
+                  name="search-outline"
+                  size={18}
+                  color={themeColors.muted}
+                />
+                <Text
+                  numberOfLines={1}
+                  className="font-body text-sm text-muted flex-1"
+                >
+                  Tìm kiếm căn hộ, dự án...
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() =>
+                  router.push({
+                    pathname: '/(tabs)/explore',
+                    params: { showFilters: '1' },
+                  } as Href)
+                }
+                hitSlop={6}
+                accessibilityLabel="Mở bộ lọc căn hộ"
+                className="h-9 w-9 items-center justify-center rounded-lg bg-surface border border-border active:bg-surface-muted"
+              >
+                <Ionicons
+                  name="options-outline"
+                  size={17}
+                  color={themeColors.primary}
+                />
+              </Pressable>
+            </View>
+
+            {/* Quick-Filter Chips */}
+            <View className="flex-row flex-wrap gap-2">
+              {HERO_QUICK_FILTERS.map(item => (
+                <ChoiceChip
+                  key={item.label}
+                  size="sm"
+                  label={item.label}
+                  selected={false}
+                  onPress={() =>
+                    router.push({
+                      pathname: '/(tabs)/explore',
+                      params: item.params,
+                    } as Href)
+                  }
+                />
+              ))}
+            </View>
           </View>
         </View>
 
