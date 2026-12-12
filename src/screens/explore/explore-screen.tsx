@@ -18,8 +18,6 @@ import { ListingCardSkeletonList } from '@/features/properties/listing-card-skel
 import { useApp } from '@/hooks/use-app'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
-import { PropertyPopup } from './components/map-popups'
-import { ExploreMapView } from './components/explore-map-view'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
@@ -42,18 +40,6 @@ export function ExploreScreen(): React.ReactElement {
       <View className="px-5 flex-row justify-between items-center bg-bg pt-3 pb-1.5 border-b border-border/40">
         <Text className="font-display text-xl font-bold text-fg">Khám phá</Text>
         <View className="flex-row items-center gap-0.5">
-          <Pressable
-            onPress={() =>
-              state.setViewMode(prev => (prev === 'list' ? 'map' : 'list'))
-            }
-            className="h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-sm"
-          >
-            <Ionicons
-              name={state.viewMode === 'list' ? 'map-outline' : 'list-outline'}
-              size={19}
-              color="#C65A3A"
-            />
-          </Pressable>
           <Pressable
             onPress={() => {
               if (!authenticated) {
@@ -93,38 +79,8 @@ export function ExploreScreen(): React.ReactElement {
         resetFilters={state.resetFilters}
       />
 
-      {/* Map View or List View */}
-      {state.viewMode === 'map' ? (
-        <View className="flex-1 bg-[#E5E9F0] relative">
-          <ExploreMapView
-            mapRegion={state.mapRegion}
-            setMapRegion={region => state.setMapRegion(region)}
-            filteredProperties={state.filtered}
-            setSelectedMapProp={state.setSelectedMapProp}
-          />
-
-          {state.loadingProperties && (
-            <View
-              className="absolute inset-0 items-center justify-center bg-bg/60"
-              accessible
-              accessibilityLabel="Đang tải căn hộ"
-              accessibilityState={{ busy: true }}
-            >
-              <ActivityIndicator size="large" color={themeColors.primary} />
-              <Text className="mt-2 text-xs font-medium text-muted">
-                Đang tải căn hộ…
-              </Text>
-            </View>
-          )}
-
-          {/* Selected Property Popup Card */}
-          <PropertyPopup
-            property={state.selectedMapProp}
-            onClose={() => state.setSelectedMapProp(null)}
-            onOpenMap={state.handleOpenMap}
-          />
-        </View>
-      ) : (
+      {/* List View */}
+      {
         <View className="flex-1 relative">
           <FlatList
             key="apartment-list"
@@ -179,7 +135,7 @@ export function ExploreScreen(): React.ReactElement {
             }
           />
         </View>
-      )}
+      }
     </Screen>
   )
 }
