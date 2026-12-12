@@ -15,22 +15,14 @@ vi.mock('react-native', () => ({
   View: 'View',
   Text: 'Text',
   Pressable: 'Pressable',
-  Alert: { alert: vi.fn() },
+  Modal: 'Modal',
 }))
 
 // Mock expo vector icons
 vi.mock('@expo/vector-icons', () => ({ Ionicons: 'Ionicons' }))
 
-// Mock react-native-svg
-vi.mock('react-native-svg', () => ({
-  __esModule: true,
-  default: 'Svg',
-  Rect: 'Rect',
-  Circle: 'Circle',
-  Line: 'Line',
-  Text: 'SvgText',
-  Path: 'Path',
-}))
+const { push } = vi.hoisted(() => ({ push: vi.fn() }))
+vi.mock('expo-router', () => ({ router: { push } }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
 ).IS_REACT_ACT_ENVIRONMENT = true
@@ -54,12 +46,14 @@ describe('TabBills component', () => {
       id: 'bill-2',
       title: 'Tiền thuê tháng 03/2026',
       amount: 15_000_000,
-      dueDate: '2026-03-05T00:00:00.000Z',
+      dueDate: '2099-03-05T00:00:00.000Z',
       status: 'unpaid',
     },
   ]
 
-  it('renders cost breakdown empty explanation when no contract or positive expenses', () => {
+  const render = (
+    props: Partial<Parameters<typeof TabBills>[0]>
+  ): ReactTestRenderer => {
     let tree: ReactTestRenderer | undefined
     act(() => {
       tree = create(
@@ -68,30 +62,71 @@ describe('TabBills component', () => {
           bills: [],
           firstMonthPaid: false,
           activeContract: null,
+          ...props,
         })
       )
     })
+    return tree!
+  }
 
-    const text = textOf(tree!.root)
-    expect(text).toContain('Chưa có dữ liệu phân bổ chi phí hàng tháng')
+  it('shows empty state without summary cards or chart when there are no bills', () => {
+    const text = textOf(render({}).root)
+    expect(text).toContain('Chưa có hóa đơn nào cần thanh toán')
+    expect(text).not.toContain('Cần thanh toán')
+    expect(text).not.toContain('Phân bổ chi phí')
   })
 
-  it('renders cost breakdown when activeContract has monthlyRent', () => {
-    let tree: ReactTestRenderer | undefined
-    act(() => {
-      tree = create(
-        createElement(TabBills, {
-          role: 'tenant',
-          bills: mockBills,
-          firstMonthPaid: false,
-          activeContract: { monthlyRent: 15_000_000, deposit: 15_000_000 },
-        })
-      )
-    })
+  it('shows summary of unpaid and paid bills with unified status label', () => {
+    const text = textOf(render({ bills: mockBills }).root)
+    expect(text).toContain('Cần thanh toán')
+    expect(text).toMatch(/1\s+hóa đơn/)
+    expect(text).toContain('Chưa thanh toán')
+    expect(text).not.toContain('Chờ thanh toán')
+    expect(text).not.toContain('Xuất PDF')
+  })
 
-    const text = textOf(tree!.root)
-    expect(text).toContain('Tiền thuê')
-    expect(text).toContain('15.000.000')
+  it('lists unpaid bills before paid and routes Thanh toán to the contract', () => {
+    const tree = render({
+      bills: [
+        { ...mockBills[0]!, contractId: 'abc' },
+        { ...mockBills[1]!, contractId: 'abc' },
+      ],
+    })
+    const titles = tree.root
+      .findAll(n => (n.type as unknown) === 'Text')
+      .map(n => textOf(n))
+    expect(titles.indexOf('Tiền thuê tháng 03/2026')).toBeLessThan(
+      titles.indexOf('Tiền cọc giữ chỗ')
+    )
+    const pay = tree.root.findAll(
+      n =>
+        (n.type as unknown) === 'Pressable' && textOf(n).includes('Thanh toán')
+    )
+    expect(pay).toHaveLength(1)
+    act(() => pay[0]!.props.onPress())
+    expect(push).toHaveBeenCalledWith('/contracts/abc')
+  })
+
+  it('labels unpaid bills with a past due date as overdue', () => {
+    const text = textOf(
+      render({
+        bills: [{ ...mockBills[1]!, dueDate: '2020-01-01T00:00:00.000Z' }],
+      }).root
+    )
+    expect(text).toContain('Quá hạn thanh toán')
+    expect(text).not.toContain('Chưa thanh toán')
+  })
+
+  it('landlord view has no hard-coded chart or profit card', () => {
+    const text = textOf(
+      render({
+        role: 'landlord',
+        activeContract: { monthlyRent: 15_000_000, deposit: 15_000_000 },
+      }).root
+    )
+    expect(text).toContain('Khoản thu & dòng tiền')
+    expect(text).not.toContain('Phân tích lợi nhuận')
+    expect(text).not.toContain('Báo cáo doanh thu ròng')
   })
 
   it('does not contain banned terms (Techcombank, PayOS, ký quỹ)', () => {
@@ -113,5 +148,28 @@ describe('TabBills component', () => {
     expect(text).not.toMatch(/ký quỹ/i)
     expect(text).not.toMatch(/khóa bảo chứng/i)
     expect(text).toContain('Ví Mộc')
+  })
+
+  it('shows the contract code once and opens the receipt only for paid bills with a hash', () => {
+    const tree = render({
+      bills: [
+        { ...mockBills[0]!, contractCode: 'HD-APP-123456' },
+        { ...mockBills[1]!, contractCode: 'HD-APP-123456', contractId: 'abc' },
+      ],
+    })
+    const codeNodes = tree.root.findAll(
+      n => (n.type as unknown) === 'Text' && textOf(n) === 'HD-APP-123456'
+    )
+    expect(codeNodes).toHaveLength(1)
+    expect(textOf(tree.root)).not.toContain('Mã tham chiếu')
+
+    const receiptBtn = tree.root.findAll(
+      n =>
+        (n.type as unknown) === 'Pressable' && textOf(n).trim() === 'Biên nhận'
+    )
+    expect(receiptBtn).toHaveLength(1)
+    act(() => receiptBtn[0]!.props.onPress())
+    expect(textOf(tree.root)).toContain('Biên nhận thanh toán')
+    expect(textOf(tree.root)).toContain(mockBills[0]!.txHash!)
   })
 })

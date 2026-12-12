@@ -172,7 +172,7 @@ export function JourneyScreen(): React.ReactElement {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 20,
-          paddingBottom: 96,
+          paddingBottom: 112,
         }}
         className="flex-1 bg-transparent"
       >
@@ -255,8 +255,15 @@ export function JourneyScreen(): React.ReactElement {
                       {item.propertyTitle}
                     </Text>
                     {item.code ? (
-                      <Text className="font-body text-xs text-muted">
-                        {`Mã hợp đồng: ${item.code}`}
+                      <Text
+                        numberOfLines={1}
+                        className="font-body text-xs text-muted"
+                      >
+                        {`Mã hợp đồng: ${
+                          item.code.length > 16
+                            ? `${item.code.slice(0, 10)}...${item.code.slice(-4)}`
+                            : item.code
+                        }`}
                       </Text>
                     ) : null}
                   </View>
@@ -349,6 +356,18 @@ export function JourneyScreen(): React.ReactElement {
                         </Text>
                       </Pressable>
                     </View>
+                  </View>
+                ) : null}
+                {canNavToDetail || canNavToContract ? (
+                  <View className="flex-row items-center justify-end gap-1 pt-1">
+                    <Text className="font-semibold text-[11px] text-primary">
+                      Xem chi tiết
+                    </Text>
+                    <Ionicons
+                      name="chevron-forward"
+                      size={13}
+                      color="#C65A3A"
+                    />
                   </View>
                 ) : null}
               </Pressable>
