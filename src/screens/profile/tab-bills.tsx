@@ -66,7 +66,9 @@ export function TabBills({
             onPress={handlePdfExport}
             className="bg-surface border border-border rounded-xl px-3 py-2 min-h-[36px] justify-center active:bg-surface-muted"
           >
-            <Text className="font-bold text-xs text-fg">Xuất PDF</Text>
+            <Text className="font-display text-xs text-fg px-0.5">
+              Xuất PDF
+            </Text>
           </Pressable>
         </View>
 

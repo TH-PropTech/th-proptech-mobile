@@ -92,7 +92,9 @@ export function ProfileHeader({
         className="min-h-11 flex-row items-center justify-center gap-1.5 rounded-xl border border-border bg-surface-muted active:opacity-70"
       >
         <Ionicons name="create-outline" size={16} color={themeColors.primary} />
-        <Text className="text-xs font-bold text-primary">Sửa hồ sơ</Text>
+        <Text className="font-display text-xs text-primary px-0.5">
+          Sửa hồ sơ
+        </Text>
       </Pressable>
 
       {/* Mount khi mở để form luôn khởi tạo lại từ dữ liệu hiện tại */}
