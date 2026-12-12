@@ -27,13 +27,24 @@ vi.mock('react-native', () => ({
     data: unknown[]
     renderItem: (info: { item: unknown }) => ReactNode
     contentContainerStyle?: unknown
+    onEndReached?: () => void
+    onEndReachedThreshold?: number
+    ListFooterComponent?: ReactNode
+    ListEmptyComponent?: ReactNode
   }) =>
     createElement(
       'FlatList',
-      { contentContainerStyle: props.contentContainerStyle },
-      props.data.map((item, idx) =>
-        createElement('Item', { key: idx }, props.renderItem({ item }))
-      )
+      {
+        contentContainerStyle: props.contentContainerStyle,
+        onEndReached: props.onEndReached,
+        onEndReachedThreshold: props.onEndReachedThreshold,
+      },
+      props.data.length === 0
+        ? props.ListEmptyComponent
+        : props.data.map((item, idx) =>
+            createElement('Item', { key: idx }, props.renderItem({ item }))
+          ),
+      props.ListFooterComponent
     ),
   Pressable: 'Pressable',
   RefreshControl: 'RefreshControl',
@@ -80,42 +91,50 @@ vi.mock('./components/explore-map-view', () => ({
   ExploreMapView: 'ExploreMapView',
 }))
 
+const mockState = {
+  query: '',
+  setQuery: vi.fn(),
+  triggerSearch: vi.fn(),
+  showFilters: false,
+  setShowFilters: vi.fn(),
+  onlyAvailable: false,
+  setOnlyAvailable: vi.fn(),
+  selectedCity: undefined,
+  setSelectedCity: vi.fn(),
+  maxPrice: undefined,
+  setMaxPrice: vi.fn(),
+  selectedBeds: undefined,
+  setSelectedBeds: vi.fn(),
+  selectedAmenities: [],
+  setSelectedAmenities: vi.fn(),
+  resetFilters: vi.fn(),
+  viewMode: 'list' as 'list' | 'map',
+  setViewMode: vi.fn(),
+  mapRegion: {
+    latitude: 10.77,
+    longitude: 106.7,
+    latitudeDelta: 0.1,
+    longitudeDelta: 0.1,
+  },
+  setMapRegion: vi.fn(),
+  filtered: [sampleProperty],
+  allProperties: [sampleProperty],
+  loadingProperties: false,
+  loadingMore: false,
+  hasMore: true,
+  page: 1,
+  error: null as string | null,
+  refreshing: false,
+  refresh: vi.fn(),
+  retry: vi.fn(),
+  loadMore: vi.fn(),
+  selectedMapProp: null,
+  setSelectedMapProp: vi.fn(),
+  handleOpenMap: vi.fn(),
+}
+
 vi.mock('./use-explore-state', () => ({
-  useExploreState: () => ({
-    query: '',
-    setQuery: vi.fn(),
-    triggerSearch: vi.fn(),
-    showFilters: false,
-    setShowFilters: vi.fn(),
-    onlyAvailable: false,
-    setOnlyAvailable: vi.fn(),
-    selectedCity: undefined,
-    setSelectedCity: vi.fn(),
-    maxPrice: undefined,
-    setMaxPrice: vi.fn(),
-    selectedBeds: undefined,
-    setSelectedBeds: vi.fn(),
-    selectedAmenities: [],
-    setSelectedAmenities: vi.fn(),
-    resetFilters: vi.fn(),
-    viewMode: 'list',
-    setViewMode: vi.fn(),
-    mapRegion: {
-      latitude: 10.77,
-      longitude: 106.7,
-      latitudeDelta: 0.1,
-      longitudeDelta: 0.1,
-    },
-    setMapRegion: vi.fn(),
-    filtered: [sampleProperty],
-    allProperties: [sampleProperty],
-    loadingProperties: false,
-    refreshing: false,
-    refresh: vi.fn(),
-    selectedMapProp: null,
-    setSelectedMapProp: vi.fn(),
-    handleOpenMap: vi.fn(),
-  }),
+  useExploreState: () => mockState,
 }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -145,5 +164,37 @@ describe('ExploreScreen', () => {
       .findAllByType('Text' as never)
       .map(t => String(t.props.children))
     expect(allTexts).not.toContain('So sánh ngay')
+    expect(flatList.props.onEndReached).toBe(mockState.loadMore)
+    expect(flatList.props.onEndReachedThreshold).toBe(0.4)
+  })
+
+  it('renders footer spinner when loadingMore is true', () => {
+    mockState.loadingMore = true
+    let renderer!: ReactTestRenderer
+    act(() => {
+      renderer = create(createElement(ExploreScreen))
+    })
+
+    const spinners = renderer.root.findAllByType('ActivityIndicator' as never)
+    expect(spinners.length).toBeGreaterThanOrEqual(1)
+    mockState.loadingMore = false
+  })
+
+  it('renders error EmptyState with retry action when error is set', () => {
+    mockState.filtered = []
+    mockState.error = 'Mất kết nối mạng'
+    let renderer!: ReactTestRenderer
+    act(() => {
+      renderer = create(createElement(ExploreScreen))
+    })
+
+    const empty = renderer.root.findByType('EmptyState' as never)
+    expect(empty.props.title).toBe('Không thể tải danh sách căn hộ')
+    expect(empty.props.message).toBe('Mất kết nối mạng')
+    expect(empty.props.actionLabel).toBe('Thử lại')
+    expect(empty.props.onAction).toBe(mockState.retry)
+
+    mockState.filtered = [sampleProperty]
+    mockState.error = null
   })
 })

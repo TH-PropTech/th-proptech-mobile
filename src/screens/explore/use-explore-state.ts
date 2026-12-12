@@ -1,14 +1,50 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { Alert, Linking, Platform } from 'react-native'
 import { mobileRepository } from '@/data/repository'
 import { filterProperties } from '@/domain/property-filter'
 import type { PropertyDetail, PropertyFilters } from '@/domain/types'
 
+export const EXPLORE_LIST_PAGE_LIMIT = 15
+export const EXPLORE_MAP_VIEW_LIMIT = 100
+
+function computeHasMore(
+  loadedCount: number,
+  pageSize: number,
+  total: number | null,
+  lastBatchLength: number
+): boolean {
+  if (total !== null) {
+    return loadedCount < total
+  }
+  return lastBatchLength === pageSize
+}
+
+function mergeUniqueById(
+  existing: PropertyDetail[],
+  incoming: PropertyDetail[]
+): PropertyDetail[] {
+  const seen = new Set(existing.map(item => item.id))
+  const merged = [...existing]
+  for (const item of incoming) {
+    if (!seen.has(item.id)) {
+      seen.add(item.id)
+      merged.push(item)
+    }
+  }
+  return merged
+}
+
 export interface UseExploreStateResult {
   allProperties: PropertyDetail[]
   loadingProperties: boolean
+  loadingMore: boolean
+  hasMore: boolean
+  page: number
+  error: string | null
   refreshing: boolean
   refresh: () => void
+  retry: () => void
+  loadMore: () => void
   filtered: PropertyDetail[]
   viewMode: 'list' | 'map'
   setViewMode: React.Dispatch<React.SetStateAction<'list' | 'map'>>
@@ -52,6 +88,10 @@ export interface UseExploreStateResult {
 export function useExploreState(): UseExploreStateResult {
   const [allProperties, setAllProperties] = useState<PropertyDetail[]>([])
   const [loadingProperties, setLoadingProperties] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
+  const [page, setPage] = useState(1)
+  const [error, setError] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -59,6 +99,17 @@ export function useExploreState(): UseExploreStateResult {
   const [selectedMapProp, setSelectedMapProp] = useState<PropertyDetail | null>(
     null
   )
+
+  const requestVersionRef = useRef(0)
+  const loadingMoreRef = useRef(false)
+  const allPropertiesRef = useRef<PropertyDetail[]>([])
+  const viewModeRef = useRef(viewMode)
+  viewModeRef.current = viewMode
+
+  const updateAllProperties = useCallback((next: PropertyDetail[]): void => {
+    allPropertiesRef.current = next
+    setAllProperties(next)
+  }, [])
 
   // Filter states
   const [query, setQuery] = useState('')
@@ -115,48 +166,181 @@ export function useExploreState(): UseExploreStateResult {
 
   const amenitiesKey = selectedAmenities.join(',')
 
-  // Load data reactively based on filters
-  useEffect(() => {
-    const filters: PropertyFilters = {
+  const currentFilters = useMemo<PropertyFilters>(
+    () => ({
       query: debouncedQuery || undefined,
       city: selectedCity,
       maxPrice,
       bedrooms: selectedBeds,
       onlyAvailable,
       amenities: selectedAmenities,
-    }
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [
+      debouncedQuery,
+      selectedCity,
+      maxPrice,
+      selectedBeds,
+      onlyAvailable,
+      amenitiesKey,
+    ]
+  )
 
-    // Bộ lọc đổi giữa chừng thì bỏ kết quả cũ, không để nó ghi đè kết quả mới.
-    let stale = false
+  // Load page 1 reactively when filters or reloadKey change
+  useEffect(() => {
+    const currentVersion = ++requestVersionRef.current
+    const initialLimit =
+      viewModeRef.current === 'map'
+        ? EXPLORE_MAP_VIEW_LIMIT
+        : EXPLORE_LIST_PAGE_LIMIT
+
+    loadingMoreRef.current = false
+    setLoadingMore(false)
+    setPage(1)
+    setHasMore(true)
+    setError(null)
     setLoadingProperties(true)
-    const propertiesLoad = mobileRepository
-      .listProperties(filters)
-      .then(data => {
-        if (!stale) setAllProperties(data)
+
+    mobileRepository
+      .listPropertiesPage(currentFilters, { page: 1, limit: initialLimit })
+      .then(({ items, total }) => {
+        if (requestVersionRef.current !== currentVersion) return
+        updateAllProperties(items)
+        setPage(1)
+        setHasMore(
+          computeHasMore(items.length, initialLimit, total, items.length)
+        )
+      })
+      .catch(err => {
+        if (requestVersionRef.current !== currentVersion) return
+        updateAllProperties([])
+        setHasMore(false)
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải danh sách căn hộ. Vui lòng thử lại.'
+        )
       })
       .finally(() => {
-        if (!stale) setLoadingProperties(false)
+        if (requestVersionRef.current !== currentVersion) return
+        setLoadingProperties(false)
+        setRefreshing(false)
       })
-    void propertiesLoad.then(() => {
-      if (!stale) setRefreshing(false)
-    })
+
     return (): void => {
-      stale = true
+      requestVersionRef.current += 1
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFilters, reloadKey, updateAllProperties])
+
+  // Ensure Map View has enough markers when switching from paginated List View
+  useEffect(() => {
+    if (viewMode !== 'map' || !hasMore || loadingProperties || error !== null) {
+      return
+    }
+    const currentVersion = ++requestVersionRef.current
+    loadingMoreRef.current = false
+    setLoadingMore(false)
+    setLoadingProperties(true)
+
+    mobileRepository
+      .listPropertiesPage(currentFilters, {
+        page: 1,
+        limit: EXPLORE_MAP_VIEW_LIMIT,
+      })
+      .then(({ items, total }) => {
+        if (requestVersionRef.current !== currentVersion) return
+        updateAllProperties(items)
+        setPage(1)
+        setHasMore(
+          computeHasMore(
+            items.length,
+            EXPLORE_MAP_VIEW_LIMIT,
+            total,
+            items.length
+          )
+        )
+      })
+      .catch(err => {
+        if (requestVersionRef.current !== currentVersion) return
+        setError(
+          err instanceof Error
+            ? err.message
+            : 'Không thể tải danh sách căn hộ. Vui lòng thử lại.'
+        )
+      })
+      .finally(() => {
+        if (requestVersionRef.current !== currentVersion) return
+        setLoadingProperties(false)
+      })
   }, [
-    debouncedQuery,
-    selectedCity,
-    maxPrice,
-    selectedBeds,
-    onlyAvailable,
-    amenitiesKey,
-    reloadKey,
+    viewMode,
+    hasMore,
+    loadingProperties,
+    error,
+    currentFilters,
+    updateAllProperties,
+  ])
+
+  const loadMore = useCallback((): void => {
+    if (
+      loadingProperties ||
+      loadingMoreRef.current ||
+      !hasMore ||
+      error !== null
+    ) {
+      return
+    }
+    const currentVersion = requestVersionRef.current
+    const nextPage = page + 1
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+
+    mobileRepository
+      .listPropertiesPage(currentFilters, {
+        page: nextPage,
+        limit: EXPLORE_LIST_PAGE_LIMIT,
+      })
+      .then(({ items, total }) => {
+        if (requestVersionRef.current !== currentVersion) return
+        const merged = mergeUniqueById(allPropertiesRef.current, items)
+        updateAllProperties(merged)
+        setPage(nextPage)
+        setHasMore(
+          computeHasMore(
+            merged.length,
+            EXPLORE_LIST_PAGE_LIMIT,
+            total,
+            items.length
+          )
+        )
+      })
+      .catch(() => {
+        // Keep already loaded items on loadMore failure so user can scroll again to retry
+      })
+      .finally(() => {
+        if (requestVersionRef.current === currentVersion) {
+          loadingMoreRef.current = false
+          setLoadingMore(false)
+        }
+      })
+  }, [
+    loadingProperties,
+    hasMore,
+    error,
+    page,
+    currentFilters,
+    updateAllProperties,
   ])
 
   /** Vuốt xuống: tải lại theo bộ lọc hiện tại, giữ danh sách cũ trong lúc chờ. */
   const refresh = useCallback((): void => {
+    setError(null)
     setRefreshing(true)
+    setReloadKey(key => key + 1)
+  }, [])
+
+  const retry = useCallback((): void => {
+    setError(null)
     setReloadKey(key => key + 1)
   }, [])
 
@@ -214,8 +398,14 @@ export function useExploreState(): UseExploreStateResult {
   return {
     allProperties,
     loadingProperties,
+    loadingMore,
+    hasMore,
+    page,
+    error,
     refreshing,
     refresh,
+    retry,
+    loadMore,
     filtered,
     viewMode,
     setViewMode,
