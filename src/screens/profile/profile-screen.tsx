@@ -291,6 +291,8 @@ export function ProfileScreen(): React.ReactElement {
               <TabBills
                 role={state.role}
                 bills={state.bills}
+                failedContracts={state.failedBillContracts}
+                onRetryBills={state.retryBills}
                 firstMonthPaid={state.firstMonthPaid}
                 activeContract={state.activeContract}
               />

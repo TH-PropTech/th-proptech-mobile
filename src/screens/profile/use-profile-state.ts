@@ -15,7 +15,16 @@ import {
   getMobileContracts,
   type MobileContract,
 } from '@/features/contracts/api/contracts-api'
-import { contractToBills } from './rental-journey'
+import {
+  getMobilePayments,
+  type MobilePayment,
+} from '@/features/payments/api/payments-api'
+import {
+  contractName,
+  contractToBills,
+  contractsForBills,
+  paymentsToBills,
+} from './rental-journey'
 import { apiClient } from '@/shared/api/api-client'
 
 export function pickActiveContract(
@@ -49,6 +58,12 @@ export function useProfileState(): UseProfileStateResult {
 
   // Contracts & Bills
   const [contracts, setContracts] = useState<MobileContract[]>([])
+
+  // Thanh toán thật theo hợp đồng; hợp đồng lỗi nằm trong failedBillIds.
+  const [paymentsByContract, setPaymentsByContract] = useState<
+    Record<string, MobilePayment[]>
+  >({})
+  const [failedBillIds, setFailedBillIds] = useState<string[]>([])
 
   // KYC States
   const isKycVerified = user.kycStatus === 'verified'
@@ -109,9 +124,51 @@ export function useProfileState(): UseProfileStateResult {
     [contracts]
   )
 
+  const billContracts = useMemo(() => contractsForBills(contracts), [contracts])
+
+  // shortcut: một request/hợp đồng, đủ cho vài căn; >10 hợp đồng thì cần endpoint gộp theo người thuê.
+  const loadPayments = useCallback(async (): Promise<void> => {
+    const targets = billContracts.filter(c => c.status !== 'draft')
+    const results = await Promise.allSettled(
+      targets.map(c => getMobilePayments(c._id))
+    )
+    const next: Record<string, MobilePayment[]> = {}
+    const failed: string[] = []
+    results.forEach((r, i) => {
+      const id = targets[i]?._id
+      if (!id) return
+      if (r.status === 'fulfilled') {
+        next[id] = Array.isArray(r.value) ? r.value : []
+      } else {
+        failed.push(id)
+      }
+    })
+    setPaymentsByContract(next)
+    setFailedBillIds(failed)
+  }, [billContracts])
+
+  useEffect(() => {
+    if (role === 'tenant') void loadPayments()
+  }, [role, loadPayments])
+
   const bills = useMemo(
-    () => (activeContract ? contractToBills(activeContract) : []),
-    [activeContract]
+    () =>
+      billContracts.flatMap(c => {
+        if (failedBillIds.includes(c._id)) return []
+        const real = paymentsByContract[c._id]
+        return real && real.length > 0
+          ? paymentsToBills(real, c)
+          : contractToBills(c)
+      }),
+    [billContracts, paymentsByContract, failedBillIds]
+  )
+
+  const failedBillContracts = useMemo(
+    () =>
+      billContracts
+        .filter(c => failedBillIds.includes(c._id))
+        .map(c => ({ id: c._id, name: contractName(c) })),
+    [billContracts, failedBillIds]
   )
 
   const firstMonthPaid = useMemo(
@@ -226,6 +283,8 @@ export function useProfileState(): UseProfileStateResult {
     firstMonthPaid,
     blockchainLogs,
     bills,
+    failedBillContracts,
+    retryBills: loadPayments,
     hasPasskey,
     setHasPasskey,
     activeSessions,
