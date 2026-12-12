@@ -194,6 +194,41 @@ export function ProfileScreen(): React.ReactElement {
           </View>
         )}
 
+        {/* Appointments Quick Access (both Tenant & Landlord) */}
+        <View className="border-b border-border bg-surface px-4 py-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Lịch hẹn xem nhà"
+            onPress={() => router.push('/profile/appointments' as Href)}
+            className="flex-row items-center justify-between rounded-2xl border border-border bg-surface-muted px-4 py-3 active:opacity-85"
+          >
+            <View className="flex-row items-center gap-3">
+              <View className="h-9 w-9 rounded-xl bg-primary-soft items-center justify-center">
+                <Ionicons
+                  name="calendar-outline"
+                  size={18}
+                  color={themeColors.primary}
+                />
+              </View>
+              <View>
+                <Text className="text-xs font-bold text-fg">
+                  Lịch hẹn xem nhà
+                </Text>
+                <Text className="text-[11px] text-muted">
+                  {state.role === 'landlord'
+                    ? 'Duyệt, từ chối và theo dõi lịch hẹn từ khách'
+                    : 'Theo dõi trạng thái và hủy lịch hẹn đã đặt'}
+                </Text>
+              </View>
+            </View>
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={themeColors.muted}
+            />
+          </Pressable>
+        </View>
+
         {/* Tab Navigation */}
         <View className="flex-row bg-surface border-b border-border px-2">
           {TABS.map(tab => {

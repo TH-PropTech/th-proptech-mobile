@@ -74,21 +74,40 @@ export function JourneyScreen(): React.ReactElement {
         <AppHeader
           title="Hồ sơ thuê"
           actions={
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Hợp đồng của tôi"
-              onPress={() => router.push('/contracts' as Href)}
-              className="min-h-[44px] flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 active:bg-surface-muted"
-            >
-              <Ionicons
-                name="document-text-outline"
-                size={16}
-                color="#2B211E"
-              />
-              <Text numberOfLines={1} className="font-semibold text-xs text-fg">
-                Hợp đồng
-              </Text>
-            </Pressable>
+            <View className="flex-row items-center gap-2">
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Lịch hẹn xem nhà"
+                onPress={() => router.push('/profile/appointments' as Href)}
+                className="min-h-[44px] flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 active:bg-surface-muted"
+              >
+                <Ionicons name="calendar-outline" size={16} color="#2B211E" />
+                <Text
+                  numberOfLines={1}
+                  className="font-semibold text-xs text-fg"
+                >
+                  Lịch hẹn
+                </Text>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Hợp đồng của tôi"
+                onPress={() => router.push('/contracts' as Href)}
+                className="min-h-[44px] flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 active:bg-surface-muted"
+              >
+                <Ionicons
+                  name="document-text-outline"
+                  size={16}
+                  color="#2B211E"
+                />
+                <Text
+                  numberOfLines={1}
+                  className="font-semibold text-xs text-fg"
+                >
+                  Hợp đồng
+                </Text>
+              </Pressable>
+            </View>
           }
         />
       </View>

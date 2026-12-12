@@ -1,8 +1,8 @@
-import React from 'react'
-import { Pressable, Text, TextInput, View, Alert } from 'react-native'
+import React, { useState } from 'react'
+import { Modal, Pressable, Text, TextInput, View, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
-import type { JourneyStep } from '@/domain/types'
+import type { Booking, JourneyStep } from '@/domain/types'
 
 export interface LandlordActionCardsProps {
   steps: JourneyStep[]
@@ -14,7 +14,9 @@ export interface LandlordActionCardsProps {
   }
   signature: string
   setSignature: (val: string) => void
-  handleApproveBooking: () => void
+  pendingBooking?: Booking | null
+  handleApproveBooking: () => void | Promise<void>
+  handleRejectBooking?: (reason: string) => void | Promise<void>
   handleConfirmLandlordDeposit: () => void
   setShowSignModal: (val: boolean) => void
   handleConfirmLandlordHandover: () => void
@@ -29,7 +31,9 @@ export function LandlordActionCards({
   handoverChecklist,
   signature,
   setSignature,
+  pendingBooking,
   handleApproveBooking,
+  handleRejectBooking,
   handleConfirmLandlordDeposit,
   setShowSignModal,
   handleConfirmLandlordHandover,
@@ -42,6 +46,9 @@ export function LandlordActionCards({
   const paymentStep = steps.find(s => s.id === 'payment')
   const handoverStep = steps.find(s => s.id === 'handover')
 
+  const [showRejectModal, setShowRejectModal] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+
   return (
     <>
       {bookingStep?.status === 'current' && (
@@ -50,26 +57,83 @@ export function LandlordActionCards({
             Duyệt yêu cầu lịch xem căn hộ
           </Text>
           <Text className="font-body text-xs text-muted leading-5">
-            Khách thuê đang chờ bạn duyệt yêu cầu đặt lịch hẹn xem căn hộ lúc
-            14:00 ngày 15/06/2026.
+            {pendingBooking
+              ? `Khách thuê đang chờ bạn duyệt lịch hẹn xem "${pendingBooking.propertyTitle}" lúc ${pendingBooking.visitAt}.`
+              : 'Khách thuê đang chờ bạn duyệt yêu cầu đặt lịch hẹn xem căn hộ.'}
           </Text>
           <View className="flex-row gap-3.5 mt-2">
             <Button
               className="flex-1"
               variant="secondary"
-              onPress={() => Alert.alert('Thông báo', 'Đã từ chối lịch hẹn')}
+              onPress={() => setShowRejectModal(true)}
             >
               Từ chối
             </Button>
             <Button
               className="flex-1 bg-accent-DEFAULT"
-              onPress={handleApproveBooking}
+              onPress={() => void handleApproveBooking()}
             >
               Duyệt lịch hẹn
             </Button>
           </View>
         </View>
       )}
+
+      <Modal
+        visible={showRejectModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowRejectModal(false)}
+      >
+        <View className="flex-1 bg-black/50 justify-center px-5">
+          <View className="bg-surface rounded-2xl p-5 gap-3 border border-border">
+            <Text className="font-display font-bold text-base text-fg">
+              Từ chối lịch hẹn
+            </Text>
+            <Text className="text-xs text-muted">
+              Vui lòng nhập lý do từ chối để khách thuê nắm được thông tin.
+            </Text>
+            <TextInput
+              value={rejectReason}
+              onChangeText={setRejectReason}
+              placeholder="Nhập lý do từ chối..."
+              multiline
+              numberOfLines={3}
+              className="border border-border rounded-xl p-3 text-sm text-fg bg-white min-h-[80px]"
+              textAlignVertical="top"
+            />
+            <View className="flex-row gap-3 mt-1">
+              <Button
+                className="flex-1"
+                variant="secondary"
+                onPress={() => {
+                  setShowRejectModal(false)
+                  setRejectReason('')
+                }}
+              >
+                Hủy
+              </Button>
+              <Button
+                className="flex-1"
+                onPress={() => {
+                  const trimmed = rejectReason.trim()
+                  if (!trimmed) {
+                    Alert.alert('Lưu ý', 'Vui lòng nhập lý do từ chối.')
+                    return
+                  }
+                  setShowRejectModal(false)
+                  setRejectReason('')
+                  if (handleRejectBooking) {
+                    void handleRejectBooking(trimmed)
+                  }
+                }}
+              >
+                Xác nhận
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {depositStep?.status === 'current' && (
         <View className="bg-warning-soft border border-warning/30 rounded-2xl p-5 gap-3">
