@@ -419,6 +419,7 @@ export function HomeScreen(): React.ReactElement {
         visible={isRecOpen}
         onClose={() => setIsRecOpen(false)}
         recommendation={recommendation}
+        isAuthenticated={authenticated}
       />
     </Screen>
   )
