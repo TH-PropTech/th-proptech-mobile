@@ -2,14 +2,13 @@ import { createElement } from 'react'
 import { act, create } from 'react-test-renderer'
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 
-import { useProfileState, pickActiveContract } from './use-profile-state'
+import { useProfileState } from './use-profile-state'
 import type { UseProfileStateResult } from './types'
 
 const mocks = vi.hoisted(() => ({
   mockAlert: vi.fn(),
   mockReplace: vi.fn(),
   mockPush: vi.fn(),
-  getMobileContractsMock: vi.fn(),
   apiClientGet: vi.fn(),
   apiClientPut: vi.fn(),
   apiClientPatch: vi.fn(),
@@ -48,10 +47,6 @@ vi.mock('@/hooks/use-app', () => ({
     },
     signOut: vi.fn(),
   }),
-}))
-
-vi.mock('@/features/contracts/api/contracts-api', () => ({
-  getMobileContracts: mocks.getMobileContractsMock,
 }))
 
 vi.mock('@/shared/api/api-client', () => ({
@@ -114,63 +109,32 @@ describe('useProfileState', () => {
     })
   })
 
-  it('3-state loading: starts loading and transitions to ready on success', async () => {
-    mocks.getMobileContractsMock.mockResolvedValueOnce([
-      {
-        _id: 'ctr-1',
-        contractCode: 'CTR-001',
-        propertyTitle: 'Căn hộ A',
-        status: 'active',
-        monthlyRent: 8000000,
-        deposit: 8000000,
-        signedByTenant: true,
-        signedByLandlord: true,
-        startDate: '2026-11-01',
-        paymentDay: 5,
-        contractHash: '0xabc123',
-        blockchainAddress: null,
-      },
-    ])
-
+  it('chỉ tải phiên và tùy chọn thông báo, không gọi /contracts hay /payments', async () => {
     const getHook = mount()
-    expect(getHook().status).toBe('loading')
-
     await flush()
 
-    expect(getHook().status).toBe('ready')
-    expect(getHook().contracts).toHaveLength(1)
-    expect(getHook().activeContract?._id).toBe('ctr-1')
-    expect(getHook().firstMonthPaid).toBe(true)
-    expect(getHook().bills).toHaveLength(2)
-    expect(getHook().blockchainLogs).toHaveLength(1)
+    const paths = mocks.apiClientGet.mock.calls.map(c => String(c[0]))
+    expect(paths.sort()).toEqual([
+      '/users/me/notification-preferences',
+      '/users/me/sessions',
+    ])
+    expect(getHook().activeSessions).toHaveLength(2)
+    expect(getHook().notifChannels).toEqual({ email: true, push: false })
   })
 
-  it('3-state loading: transitions to error on failure and recovers with retry', async () => {
-    mocks.getMobileContractsMock.mockRejectedValueOnce(
-      new Error('Mạng không ổn định')
-    )
-
+  it('retry tải lại phiên và tùy chọn thông báo', async () => {
     const getHook = mount()
     await flush()
-
-    expect(getHook().status).toBe('error')
-    expect(getHook().errorMessage).toBe('Mạng không ổn định')
-    expect(getHook().contracts).toHaveLength(0)
-
-    // Retry happy path
-    mocks.getMobileContractsMock.mockResolvedValueOnce([])
+    mocks.apiClientGet.mockClear()
 
     await act(async () => {
-      getHook().retry()
-      await Promise.resolve()
+      await getHook().retry()
     })
 
-    expect(getHook().status).toBe('ready')
-    expect(getHook().errorMessage).toBeNull()
+    expect(mocks.apiClientGet).toHaveBeenCalledTimes(2)
   })
 
   it('notification channel toggle: optimistic update with rollback on failure', async () => {
-    mocks.getMobileContractsMock.mockResolvedValue([])
     mocks.apiClientPut.mockRejectedValueOnce(new Error('Server 500'))
 
     const getHook = mount()
@@ -192,7 +156,6 @@ describe('useProfileState', () => {
   })
 
   it('session revocation: deletes from API and removes from list', async () => {
-    mocks.getMobileContractsMock.mockResolvedValue([])
     mocks.apiClientDelete.mockResolvedValueOnce({})
 
     const getHook = mount()
@@ -207,18 +170,5 @@ describe('useProfileState', () => {
     expect(mocks.apiClientDelete).toHaveBeenCalledWith('/users/me/sessions/s-2')
     expect(getHook().activeSessions).toHaveLength(1)
     expect(getHook().activeSessions[0]?.id).toBe('s-1')
-  })
-
-  it('pickActiveContract prioritizes active contract, then pending', () => {
-    const contracts = [
-      { _id: '1', status: 'draft' },
-      { _id: '2', status: 'active' },
-      { _id: '3', status: 'deposit-paid' },
-    ] as never
-
-    expect(pickActiveContract(contracts)?._id).toBe('2')
-    expect(pickActiveContract([contracts[0], contracts[2]])?._id).toBe('3')
-    expect(pickActiveContract([contracts[0]])?._id).toBe('1')
-    expect(pickActiveContract([])).toBeNull()
   })
 })

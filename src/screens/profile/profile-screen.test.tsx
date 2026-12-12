@@ -15,7 +15,6 @@ const mocks = vi.hoisted(() => ({
   retry: vi.fn().mockResolvedValue(undefined),
   handleSignOut: vi.fn(),
   handleRoleChange: vi.fn(),
-  handleToggleLogExpand: vi.fn(),
   handleRevokeSession: vi.fn(),
   handleToggleNotifChannel: vi.fn(),
   syncKycStatus: vi.fn().mockResolvedValue(undefined),
@@ -27,7 +26,6 @@ vi.mock('react-native', () => ({
   ScrollView: 'ScrollView',
   Text: 'Text',
   View: 'View',
-  ActivityIndicator: 'ActivityIndicator',
 }))
 
 vi.mock('@expo/vector-icons', () => ({
@@ -47,11 +45,6 @@ vi.mock('react-native-safe-area-context', () => ({
 vi.mock('@/shared/ui/screen', () => ({
   Screen: ({ children }: { children: ReactNode }) =>
     createElement('Screen', null, children),
-}))
-
-vi.mock('@/shared/ui/button', () => ({
-  Button: ({ children }: { children: ReactNode }) =>
-    createElement('Button', null, children),
 }))
 
 vi.mock('@/hooks/use-app', () => ({
@@ -97,14 +90,6 @@ vi.mock('./profile-header', () => ({
   ProfileHeader: () => createElement('ProfileHeader'),
 }))
 
-vi.mock('./tab-bills', () => ({
-  TabBills: () => createElement('TabBills'),
-}))
-
-vi.mock('./tab-blockchain', () => ({
-  TabBlockchain: () => createElement('TabBlockchain'),
-}))
-
 vi.mock('./tab-security', () => ({
   TabSecurity: () => createElement('TabSecurity'),
 }))
@@ -119,17 +104,9 @@ vi.mock('./use-profile-state', () => ({
     activeTab: 'handbook',
     setActiveTab: mocks.setActiveTab,
     isKycVerified: true,
-    status: 'ready',
-    errorMessage: '',
     retry: mocks.retry,
     handleSignOut: mocks.handleSignOut,
     handleRoleChange: mocks.handleRoleChange,
-    bills: [],
-    firstMonthPaid: false,
-    activeContract: null,
-    blockchainLogs: [],
-    expandedLogId: null,
-    handleToggleLogExpand: mocks.handleToggleLogExpand,
     activeSessions: [],
     setActiveSessions: vi.fn(),
     notifChannels: [],
@@ -208,20 +185,15 @@ describe('ProfileScreen', () => {
   })
 
   describe('Profile tab bar', () => {
-    it('renders 4 tabs in order in a non-scrolling flex-row without chevron-forward', () => {
+    it('renders 2 tabs in order in a non-scrolling flex-row without chevron-forward', () => {
       const root = renderScreen().root
       const tabs = root.findAll(
         node =>
           String(node.type) === 'Pressable' &&
           node.props.accessibilityRole === 'tab'
       )
-      expect(tabs).toHaveLength(4)
-      expect(tabs.map(t => textOf(t).trim())).toEqual([
-        'Cẩm nang',
-        'Hóa đơn',
-        'Nhật ký',
-        'Bảo mật',
-      ])
+      expect(tabs).toHaveLength(2)
+      expect(tabs.map(t => textOf(t).trim())).toEqual(['Cẩm nang', 'Bảo mật'])
 
       const firstTab = tabs[0]
       if (!firstTab) throw new Error('Expected first tab')
@@ -243,7 +215,7 @@ describe('ProfileScreen', () => {
       )
       expect(chevronsInTabBar).toHaveLength(0)
 
-      const expectedIds = ['handbook', 'bills', 'blockchain', 'security']
+      const expectedIds = ['handbook', 'security']
       tabs.forEach((tab, index) => {
         expect(tab.props.className).toContain('flex-1')
         act(() => {

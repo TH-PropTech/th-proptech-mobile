@@ -1,21 +1,12 @@
 import React, { useEffect } from 'react'
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  View,
-  ActivityIndicator,
-} from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { Screen } from '@/shared/ui/screen'
-import { Button } from '@/shared/ui/button'
 import { router, type Href } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
 import { LandlordWalletCard } from '@/features/wallet/components/LandlordWalletCard'
 import { ProfileHeader } from './profile-header'
-import { TabBills } from './tab-bills'
-import { TabBlockchain } from './tab-blockchain'
 import { TabSecurity } from './tab-security'
 import { TabHandbook } from './tab-handbook'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
@@ -28,8 +19,6 @@ import type { ProfileTab } from './types'
 
 const TABS: readonly { id: ProfileTab; label: string }[] = [
   { id: 'handbook', label: 'Cẩm nang' },
-  { id: 'bills', label: 'Hóa đơn' },
-  { id: 'blockchain', label: 'Nhật ký' },
   { id: 'security', label: 'Bảo mật' },
 ]
 
@@ -258,81 +247,36 @@ export function ProfileScreen(): React.ReactElement {
           })}
         </View>
 
-        {/* Global Loading or Error for profile data */}
-        {state.status === 'error' && state.activeTab === 'bills' ? (
-          <View className="m-4 bg-white border border-danger/30 rounded-2xl p-5 items-center justify-center gap-3">
-            <Ionicons name="alert-circle" size={32} color="#D9534F" />
-            <Text className="text-xs text-center text-fg font-medium">
-              {state.errorMessage ||
-                'Không thể tải dữ liệu hóa đơn. Vui lòng thử lại.'}
+        {/* Tab Contents */}
+        <View className="p-4 gap-4">
+          {state.activeTab === 'handbook' && <TabHandbook />}
+
+          {state.activeTab === 'security' && (
+            <TabSecurity
+              activeSessions={state.activeSessions}
+              setActiveSessions={state.setActiveSessions}
+              notifChannels={state.notifChannels}
+              setNotifChannels={state.setNotifChannels}
+              onRevokeSession={state.handleRevokeSession}
+              onToggleNotifChannel={state.handleToggleNotifChannel}
+            />
+          )}
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={handleSignOut}
+            className="mt-2 min-h-11 rounded-xl border border-danger/30 bg-surface flex-row items-center justify-center gap-2 active:bg-danger-soft"
+          >
+            <Ionicons
+              name="log-out-outline"
+              size={16}
+              color={themeColors.danger}
+            />
+            <Text className="text-xs font-bold text-danger">
+              Đăng xuất tài khoản
             </Text>
-            <Button
-              variant="secondary"
-              size="md"
-              onPress={state.retry}
-              className="border-primary"
-            >
-              Thử lại
-            </Button>
-          </View>
-        ) : state.status === 'loading' && state.activeTab === 'bills' ? (
-          <View className="m-4 bg-white border border-border rounded-2xl p-8 items-center justify-center gap-2">
-            <ActivityIndicator size="small" color="#C65A3A" />
-            <Text className="text-xs text-muted">
-              Đang tải dữ liệu hóa đơn...
-            </Text>
-          </View>
-        ) : (
-          /* Tab Contents */
-          <View className="p-4 gap-4">
-            {state.activeTab === 'handbook' && <TabHandbook />}
-
-            {state.activeTab === 'bills' && (
-              <TabBills
-                role={state.role}
-                bills={state.bills}
-                failedContracts={state.failedBillContracts}
-                onRetryBills={state.retryBills}
-                firstMonthPaid={state.firstMonthPaid}
-                activeContract={state.activeContract}
-              />
-            )}
-
-            {state.activeTab === 'blockchain' && (
-              <TabBlockchain
-                blockchainLogs={state.blockchainLogs}
-                expandedLogId={state.expandedLogId}
-                onToggleExpand={state.handleToggleLogExpand}
-              />
-            )}
-
-            {state.activeTab === 'security' && (
-              <TabSecurity
-                activeSessions={state.activeSessions}
-                setActiveSessions={state.setActiveSessions}
-                notifChannels={state.notifChannels}
-                setNotifChannels={state.setNotifChannels}
-                onRevokeSession={state.handleRevokeSession}
-                onToggleNotifChannel={state.handleToggleNotifChannel}
-              />
-            )}
-
-            <Pressable
-              accessibilityRole="button"
-              onPress={handleSignOut}
-              className="mt-2 min-h-11 rounded-xl border border-danger/30 bg-surface flex-row items-center justify-center gap-2 active:bg-danger-soft"
-            >
-              <Ionicons
-                name="log-out-outline"
-                size={16}
-                color={themeColors.danger}
-              />
-              <Text className="text-xs font-bold text-danger">
-                Đăng xuất tài khoản
-              </Text>
-            </Pressable>
-          </View>
-        )}
+          </Pressable>
+        </View>
       </ScrollView>
     </Screen>
   )

@@ -1,7 +1,3 @@
-import type { MobileContract } from '@/features/contracts/api/contracts-api'
-
-export type ProfileDataStatus = 'loading' | 'error' | 'ready'
-
 export interface ActiveSession {
   id: string
   deviceLabel: string
@@ -23,55 +19,15 @@ export interface NotificationChannels {
   zalo?: boolean
 }
 
-export interface Property {
-  id: string
-  name: string
-  status: 'Đang thuê' | 'Đang chờ cọc' | 'Trống'
-  code: string
-  price: number
-}
-
-export interface BlockchainLog {
-  id: string
-  event: string
-  timestamp: string
-  hash: string
-  status: 'verified' | 'pending'
-}
-
-export interface RentalBill {
-  id: string
-  title: string
-  dueDate: string
-  amount: number
-  status: 'paid' | 'unpaid'
-  txHash?: string
-  contractCode?: string
-  contractId?: string
-  /** Tên căn hộ; phân biệt hóa đơn khi người thuê có nhiều hợp đồng. */
-  propertyName?: string
-}
-
-export type ProfileTab = 'handbook' | 'bills' | 'blockchain' | 'security'
+export type ProfileTab = 'handbook' | 'security'
 
 export interface UseProfileStateResult {
   role: 'tenant' | 'landlord'
   activeTab: ProfileTab
   setActiveTab: React.Dispatch<React.SetStateAction<ProfileTab>>
-  expandedLogId: string | null
-  setExpandedLogId: React.Dispatch<React.SetStateAction<string | null>>
   isKycVerified: boolean
-  status: ProfileDataStatus
-  errorMessage: string | null
-  retry: () => void
-  contracts: MobileContract[]
-  activeContract: MobileContract | null
-  firstMonthPaid: boolean
-  blockchainLogs: BlockchainLog[]
-  bills: RentalBill[]
-  /** Hợp đồng không tải được hóa đơn (các hợp đồng còn lại vẫn hiển thị). */
-  failedBillContracts: { id: string; name: string }[]
-  retryBills: () => void
+  /** Tải lại phiên đăng nhập và tùy chọn thông báo (kéo để làm mới). */
+  retry: () => Promise<void>
   hasPasskey: boolean
   setHasPasskey: React.Dispatch<React.SetStateAction<boolean>>
   activeSessions: ActiveSession[]
@@ -80,7 +36,6 @@ export interface UseProfileStateResult {
   setNotifChannels: React.Dispatch<React.SetStateAction<NotificationChannels>>
   handleRoleChange: (newRole: 'tenant' | 'landlord') => void
   handleSignOut: (signOutFn: () => void) => void
-  handleToggleLogExpand: (id: string) => void
   handleRevokeSession: (sessionId: string) => Promise<void>
   handleToggleNotifChannel: (channel: 'email' | 'push') => Promise<void>
   handleEditProfile: (input: {
