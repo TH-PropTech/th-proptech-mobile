@@ -145,27 +145,64 @@ describe('TabBills component', () => {
         n => (n.type as unknown) === 'Pressable' && textOf(n).trim() === label
       )
 
-    it('gộp tổng, hiện tên căn, ẩn mã hợp đồng khi xem tất cả', () => {
-      const text = textOf(render({ bills: multi }).root)
+    it('gộp tổng, không có chip lọc, hiện tên căn kèm mã rút gọn', () => {
+      const tree = render({ bills: multi })
+      const text = textOf(tree.root)
       expect(text).toContain('16.000.000')
       expect(text).toContain('Tổng của tất cả 2 căn')
       expect(text).toContain('Căn Alpha')
-      expect(text).not.toContain('HD-A')
+      expect(text).toContain('HD-A')
+      expect(
+        tree.root.findAll(n => n.props.accessibilityRole === 'tab')
+      ).toHaveLength(0)
+      expect(text).not.toContain('Hợp đồng HD-A')
     })
 
-    it('lọc một căn: tổng theo căn, hiện mã hợp đồng, Thanh toán đúng căn', () => {
+    it('hai căn trùng tên vẫn phân biệt được nhờ mã rút gọn', () => {
+      const dup = multi.map((b, i) => ({
+        ...b,
+        propertyName: '151 An Phu Dong',
+        contractCode: `HD-2026-0000ab${i}d`,
+      }))
+      const text = textOf(render({ bills: dup }).root)
+      expect(text).toContain('…ab0d')
+      expect(text).toContain('…ab1d')
+    })
+
+    it('nút Thanh toán dẫn tới đúng hợp đồng và gọn (cao 32px, hitSlop)', () => {
       const tree = render({ bills: multi })
-      act(() => pressable(tree, 'Căn Beta').props.onPress())
-      const text = textOf(tree.root)
-      expect(text).toContain('HD-B')
-      expect(text).not.toContain('Tiền thuê A')
-      act(() => pressable(tree, 'Thanh toán').props.onPress())
-      expect(push).toHaveBeenCalledWith('/contracts/cB')
+      const btn = tree.root.findAll(
+        n =>
+          (n.type as unknown) === 'Pressable' &&
+          textOf(n).trim() === 'Thanh toán'
+      )[1]!
+      expect(btn.props.className).toContain('h-8')
+      expect(btn.props.hitSlop).toBeTruthy()
+      act(() => btn.props.onPress())
+      expect(push).toHaveBeenCalledWith('/contracts/cA')
     })
 
-    it('không có chip lọc khi chỉ một hợp đồng', () => {
-      const tree = render({ bills: multi.slice(0, 1) })
-      expect(textOf(tree.root)).not.toContain('Tất cả')
+    it('chỉ hiện 5 hóa đơn đã trả mới nhất, "Xem thêm" mở phần còn lại', () => {
+      const paid: RentalBill[] = Array.from({ length: 8 }, (_, i) => ({
+        id: `p${i}`,
+        title: `Kỳ ${i + 1}`,
+        amount: 1000,
+        dueDate: `2025-0${i + 1}-01T00:00:00.000Z`,
+        status: 'paid' as const,
+        contractId: i % 2 ? 'cA' : 'cB',
+        propertyName: i % 2 ? 'Căn Alpha' : 'Căn Beta',
+      }))
+      const tree = render({ bills: paid })
+      expect(textOf(tree.root)).not.toContain('Kỳ 1 ')
+      act(() => pressable(tree, 'Xem thêm (3)').props.onPress())
+      expect(textOf(tree.root)).toContain('Kỳ 1')
+    })
+
+    it('một hợp đồng: giữ mã đầy đủ ở đầu danh sách, không dòng tên căn', () => {
+      const text = textOf(render({ bills: multi.slice(0, 1) }).root)
+      expect(text).toContain('Hợp đồng')
+      expect(text).toContain('HD-A')
+      expect(text).not.toContain('Căn Alpha')
     })
 
     it('báo căn không tải được kèm nút thử lại', () => {

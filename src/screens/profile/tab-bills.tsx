@@ -6,10 +6,10 @@ import { RentalBill } from './types'
 import { BillReceiptSheet } from './components/bill-receipt-sheet'
 import { formatDate } from '@/shared/lib/format'
 import {
-  filterBillsByContract,
   isBillOverdue,
   listBillContracts,
-  sortBills,
+  shortContractCode,
+  splitBills,
   summarizeBills,
 } from './lib/bills-summary'
 
@@ -33,29 +33,22 @@ export function TabBills({
   failedContracts = [],
   onRetryBills,
 }: TabBillsProps): React.ReactElement {
-  const [scope, setScope] = React.useState<string>('all')
+  const [showAllPaid, setShowAllPaid] = React.useState(false)
   const billContracts = React.useMemo(() => listBillContracts(bills), [bills])
   const multi = role === 'tenant' && billContracts.length > 1
-  const activeScope = billContracts.some(c => c.id === scope) ? scope : 'all'
-  const scopedBills = React.useMemo(
-    () => filterBillsByContract(bills, activeScope),
-    [bills, activeScope]
-  )
-  const sortedBills = React.useMemo(() => sortBills(scopedBills), [scopedBills])
-  const summary = React.useMemo(
-    () => summarizeBills(scopedBills),
-    [scopedBills]
-  )
+  const split = React.useMemo(() => splitBills(bills), [bills])
+  const visibleBills = showAllPaid
+    ? [...split.unpaid, ...split.paidShown, ...split.paidHidden]
+    : [...split.unpaid, ...split.paidShown]
+  const summary = React.useMemo(() => summarizeBills(bills), [bills])
   const [receiptBill, setReceiptBill] = React.useState<RentalBill | null>(null)
-  // Mã hợp đồng chỉ có nghĩa khi phạm vi đang xem là đúng một hợp đồng.
+  // Mã đầy đủ chỉ hiện ở đầu danh sách khi chỉ có một hợp đồng.
   const contractCode =
-    role === 'tenant' && (!multi || activeScope !== 'all')
-      ? scopedBills.find(b => b.contractCode)?.contractCode
+    role === 'tenant' && !multi
+      ? bills.find(b => b.contractCode)?.contractCode
       : undefined
   const scopeNote = [
-    multi && activeScope === 'all'
-      ? `Tổng của tất cả ${billContracts.length} căn`
-      : '',
+    multi ? `Tổng của tất cả ${billContracts.length} căn` : '',
     failedContracts.length > 0
       ? `Chưa gồm ${failedContracts.map(c => c.name).join(', ')} (không tải được)`
       : '',
@@ -148,35 +141,6 @@ export function TabBills({
           ) : null}
         </View>
 
-        {multi ? (
-          <View
-            accessibilityRole="tablist"
-            className="flex-row flex-wrap gap-2"
-          >
-            {[{ id: 'all', name: 'Tất cả' }, ...billContracts].map(c => (
-              <Pressable
-                key={c.id}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: activeScope === c.id }}
-                onPress={() => setScope(c.id)}
-                className={`rounded-full border px-4 py-2 min-h-[44px] justify-center ${
-                  activeScope === c.id
-                    ? 'border-primary bg-primary'
-                    : 'border-border bg-white'
-                }`}
-              >
-                <Text
-                  className={`text-xs font-semibold ${
-                    activeScope === c.id ? 'text-white' : 'text-muted'
-                  }`}
-                >
-                  {c.name}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-
         <View className="gap-2.5">
           {role === 'tenant' ? (
             bills.length === 0 ? (
@@ -186,7 +150,7 @@ export function TabBills({
                 </Text>
               </View>
             ) : (
-              sortedBills.map(b => (
+              visibleBills.map(b => (
                 <View
                   key={b.id}
                   className="border border-border/60 rounded-xl p-3 flex-row justify-between items-center bg-surface/50"
@@ -196,8 +160,14 @@ export function TabBills({
                       {b.title}
                     </Text>
                     {multi && b.propertyName ? (
-                      <Text className="text-[11px] text-muted">
+                      <Text
+                        numberOfLines={1}
+                        className="text-[11px] text-muted"
+                      >
                         {b.propertyName}
+                        {b.contractCode
+                          ? ` · ${shortContractCode(b.contractCode)}`
+                          : ''}
                       </Text>
                     ) : null}
                     <Text className="text-[11px] text-muted">
@@ -211,45 +181,49 @@ export function TabBills({
                     <Text className="font-bold text-xs text-fg">
                       {b.amount.toLocaleString('vi-VN')} VND
                     </Text>
-                    <Badge
-                      variant={
-                        b.status === 'paid'
-                          ? 'success'
-                          : isBillOverdue(b)
-                            ? 'danger'
-                            : 'warning'
-                      }
-                    >
-                      {b.status === 'paid'
-                        ? 'Đã thanh toán'
-                        : isBillOverdue(b)
-                          ? 'Quá hạn thanh toán'
-                          : 'Chưa thanh toán'}
-                    </Badge>
-                    {b.status === 'paid' && b.txHash ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() => setReceiptBill(b)}
-                        className="rounded-xl border border-border bg-surface px-4 py-2 min-h-[44px] justify-center active:bg-surface-muted"
-                      >
-                        <Text className="font-display text-xs text-fg">
-                          Biên nhận
-                        </Text>
-                      </Pressable>
-                    ) : null}
-                    {b.status === 'unpaid' && b.contractId ? (
-                      <Pressable
-                        accessibilityRole="button"
-                        onPress={() =>
-                          router.push(`/contracts/${b.contractId}` as Href)
+                    <View className="flex-row flex-wrap items-center justify-end gap-2">
+                      <Badge
+                        variant={
+                          b.status === 'paid'
+                            ? 'success'
+                            : isBillOverdue(b)
+                              ? 'danger'
+                              : 'warning'
                         }
-                        className="bg-primary rounded-xl px-4 py-2 min-h-[44px] justify-center active:opacity-80"
                       >
-                        <Text className="font-display text-xs text-white">
-                          Thanh toán
-                        </Text>
-                      </Pressable>
-                    ) : null}
+                        {b.status === 'paid'
+                          ? 'Đã thanh toán'
+                          : isBillOverdue(b)
+                            ? 'Quá hạn thanh toán'
+                            : 'Chưa thanh toán'}
+                      </Badge>
+                      {b.status === 'paid' && b.txHash ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setReceiptBill(b)}
+                          hitSlop={6}
+                          className="rounded-lg border border-border bg-surface px-3 h-8 justify-center active:bg-surface-muted"
+                        >
+                          <Text className="font-display text-xs text-fg">
+                            Biên nhận
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                      {b.status === 'unpaid' && b.contractId ? (
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() =>
+                            router.push(`/contracts/${b.contractId}` as Href)
+                          }
+                          hitSlop={6}
+                          className="bg-primary rounded-lg px-3 h-8 justify-center active:opacity-80"
+                        >
+                          <Text className="font-display text-xs text-white">
+                            Thanh toán
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
                   </View>
                 </View>
               ))
@@ -311,6 +285,19 @@ export function TabBills({
               )}
             </>
           )}
+          {role === 'tenant' && split.paidHidden.length > 0 ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setShowAllPaid(v => !v)}
+              className="self-center rounded-lg border border-border bg-white px-4 min-h-[44px] justify-center active:bg-surface-muted"
+            >
+              <Text className="font-display text-xs text-fg">
+                {showAllPaid
+                  ? 'Thu gọn'
+                  : `Xem thêm (${split.paidHidden.length})`}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       </View>
       <BillReceiptSheet

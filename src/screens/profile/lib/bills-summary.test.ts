@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { isBillOverdue, sortBills, summarizeBills } from './bills-summary'
+import {
+  isBillOverdue,
+  shortContractCode,
+  sortBills,
+  splitBills,
+  summarizeBills,
+} from './bills-summary'
 import type { RentalBill } from '../types'
 
 const bill = (over: Partial<RentalBill>): RentalBill => ({
@@ -72,5 +78,40 @@ describe('isBillOverdue', () => {
     expect(isBillOverdue(bill({ dueDate: 'Ngày 5 hàng tháng' }), now)).toBe(
       false
     )
+  })
+})
+
+describe('shortContractCode', () => {
+  it('keeps the last 4 chars with a leading ellipsis; short codes unchanged', () => {
+    expect(shortContractCode('67f0a1b2c3d42d97')).toBe('…2d97')
+    expect(shortContractCode('HD01')).toBe('HD01')
+  })
+})
+
+describe('splitBills', () => {
+  it('shows every unpaid bill and only the 5 newest paid, newest first', () => {
+    const mk = (id: string, status: 'paid' | 'unpaid', dueDate: string) => ({
+      id,
+      title: id,
+      amount: 1,
+      dueDate,
+      status,
+    })
+    const bills = [
+      mk('U1', 'unpaid', '2026-05-01'),
+      ...['01', '02', '03', '04', '05', '06', '07'].map(m =>
+        mk(`P${m}`, 'paid', `2025-${m}-01`)
+      ),
+    ]
+    const r = splitBills(bills)
+    expect(r.unpaid.map(b => b.id)).toEqual(['U1'])
+    expect(r.paidShown.map(b => b.id)).toEqual([
+      'P07',
+      'P06',
+      'P05',
+      'P04',
+      'P03',
+    ])
+    expect(r.paidHidden.map(b => b.id)).toEqual(['P02', 'P01'])
   })
 })
