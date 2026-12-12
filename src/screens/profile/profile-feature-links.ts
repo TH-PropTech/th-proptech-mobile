@@ -21,10 +21,4 @@ export const PROFILE_FEATURE_LINKS: ProfileFeatureLink[] = [
     icon: 'bookmark-outline',
     href: '/profile/saved-searches',
   },
-  {
-    label: 'Báo cáo an toàn',
-    description: 'Theo dõi kiểm duyệt',
-    icon: 'shield-checkmark-outline',
-    href: '/profile/safety-reports',
-  },
 ]

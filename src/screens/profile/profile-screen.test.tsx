@@ -163,7 +163,7 @@ describe('ProfileScreen', () => {
   })
 
   describe('Tiện ích thuê nhà shortcuts', () => {
-    it('renders 3 shortcuts in one equal-width row without descriptions', () => {
+    it('renders 2 shortcuts in one equal-width row without descriptions', () => {
       const root = renderScreen().root
       const titleNode = root.find(
         node =>
@@ -187,7 +187,7 @@ describe('ProfileScreen', () => {
           String(node.type) === 'Pressable' &&
           node.props.accessibilityRole === 'button'
       )
-      expect(shortcutButtons).toHaveLength(3)
+      expect(shortcutButtons).toHaveLength(2)
 
       const fullText = textOf(row)
       PROFILE_FEATURE_LINKS.forEach((feature, index) => {
