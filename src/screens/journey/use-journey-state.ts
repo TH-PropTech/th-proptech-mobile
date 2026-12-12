@@ -5,6 +5,10 @@ import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
 import type { AppRole } from '@/domain/role'
 import { loadJourney } from '@/features/journey/api/journey-api'
 import {
+  approveBooking,
+  rejectBooking,
+} from '@/features/appointments/api/appointments-api'
+import {
   loadJourneyItems,
   type JourneyItem,
 } from '@/features/journey/api/journey-items'
@@ -24,7 +28,7 @@ import type {
   BlockchainRecord,
 } from '@/domain/types'
 
-export type ActiveTab = 'progress' | 'transactions' | 'blockchain'
+export type ActiveTab = 'progress' | 'transactions'
 
 export interface UseJourneyStateResult {
   roleTab: AppRole
@@ -82,7 +86,8 @@ export interface UseJourneyStateResult {
   handleSignContract: () => void
   handlePayFirstRent: () => void
   handleConfirmHandover: () => void
-  handleApproveBooking: () => void
+  handleApproveBooking: () => Promise<void>
+  handleRejectBooking: (reason: string) => Promise<void>
   handleConfirmLandlordDeposit: () => void
   handleSignLandlordContract: () => void
   handleConfirmLandlordHandover: () => void
@@ -286,9 +291,44 @@ export function useJourneyState(
   }, [signature, goToActiveContract])
 
   // Landlord Actions
-  const handleApproveBooking = useCallback((): void => {
-    goToActiveContract()
-  }, [goToActiveContract])
+  const pendingBooking = useMemo(
+    () => scopedBookings.find(b => b.status === 'pending') ?? null,
+    [scopedBookings]
+  )
+
+  const handleApproveBooking = useCallback(async (): Promise<void> => {
+    if (!pendingBooking) {
+      goToActiveContract()
+      return
+    }
+    try {
+      await approveBooking(pendingBooking.id)
+      Alert.alert('Thành công', 'Đã duyệt lịch hẹn xem căn hộ.')
+      await reload()
+    } catch (err) {
+      Alert.alert(
+        'Không thể duyệt',
+        err instanceof Error ? err.message : 'Vui lòng thử lại sau.'
+      )
+    }
+  }, [pendingBooking, goToActiveContract, reload])
+
+  const handleRejectBooking = useCallback(
+    async (reason: string): Promise<void> => {
+      if (!pendingBooking) return
+      try {
+        await rejectBooking(pendingBooking.id, reason)
+        Alert.alert('Thành công', 'Đã từ chối lịch hẹn xem căn hộ.')
+        await reload()
+      } catch (err) {
+        Alert.alert(
+          'Không thể từ chối',
+          err instanceof Error ? err.message : 'Vui lòng thử lại sau.'
+        )
+      }
+    },
+    [pendingBooking, reload]
+  )
 
   const handleConfirmLandlordDeposit = useCallback((): void => {
     goToActiveContract()
@@ -364,6 +404,7 @@ export function useJourneyState(
     handlePayFirstRent,
     handleConfirmHandover,
     handleApproveBooking,
+    handleRejectBooking,
     handleConfirmLandlordDeposit,
     handleSignLandlordContract,
     handleConfirmLandlordHandover,

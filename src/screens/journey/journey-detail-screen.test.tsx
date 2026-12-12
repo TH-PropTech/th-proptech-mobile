@@ -35,18 +35,12 @@ vi.mock('@/features/journey/journey-rail', () => ({
 vi.mock('@/features/journey/transaction-card', () => ({
   TransactionCard: 'TransactionCard',
 }))
-vi.mock('@/shared/lib/format', () => ({
-  shortenHash: (h: string) => h,
-}))
 vi.mock('@/features/journey/journey-modals', () => ({
   TransactionDetailsModal: 'TransactionDetailsModal',
   ContractSignModal: 'ContractSignModal',
 }))
 vi.mock('./deadline-label', () => ({
   describeDeadline: () => null,
-}))
-vi.mock('./record-event-label', () => ({
-  getRecordEventLabel: (e: string) => e,
 }))
 vi.mock('@/hooks/use-pull-refresh', () => ({
   usePullRefresh: () => undefined,
@@ -86,7 +80,7 @@ describe('JourneyDetailScreen', () => {
     vi.clearAllMocks()
   })
 
-  it('renders item header, 3 sub-tabs ("Tiến trình", "Giao dịch", "Đối soát"), and opens contract', () => {
+  it('renders item header, 2 sub-tabs ("Tiến trình", "Giao dịch"), and opens contract', () => {
     const setActiveTab = vi.fn()
     vi.mocked(useJourneyState).mockReturnValue({
       roleTab: 'landlord',
@@ -119,6 +113,7 @@ describe('JourneyDetailScreen', () => {
       moveOut: {} as never,
       moveOutContractId: null,
       handleApproveBooking: vi.fn(),
+      handleRejectBooking: vi.fn(),
       handleConfirmLandlordDeposit: vi.fn(),
       handleConfirmLandlordHandover: vi.fn(),
       setStepsAndTrigger: vi.fn(),
@@ -186,11 +181,11 @@ describe('JourneyDetailScreen', () => {
     const tabs = tree.root
       .findAllByType('Pressable' as never)
       .filter(node => node.props.accessibilityRole === 'tab')
-    expect(tabs).toHaveLength(3)
+    expect(tabs).toHaveLength(2)
     expect(tree.root.findAllByType('ProgressBar' as never)).toHaveLength(0)
     expect(collectText(tree.root)).toContain('Hiện tại:')
     expect(collectText(tabs[0]?.children)).toContain('Tiến trình')
     expect(collectText(tabs[1]?.children)).toContain('Giao dịch')
-    expect(collectText(tabs[2]?.children)).toContain('Đối soát')
+    expect(collectText(tree.root)).not.toContain('Đối soát')
   })
 })
