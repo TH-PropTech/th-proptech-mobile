@@ -15,7 +15,7 @@ import {
   type MobileContractStatus,
 } from '@/features/contracts/api/contracts-api'
 import {
-  getMobilePayments,
+  getMobilePaymentsBatch,
   type MobilePayment,
 } from '@/features/payments/api/payments-api'
 import { bookingStatusLabel } from '@/features/journey/booking-status'
@@ -192,10 +192,19 @@ export function buildJourneyItems(
   return items
 }
 
-export async function loadJourneyItems(
+export interface JourneySnapshot {
+  bookings: Booking[]
+  /** Dữ liệu thô để chọn lại hợp đồng và tìm hợp đồng trả nhà mà không fetch lại. */
+  contracts: MobileContract[]
+  payments: MobilePayment[]
+  items: JourneyItem[]
+}
+
+/** Một lượt tải cho màn Hồ sơ thuê: mỗi danh sách gọi đúng một lần. */
+export async function loadJourneySnapshot(
   role: AppRole,
   kycStatus: UserProfile['kycStatus']
-): Promise<JourneyItem[]> {
+): Promise<JourneySnapshot> {
   const bookingsPath =
     role === 'tenant'
       ? '/bookings/my?limit=100'
@@ -206,22 +215,31 @@ export async function loadJourneyItems(
     getRentalApplicationsMobile(role).catch(() => []),
   ])
   const contracts = allContracts ?? []
+  const contractIds = contracts.map(c => c._id)
   const appIds = [...new Set(applications.map(a => a.apartmentId))]
   let applicationTitles: Record<string, string | null> = {}
-  const [paymentLists] = await Promise.all([
-    Promise.all(contracts.map(c => getMobilePayments(c._id).catch(() => []))),
+  const [payments] = await Promise.all([
+    contractIds.length > 0
+      ? getMobilePaymentsBatch(contractIds).catch((): MobilePayment[] => [])
+      : Promise.resolve([]),
     appIds.length > 0
       ? resolveApartmentTitles(appIds, next => {
           applicationTitles = next
         }).catch(() => undefined)
       : Promise.resolve(),
   ])
-  return buildJourneyItems(role, {
-    kycStatus,
-    bookings: (bookingRes?.items ?? []).map(mapBooking),
+  const bookings = (bookingRes?.items ?? []).map(mapBooking)
+  return {
+    bookings,
     contracts,
-    payments: paymentLists.flat(),
-    applications,
-    applicationTitles,
-  })
+    payments,
+    items: buildJourneyItems(role, {
+      kycStatus,
+      bookings,
+      contracts,
+      payments,
+      applications,
+      applicationTitles,
+    }),
+  }
 }

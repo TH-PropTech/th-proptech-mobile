@@ -1,14 +1,8 @@
 import { apiClient } from '@/shared/api/api-client'
 import { formatDateTime as sharedFormatDateTime } from '@/shared/lib/format'
 import { progressFlags } from '@/screens/profile/rental-journey'
-import {
-  getMobileContracts,
-  type MobileContract,
-} from '@/features/contracts/api/contracts-api'
-import {
-  getMobilePayments,
-  type MobilePayment,
-} from '@/features/payments/api/payments-api'
+import type { MobileContract } from '@/features/contracts/api/contracts-api'
+import type { MobilePayment } from '@/features/payments/api/payments-api'
 import type { AppRole } from '@/domain/role'
 import type {
   BlockchainRecord,
@@ -276,30 +270,4 @@ export function buildJourney(
 /** Khách thuê hủy lịch hẹn của mình (Backend chỉ nhận lịch còn chờ hoặc đã xác nhận). */
 export async function cancelBooking(bookingId: string): Promise<void> {
   await apiClient.patch(`/bookings/${encodeURIComponent(bookingId)}/cancel`, {})
-}
-
-export async function loadJourney(
-  role: AppRole,
-  kycStatus: UserProfile['kycStatus'],
-  selectedContractId?: string | null
-): Promise<JourneyData> {
-  const bookingsPath =
-    role === 'tenant'
-      ? '/bookings/my?limit=100'
-      : '/bookings/landlord?limit=100'
-  const [bookingRes, allContracts] = await Promise.all([
-    apiClient.get<{ items?: ApiBookingItem[] }>(bookingsPath),
-    getMobileContracts(),
-  ])
-  const contracts = allContracts ?? []
-  const paymentLists = await Promise.all(
-    contracts.map(c => getMobilePayments(c._id).catch(() => []))
-  )
-  return buildJourney(role, {
-    kycStatus,
-    bookings: (bookingRes?.items ?? []).map(mapBooking),
-    contracts,
-    payments: paymentLists.flat(),
-    selectedContractId,
-  })
 }
