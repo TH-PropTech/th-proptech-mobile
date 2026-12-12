@@ -88,6 +88,7 @@ function makeJourneyState(
     moveOut: {} as never,
     moveOutContractId: null,
     handleApproveBooking: vi.fn(),
+    handleRejectBooking: vi.fn(),
     handleConfirmLandlordDeposit: vi.fn(),
     handleConfirmLandlordHandover: vi.fn(),
     setStepsAndTrigger: vi.fn(),
