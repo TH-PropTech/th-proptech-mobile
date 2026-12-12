@@ -22,7 +22,7 @@ import { formatMonthlyRent } from '@/shared/lib/format'
 import type { PropertyDetail, AmenityKey } from '@/domain/types'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useApp } from '@/hooks/use-app'
-import { PropertyAnalytics } from './property-analytics'
+import { InitialCostCard } from './components/initial-cost-card'
 import { openConversation } from '@/features/direct-messaging/chat-api'
 import { isListingOwner } from './components/is-listing-owner'
 import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
@@ -460,8 +460,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
             user={user}
           />
 
-          {/* Property Analytics & Data Visualizations */}
-          <PropertyAnalytics property={property} />
+          <InitialCostCard property={property} />
 
           {/* Landlord Info Section */}
           {property.landlord && (
@@ -487,7 +486,7 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
                       {property.landlord.kycStatus === 'verified' && (
                         <View className="flex-row items-center gap-1 bg-green-500/10 rounded-full px-2 py-0.5 border border-green-500/15">
                           <Text className="font-semibold text-[8px] text-green-600">
-                            ĐÃ XÁC MINH
+                            Đã xác minh danh tính
                           </Text>
                         </View>
                       )}

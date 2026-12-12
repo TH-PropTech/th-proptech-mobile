@@ -25,6 +25,12 @@ export interface RentalPackage {
     | { type: 'MONTHS_OF_RENT'; months: number }
     | { type: 'FIXED_AMOUNT'; amount: number }
   resolvedDepositAmount: number
+  /** Phần cọc giữ chỗ trả khi đặt; phần còn lại là `resolvedSecurityTopUpAmount`. */
+  resolvedHoldingDepositAmount?: number
+  resolvedSecurityTopUpAmount?: number
+  settlementPolicy?: { defaultPaymentCycle: 1 | 3 | 6 }
+  resolvedPrepaidRentMonths?: number
+  resolvedPrepaidRentAmount?: number
   /** Điều khoản hợp đồng do chủ nhà đặt; vắng mặt = gói cũ (1 / 0 / 30 / không có). */
   paymentDay?: number
   latePenaltyRate?: number

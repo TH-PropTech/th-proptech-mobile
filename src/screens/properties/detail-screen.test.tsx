@@ -67,7 +67,6 @@ vi.mock('@/shared/ui/screen', () => ({
 vi.mock('@/shared/ui/skeleton', () => ({
   Skeleton: () => null,
 }))
-vi.mock('./property-analytics', () => ({ PropertyAnalytics: () => null }))
 vi.mock('./components/property-reviews', () => ({
   PropertyReviews: () => null,
 }))
