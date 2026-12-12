@@ -83,11 +83,45 @@ export function listBillContracts(
   return [...seen.values()]
 }
 
-export function filterBillsByContract(
+const SHORT_CODE_LENGTH = 4
+
+/** Mã hợp đồng rút gọn "…2d97" để phân biệt căn trùng tên; mã ngắn giữ nguyên. */
+export function shortContractCode(code: string): string {
+  return code.length > SHORT_CODE_LENGTH
+    ? `…${code.slice(-SHORT_CODE_LENGTH)}`
+    : code
+}
+
+export const PAID_PREVIEW_LIMIT = 5
+
+export interface SplitBills {
+  /** Chưa thanh toán: luôn hiện đủ. */
+  unpaid: RentalBill[]
+  /** Đã thanh toán, mới nhất trước, tối đa `limit` hóa đơn. */
+  paidShown: RentalBill[]
+  paidHidden: RentalBill[]
+}
+
+/** Tách hóa đơn: chưa trả hiện đủ, đã trả chỉ `limit` hóa đơn mới nhất. */
+export function splitBills(
   bills: readonly RentalBill[],
-  contractId: string | 'all'
-): RentalBill[] {
-  return contractId === 'all'
-    ? [...bills]
-    : bills.filter(b => b.contractId === contractId)
+  limit: number = PAID_PREVIEW_LIMIT
+): SplitBills {
+  const sorted = sortBills(bills)
+  const unpaid = sorted.filter(b => b.status === 'unpaid')
+  const paid = sorted
+    .filter(b => b.status !== 'unpaid')
+    .map((bill, index) => ({ bill, index, t: dueTime(bill) }))
+    // Hạn không phải ngày cụ thể (Infinity) xếp sau cùng, còn lại mới nhất trước.
+    .sort((a, b) => {
+      const ka = Number.isFinite(a.t) ? a.t : Number.NEGATIVE_INFINITY
+      const kb = Number.isFinite(b.t) ? b.t : Number.NEGATIVE_INFINITY
+      return kb - ka || a.index - b.index
+    })
+    .map(({ bill }) => bill)
+  return {
+    unpaid,
+    paidShown: paid.slice(0, limit),
+    paidHidden: paid.slice(limit),
+  }
 }
