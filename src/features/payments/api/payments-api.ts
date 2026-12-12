@@ -136,6 +136,28 @@ export async function getMobilePayments(
   )
 }
 
+/** Backend giới hạn 50 id mỗi request `contractIds`. */
+const PAYMENTS_BATCH_SIZE = 50
+
+/** Hóa đơn của nhiều hợp đồng: một request cho mỗi nhóm 50 id thay vì N request. */
+export async function getMobilePaymentsBatch(
+  contractIds: string[]
+): Promise<MobilePayment[]> {
+  const ids = [...new Set(contractIds)]
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += PAYMENTS_BATCH_SIZE) {
+    chunks.push(ids.slice(i, i + PAYMENTS_BATCH_SIZE))
+  }
+  const lists = await Promise.all(
+    chunks.map(chunk =>
+      apiClient.get<MobilePayment[]>(
+        `/payments?contractIds=${chunk.map(encodeURIComponent).join(',')}`
+      )
+    )
+  )
+  return lists.flatMap(list => list ?? [])
+}
+
 export async function initMobileDeposit(
   depositAgreementId: string,
   choice: MobilePaymentChoice = {}

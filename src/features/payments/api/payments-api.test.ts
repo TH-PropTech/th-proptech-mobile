@@ -4,6 +4,7 @@ import {
   getMobileDepositAgreement,
   getMobilePaymentProviders,
   getMobilePayments,
+  getMobilePaymentsBatch,
   initMobileDeposit,
   initMobileRent,
 } from './payments-api'
@@ -126,5 +127,35 @@ describe('mobile payments API', () => {
     expect(apiClient.get).toHaveBeenCalledWith(
       `/deposit-agreements/${encodeURIComponent(trickyId)}`
     )
+  })
+
+  describe('getMobilePaymentsBatch', () => {
+    it('skips the request when there is no contract', async () => {
+      await expect(getMobilePaymentsBatch([])).resolves.toEqual([])
+      expect(apiClient.get).not.toHaveBeenCalled()
+    })
+
+    it('splits 51 ids into two requests and concatenates the results', async () => {
+      vi.mocked(apiClient.get)
+        .mockResolvedValueOnce([{ _id: 'p1' }])
+        .mockResolvedValueOnce([{ _id: 'p2' }])
+      const ids = Array.from({ length: 51 }, (_, i) => `c${i}`)
+
+      const result = await getMobilePaymentsBatch(ids)
+
+      expect(apiClient.get).toHaveBeenCalledTimes(2)
+      expect(apiClient.get).toHaveBeenLastCalledWith(
+        '/payments?contractIds=c50'
+      )
+      expect(result.map(p => p._id)).toEqual(['p1', 'p2'])
+    })
+
+    it('encodes every id but keeps the comma separator', async () => {
+      vi.mocked(apiClient.get).mockResolvedValue([])
+      await getMobilePaymentsBatch(['a,b', 'c&d'])
+      expect(apiClient.get).toHaveBeenCalledWith(
+        `/payments?contractIds=${encodeURIComponent('a,b')},${encodeURIComponent('c&d')}`
+      )
+    })
   })
 })

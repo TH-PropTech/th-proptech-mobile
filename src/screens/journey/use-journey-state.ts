@@ -3,17 +3,17 @@ import { Alert } from 'react-native'
 import { router } from 'expo-router'
 import { getJourneyProgress, getNextJourneyStep } from '@/domain/journey'
 import type { AppRole } from '@/domain/role'
-import { loadJourney } from '@/features/journey/api/journey-api'
+import { buildJourney } from '@/features/journey/api/journey-api'
 import {
   approveBooking,
   rejectBooking,
 } from '@/features/appointments/api/appointments-api'
 import {
-  loadJourneyItems,
+  loadJourneySnapshot,
   type JourneyItem,
+  type JourneySnapshot,
 } from '@/features/journey/api/journey-items'
 import { useApp } from '@/hooks/use-app'
-import { getMobileContracts } from '@/features/contracts/api/contracts-api'
 import {
   useMoveOut,
   type MoveOutState,
@@ -30,26 +30,29 @@ import type {
 
 export type ActiveTab = 'progress' | 'transactions'
 
+// Tham chiếu ổn định cho lúc chưa có snapshot, để useMemo phía sau không chạy lại vô ích.
+const EMPTY_ITEMS: JourneyItem[] = []
+const EMPTY_STEPS: JourneyStep[] = []
+const EMPTY_BOOKINGS: Booking[] = []
+const EMPTY_CONTRACTS: Contract[] = []
+const EMPTY_PAYMENTS: Payment[] = []
+const EMPTY_RECORDS: BlockchainRecord[] = []
+
 export interface UseJourneyStateResult {
   roleTab: AppRole
   setRoleTab: (role: AppRole) => void
   activeTab: ActiveTab
   setActiveTab: React.Dispatch<React.SetStateAction<ActiveTab>>
   steps: JourneyStep[]
-  setSteps: React.Dispatch<React.SetStateAction<JourneyStep[]>>
   bookings: Booking[]
-  setBookings: React.Dispatch<React.SetStateAction<Booking[]>>
   items: JourneyItem[]
   activeItem: JourneyItem | null
   contracts: Contract[]
-  setContracts: React.Dispatch<React.SetStateAction<Contract[]>>
   activeContract: Contract | null
   selectedContractId: string | null
   setSelectedContractId: React.Dispatch<React.SetStateAction<string | null>>
   payments: Payment[]
-  setPayments: React.Dispatch<React.SetStateAction<Payment[]>>
   records: BlockchainRecord[]
-  setRecords: React.Dispatch<React.SetStateAction<BlockchainRecord[]>>
   selectedTx: { type: 'booking' | 'contract' | 'payment'; data: TxData } | null
   setSelectedTx: React.Dispatch<
     React.SetStateAction<{
@@ -108,15 +111,10 @@ export function useJourneyState(
   const kycStatus = user.kycStatus
   const [activeTab, setActiveTab] = useState<ActiveTab>('progress')
 
-  const [items, setItems] = useState<JourneyItem[]>([])
-  const [bookings, setBookings] = useState<Booking[]>([])
-  const [contracts, setContracts] = useState<Contract[]>([])
-  const [activeContract, setActiveContract] = useState<Contract | null>(null)
+  const [snapshot, setSnapshot] = useState<JourneySnapshot | null>(null)
   const [selectedContractId, setSelectedContractId] = useState<string | null>(
     null
   )
-  const [payments, setPayments] = useState<Payment[]>([])
-  const [records, setRecords] = useState<BlockchainRecord[]>([])
   const [isLoading, setIsLoading] = useState(false)
   const [loadError, setLoadError] = useState<string | null>(null)
 
@@ -132,13 +130,10 @@ export function useJourneyState(
     bathroom: 'Tốt',
   })
   const [signature, setSignature] = useState('')
-  const [rawSteps, setSteps] = useState<JourneyStep[]>([])
-  const [moveOutContractId, setMoveOutContractId] = useState<string | null>(
-    null
-  )
+  /** Bước do màn chi tiết đẩy vào; bị xoá khi dữ liệu tải lại hoặc đổi hợp đồng. */
+  const [stepsOverride, setStepsOverride] = useState<JourneyStep[] | null>(null)
 
   useEffect(() => {
-    let active = true
     setSignature('')
     setHandoverChecklist({
       livingRoom: 'Tốt',
@@ -146,22 +141,19 @@ export function useJourneyState(
       kitchen: 'Tốt',
       bathroom: 'Tốt',
     })
+    setStepsOverride(null)
+  }, [roleTab, kycStatus, selectedContractId])
+
+  useEffect(() => {
+    let active = true
     setLoadError(null)
     setIsLoading(true)
 
-    Promise.all([
-      loadJourney(roleTab, kycStatus, selectedContractId),
-      loadJourneyItems(roleTab, kycStatus),
-    ])
-      .then(([data, loadedItems]) => {
+    loadJourneySnapshot(roleTab, kycStatus)
+      .then(next => {
         if (!active) return
-        setSteps(data.steps)
-        setBookings(data.bookings)
-        setContracts(data.contracts)
-        setActiveContract(data.activeContract)
-        setPayments(data.payments)
-        setRecords(data.blockchainRecords)
-        setItems(loadedItems)
+        setSnapshot(next)
+        setStepsOverride(null)
       })
       .catch(err => {
         if (!active) return
@@ -176,46 +168,47 @@ export function useJourneyState(
     return (): void => {
       active = false
     }
-  }, [roleTab, kycStatus, selectedContractId])
-
-  // Bước trả nhà & hoàn cọc dùng dữ liệu hợp đồng thật, không thuộc luồng demo.
-  useEffect(() => {
-    let active = true
-    setMoveOutContractId(null)
-    if (roleTab !== 'tenant') return
-    getMobileContracts()
-      .then(list => {
-        if (!active) return
-        const found = list.find(
-          c => c.status === 'active' || c.status === 'terminated'
-        )
-        setMoveOutContractId(found?._id ?? null)
-      })
-      .catch(err => {
-        if (active && process.env.NODE_ENV !== 'production') {
-          // eslint-disable-next-line no-console
-          console.warn('Failed to load real contracts for move-out:', err)
-        }
-      })
-    return (): void => {
-      active = false
-    }
-  }, [roleTab])
+  }, [roleTab, kycStatus])
 
   /** Re-reads the journey from the server without resetting the signing forms. */
   const reload = useCallback(async (): Promise<void> => {
-    const [data, loadedItems] = await Promise.all([
-      loadJourney(roleTab, kycStatus, selectedContractId),
-      loadJourneyItems(roleTab, kycStatus),
-    ])
-    setSteps(data.steps)
-    setBookings(data.bookings)
-    setContracts(data.contracts)
-    setActiveContract(data.activeContract)
-    setPayments(data.payments)
-    setRecords(data.blockchainRecords)
-    setItems(loadedItems)
-  }, [roleTab, kycStatus, selectedContractId])
+    const next = await loadJourneySnapshot(roleTab, kycStatus)
+    setSnapshot(next)
+    setStepsOverride(null)
+  }, [roleTab, kycStatus])
+
+  // Đổi hợp đồng đang chọn chỉ tính lại từ snapshot, không gọi API.
+  const journey = useMemo(
+    () =>
+      snapshot
+        ? buildJourney(roleTab, {
+            kycStatus,
+            bookings: snapshot.bookings,
+            contracts: snapshot.contracts,
+            payments: snapshot.payments,
+            selectedContractId,
+          })
+        : null,
+    [snapshot, roleTab, kycStatus, selectedContractId]
+  )
+  const items = snapshot?.items ?? EMPTY_ITEMS
+  const rawSteps = stepsOverride ?? journey?.steps ?? EMPTY_STEPS
+  const bookings = journey?.bookings ?? EMPTY_BOOKINGS
+  const contracts = journey?.contracts ?? EMPTY_CONTRACTS
+  const activeContract = journey?.activeContract ?? null
+  const payments = journey?.payments ?? EMPTY_PAYMENTS
+  const records = journey?.blockchainRecords ?? EMPTY_RECORDS
+
+  // Bước trả nhà & hoàn cọc dùng hợp đồng thật đã có trong snapshot.
+  const moveOutContractId = useMemo(
+    () =>
+      roleTab === 'tenant'
+        ? (snapshot?.contracts.find(
+            c => c.status === 'active' || c.status === 'terminated'
+          )?._id ?? null)
+        : null,
+    [roleTab, snapshot]
+  )
 
   const targetItemId = options?.itemId
   const activeItem = useMemo<JourneyItem | null>(() => {
@@ -359,7 +352,7 @@ export function useJourneyState(
 
   const setStepsAndTrigger = useCallback(
     (updatedSteps: JourneyStep[]): void => {
-      setSteps(updatedSteps)
+      setStepsOverride(updatedSteps)
     },
     []
   )
@@ -370,20 +363,15 @@ export function useJourneyState(
     activeTab,
     setActiveTab,
     steps,
-    setSteps,
     bookings: scopedBookings,
-    setBookings,
     items,
     activeItem,
     contracts: scopedContracts,
-    setContracts,
     activeContract,
     selectedContractId,
     setSelectedContractId,
     payments: scopedPayments,
-    setPayments,
     records: scopedRecords,
-    setRecords,
     selectedTx,
     setSelectedTx,
     showSignModal,

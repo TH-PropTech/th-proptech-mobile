@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert,
   Pressable,
@@ -25,10 +25,21 @@ export function JourneyScreen(): React.ReactElement {
   const [reasons, setReasons] = useState<Record<string, string>>({})
   const [savingAppId, setSavingAppId] = useState<string | null>(null)
 
+  // Lần focus đầu trùng lúc mount, hook đã tự tải; chỉ tải lại khi quay lại tab.
+  // reload để trong ref để đổi vai không kích hoạt lại focus effect (hook đã tải theo vai mới).
+  const reloadRef = useRef(state.reload)
+  useEffect(() => {
+    reloadRef.current = state.reload
+  }, [state.reload])
+  const isFirstFocus = useRef(true)
   useFocusEffect(
     useCallback(() => {
-      void state.reload()
-    }, [state.reload])
+      if (isFirstFocus.current) {
+        isFirstFocus.current = false
+        return
+      }
+      void reloadRef.current()
+    }, [])
   )
 
   const refreshControl = usePullRefresh(state.reload)

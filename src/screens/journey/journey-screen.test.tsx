@@ -1,7 +1,7 @@
 import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { canSwitchRole } from '@/domain/role'
 import { useJourneyState } from './use-journey-state'
 import { JourneyScreen } from './journey-screen'
@@ -107,11 +107,6 @@ function makeJourneyState(
     handleSignLandlordContract: vi.fn(),
     isLoading: false,
     loadError: null,
-    setSteps: vi.fn(),
-    setBookings: vi.fn(),
-    setContracts: vi.fn(),
-    setPayments: vi.fn(),
-    setRecords: vi.fn(),
     setHandoverChecklist: vi.fn(),
     ...overrides,
   }
@@ -129,6 +124,22 @@ describe('JourneyScreen (Master List)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     vi.mocked(canSwitchRole).mockReturnValue(true)
+  })
+
+  it('skips the reload on the first focus and reloads when the tab is focused again', () => {
+    const state = makeJourneyState()
+    vi.mocked(useJourneyState).mockReturnValue(state)
+    let onFocus: (() => void) | undefined
+    vi.mocked(useFocusEffect).mockImplementation(cb => {
+      onFocus = cb as () => void
+    })
+    renderJourney()
+
+    act(() => onFocus?.())
+    expect(state.reload).not.toHaveBeenCalled()
+
+    act(() => onFocus?.())
+    expect(state.reload).toHaveBeenCalledTimes(1)
   })
 
   it('renders "Hợp đồng" button in AppHeader actions that navigates to /contracts', () => {
