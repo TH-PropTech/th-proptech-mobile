@@ -6,13 +6,11 @@ import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { JourneyRail } from '@/features/journey/journey-rail'
 import { TransactionCard } from '@/features/journey/transaction-card'
-import { shortenHash } from '@/shared/lib/format'
 import {
   TransactionDetailsModal,
   ContractSignModal,
 } from '@/features/journey/journey-modals'
 import { describeDeadline } from './deadline-label'
-import { getRecordEventLabel } from './record-event-label'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useJourneyState, type ActiveTab } from './use-journey-state'
 import { TenantActionCards } from './components/tenant-action-cards'
@@ -73,35 +71,29 @@ export function JourneyDetailScreen({
 
       {/* Sub-tab Underline Header */}
       <View className="flex-row bg-surface border-b border-border px-5">
-        {(['progress', 'transactions', 'blockchain'] as ActiveTab[]).map(
-          tab => {
-            const isActive = state.activeTab === tab
-            return (
-              <Pressable
-                key={tab}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isActive }}
-                onPress={() => state.setActiveTab(tab)}
-                className={`flex-1 items-center justify-center min-h-[44px] py-2 border-b-2 ${
-                  isActive ? 'border-primary' : 'border-transparent'
+        {(['progress', 'transactions'] as ActiveTab[]).map(tab => {
+          const isActive = state.activeTab === tab
+          return (
+            <Pressable
+              key={tab}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              onPress={() => state.setActiveTab(tab)}
+              className={`flex-1 items-center justify-center min-h-[44px] py-2 border-b-2 ${
+                isActive ? 'border-primary' : 'border-transparent'
+              }`}
+            >
+              <Text
+                numberOfLines={1}
+                className={`text-xs ${
+                  isActive ? 'font-bold text-fg' : 'font-semibold text-muted'
                 }`}
               >
-                <Text
-                  numberOfLines={1}
-                  className={`text-xs ${
-                    isActive ? 'font-bold text-fg' : 'font-semibold text-muted'
-                  }`}
-                >
-                  {tab === 'progress'
-                    ? 'Tiến trình'
-                    : tab === 'transactions'
-                      ? 'Giao dịch'
-                      : 'Đối soát'}
-                </Text>
-              </Pressable>
-            )
-          }
-        )}
+                {tab === 'progress' ? 'Tiến trình' : 'Giao dịch'}
+              </Text>
+            </Pressable>
+          )
+        })}
       </View>
 
       <ScrollView
@@ -183,10 +175,14 @@ export function JourneyDetailScreen({
             ) : (
               <LandlordActionCards
                 steps={state.steps}
+                pendingBooking={
+                  state.bookings.find(b => b.status === 'pending') ?? null
+                }
                 handoverChecklist={state.handoverChecklist}
                 signature={state.signature}
                 setSignature={state.setSignature}
                 handleApproveBooking={state.handleApproveBooking}
+                handleRejectBooking={state.handleRejectBooking}
                 handleConfirmLandlordDeposit={
                   state.handleConfirmLandlordDeposit
                 }
@@ -280,60 +276,6 @@ export function JourneyDetailScreen({
                   state.setSelectedTx({ type: 'payment', data: pm })
                 }
               />
-            ))}
-          </View>
-        ) : null}
-
-        {item && state.activeTab === 'blockchain' ? (
-          <View className="gap-4">
-            <View className="bg-surface border border-border rounded-2xl p-5 gap-3">
-              <View className="flex-row items-center gap-2">
-                <Ionicons
-                  name="link"
-                  size={18}
-                  color={state.roleTab === 'tenant' ? '#C65A3A' : '#D4964B'}
-                />
-                <Text className="font-display font-bold text-fg text-sm">
-                  Mã xác thực giao dịch
-                </Text>
-              </View>
-              <Text className="font-body text-xs text-muted leading-5">
-                Các mốc quan trọng được lưu vết chống sửa đổi, giúp dễ dàng đối
-                chứng và ngăn ngừa gian lận.
-              </Text>
-            </View>
-
-            {state.records.length === 0 ? (
-              <Text className="font-body text-xs text-muted">
-                Chưa có mã xác thực giao dịch nào cho hồ sơ này.
-              </Text>
-            ) : null}
-
-            {state.records.map(log => (
-              <View
-                key={log.id}
-                className="bg-surface border border-border rounded-xl p-4 gap-2"
-              >
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
-                    <View className="h-2 w-2 rounded-full bg-success" />
-                    <Text className="font-bold text-xs text-fg uppercase">
-                      {getRecordEventLabel(log.event)}
-                    </Text>
-                  </View>
-                  <Text className="font-body text-[10px] text-muted">
-                    {log.timestamp}
-                  </Text>
-                </View>
-                <View className="flex-row justify-between items-center border-t border-border/60 pt-2.5 mt-1">
-                  <Text className="font-body text-xs text-muted">
-                    Mã xác thực:
-                  </Text>
-                  <Text className="font-mono text-xs text-primary">
-                    {shortenHash(log.hash)}
-                  </Text>
-                </View>
-              </View>
             ))}
           </View>
         ) : null}
