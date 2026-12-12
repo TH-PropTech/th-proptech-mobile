@@ -27,27 +27,69 @@ function resolveAfter<T>(value: T): Promise<T> {
   return Promise.resolve(value)
 }
 
+export interface PropertyPageOptions {
+  page?: number
+  limit?: number
+}
+
+export interface PropertyPageResult {
+  items: PropertyDetail[]
+  total: number | null
+}
+
+function buildPropertyQueryParams(
+  filters?: PropertyFilters,
+  pagination?: PropertyPageOptions
+): URLSearchParams {
+  const queryParams = new URLSearchParams()
+  queryParams.append('format', 'mobile')
+  if (pagination?.page !== undefined) {
+    queryParams.append('page', String(pagination.page))
+  }
+  if (pagination?.limit !== undefined) {
+    queryParams.append('limit', String(pagination.limit))
+  }
+  if (filters) {
+    if (filters.query) queryParams.append('search', filters.query)
+    if (filters.city) queryParams.append('city', filters.city)
+    if (filters.maxPrice !== undefined)
+      queryParams.append('maxPrice', String(filters.maxPrice))
+    if (filters.bedrooms !== undefined)
+      queryParams.append('bedrooms', String(filters.bedrooms))
+    if (filters.amenities && filters.amenities.length > 0) {
+      const dbAmenities = filters.amenities.map(a => AMENITY_MAP_TO_DB[a] || a)
+      queryParams.append('amenities', dbAmenities.join(','))
+    }
+  }
+  return queryParams
+}
+
 export const mobileRepository = {
+  listPropertiesPage: async (
+    filters?: PropertyFilters,
+    options: PropertyPageOptions = {}
+  ): Promise<PropertyPageResult> => {
+    const queryParams = buildPropertyQueryParams(filters, options)
+    const { data, headers } = await apiClient.getWithMeta<PropertyDetail[]>(
+      `/apartments?${queryParams.toString()}`
+    )
+    const items = Array.isArray(data) ? data : []
+    const rawTotal =
+      headers?.get?.('X-Total-Count') ?? headers?.get?.('x-total-count')
+    const parsedTotal =
+      rawTotal !== null && rawTotal !== undefined && rawTotal.trim() !== ''
+        ? Number(rawTotal)
+        : NaN
+    const total =
+      Number.isFinite(parsedTotal) && parsedTotal >= 0 ? parsedTotal : null
+    return { items, total }
+  },
+
   listProperties: async (
     filters?: PropertyFilters
   ): Promise<PropertyDetail[]> => {
     try {
-      const queryParams = new URLSearchParams()
-      queryParams.append('format', 'mobile')
-      if (filters) {
-        if (filters.query) queryParams.append('search', filters.query)
-        if (filters.city) queryParams.append('city', filters.city)
-        if (filters.maxPrice !== undefined)
-          queryParams.append('maxPrice', String(filters.maxPrice))
-        if (filters.bedrooms !== undefined)
-          queryParams.append('bedrooms', String(filters.bedrooms))
-        if (filters.amenities && filters.amenities.length > 0) {
-          const dbAmenities = filters.amenities.map(
-            a => AMENITY_MAP_TO_DB[a] || a
-          )
-          queryParams.append('amenities', dbAmenities.join(','))
-        }
-      }
+      const queryParams = buildPropertyQueryParams(filters)
       const data = await apiClient.get<PropertyDetail[]>(
         `/apartments?${queryParams.toString()}`
       )

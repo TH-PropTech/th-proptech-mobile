@@ -134,20 +134,38 @@ export function ExploreScreen(): React.ReactElement {
               paddingHorizontal: 20,
               paddingTop: 15,
               gap: 16,
-              paddingBottom: 40,
+              paddingBottom: 112,
             }}
             className="flex-1 bg-transparent"
             showsVerticalScrollIndicator={false}
             refreshControl={listRefreshControl}
+            onEndReached={state.loadMore}
+            onEndReachedThreshold={0.4}
             renderItem={({ item }) => (
               <PropertyCard
                 property={item}
                 onPress={() => router.push(`/properties/${item.id}` as Href)}
               />
             )}
+            ListFooterComponent={
+              state.loadingMore ? (
+                <View className="py-4 items-center">
+                  <ActivityIndicator size="small" color={themeColors.primary} />
+                </View>
+              ) : null
+            }
             ListEmptyComponent={
               state.loadingProperties ? (
                 <ListingCardSkeletonList />
+              ) : state.error ? (
+                <View className="py-10">
+                  <EmptyState
+                    title="Không thể tải danh sách căn hộ"
+                    message={state.error}
+                    actionLabel="Thử lại"
+                    onAction={state.retry}
+                  />
+                </View>
               ) : (
                 <View className="py-10">
                   <EmptyState

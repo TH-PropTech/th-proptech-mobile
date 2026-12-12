@@ -325,6 +325,13 @@ export class ApiClient {
     return this.request<TData>(path, { ...options, method: 'GET' })
   }
 
+  async getWithMeta<TData>(
+    path: string,
+    options: RequestOptions = {}
+  ): Promise<{ data: TData; headers: Headers }> {
+    return this.requestWithMeta<TData>(path, { ...options, method: 'GET' })
+  }
+
   async post<TData>(
     path: string,
     body: unknown,
@@ -387,6 +394,14 @@ export class ApiClient {
     path: string,
     options: RequestOptions
   ): Promise<TData> {
+    const { data } = await this.requestWithMeta<TData>(path, options)
+    return data
+  }
+
+  private async requestWithMeta<TData>(
+    path: string,
+    options: RequestOptions
+  ): Promise<{ data: TData; headers: Headers }> {
     const { body, timeoutMs = 15000, ...requestInit } = options
     const headers = new Headers(options.headers)
 
@@ -480,7 +495,10 @@ export class ApiClient {
       )
     }
 
-    return payload.data
+    return {
+      data: payload.data,
+      headers: response.headers,
+    }
   }
 }
 
