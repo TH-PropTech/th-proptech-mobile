@@ -1,9 +1,12 @@
 import React, { useCallback } from 'react'
-import { Pressable, ScrollView, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
+import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
+import { themeColors } from '@/shared/config/theme'
+import { CONTRACT_STATUS_META } from '@/features/journey/contract-status-meta'
 import { JourneyRail } from '@/features/journey/journey-rail'
 import { TransactionCard } from '@/features/journey/transaction-card'
 import {
@@ -55,7 +58,7 @@ export function JourneyDetailScreen({
                 <Ionicons
                   name="document-text-outline"
                   size={16}
-                  color="#C65A3A"
+                  color={themeColors.primary}
                 />
                 <Text
                   numberOfLines={1}
@@ -96,7 +99,9 @@ export function JourneyDetailScreen({
         })}
       </View>
 
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={16}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         refreshControl={refreshControl}
         contentContainerStyle={{
@@ -134,8 +139,28 @@ export function JourneyDetailScreen({
                     ? 'Tiến trình thuê nhà'
                     : 'Tiến trình cho thuê'}
                 </Text>
-                <View className="px-2.5 py-0.5 rounded-full bg-primary-soft">
-                  <Text className="font-semibold text-[11px] text-primary">
+                <View
+                  className={`px-2.5 py-0.5 rounded-full ${
+                    item.statusTone === 'success'
+                      ? 'bg-success-soft'
+                      : item.statusTone === 'warning'
+                        ? 'bg-warning-soft'
+                        : item.statusTone === 'danger'
+                          ? 'bg-danger-soft'
+                          : 'bg-surface-muted'
+                  }`}
+                >
+                  <Text
+                    className={`font-semibold text-[11px] ${
+                      item.statusTone === 'success'
+                        ? 'text-success-strong'
+                        : item.statusTone === 'warning'
+                          ? 'text-warning-strong'
+                          : item.statusTone === 'danger'
+                            ? 'text-danger-strong'
+                            : 'text-muted'
+                    }`}
+                  >
                     {item.statusLabel}
                   </Text>
                 </View>
@@ -242,7 +267,7 @@ export function JourneyDetailScreen({
                 icon="document-text"
                 title={`Hợp đồng: ${ct.code ?? ct.id}`}
                 subtitle={ct.propertyTitle}
-                status={ct.status === 'active' ? 'Đang hiệu lực' : 'Chờ ký'}
+                status={CONTRACT_STATUS_META[ct.status]?.label ?? 'Đang xử lý'}
                 onPress={() =>
                   state.setSelectedTx({ type: 'contract', data: ct })
                 }
@@ -279,7 +304,7 @@ export function JourneyDetailScreen({
             ))}
           </View>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
 
       <TransactionDetailsModal
         visible={state.selectedTx !== null}

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 
-import { buildJourneyItems } from './journey-items'
+import {
+  buildJourneyItems,
+  CONTRACT_STATUS_META,
+  getContractActionLabel,
+} from './journey-items'
 
 vi.mock('react-native', () => ({}))
 vi.mock('@/shared/api/api-client', () => ({
@@ -84,5 +88,79 @@ describe('buildJourneyItems', () => {
       propertyTitle: 'Masteri West Heights - Studio',
       isClosed: false,
     })
+  })
+
+  it('filters contracts by role when currentUserId is provided (#22)', () => {
+    const contracts = [
+      {
+        _id: 'c-tenant',
+        contractCode: 'HD-T',
+        propertyTitle: 'Căn hộ thuê',
+        status: 'active' as const,
+        tenantId: 'u-me',
+        landlordId: 'u-other',
+        monthlyRent: 8_000_000,
+        deposit: 16_000_000,
+        signedByTenant: true,
+        signedByLandlord: true,
+        contractHash: null,
+        blockchainAddress: null,
+      },
+      {
+        _id: 'c-landlord',
+        contractCode: 'HD-L',
+        propertyTitle: 'Căn hộ cho thuê',
+        status: 'active' as const,
+        tenantId: 'u-other',
+        landlordId: 'u-me',
+        monthlyRent: 12_000_000,
+        deposit: 24_000_000,
+        signedByTenant: true,
+        signedByLandlord: true,
+        contractHash: null,
+        blockchainAddress: null,
+      },
+    ]
+
+    const tenantItems = buildJourneyItems('tenant', {
+      currentUserId: 'u-me',
+      kycStatus: 'verified',
+      bookings: [],
+      contracts,
+      payments: [],
+    })
+    expect(tenantItems.map(i => i.contractId)).toEqual(['c-tenant'])
+
+    const landlordItems = buildJourneyItems('landlord', {
+      currentUserId: 'u-me',
+      kycStatus: 'verified',
+      bookings: [],
+      contracts,
+      payments: [],
+    })
+    expect(landlordItems.map(i => i.contractId)).toEqual(['c-landlord'])
+  })
+
+  it('exports CONTRACT_STATUS_META and getContractActionLabel matching web rules', () => {
+    expect(CONTRACT_STATUS_META['fully-signed-pending-deposit']).toEqual({
+      label: 'Đã ký, chờ đặt cọc',
+      tone: 'warning',
+    })
+    expect(CONTRACT_STATUS_META.completed).toEqual({
+      label: 'Đã hoàn tất',
+      tone: 'success',
+    })
+    expect(getContractActionLabel('awaiting-signature', 'tenant', false)).toBe(
+      'Ký hợp đồng'
+    )
+    expect(getContractActionLabel('awaiting-signature', 'tenant', true)).toBe(
+      'Xem hợp đồng'
+    )
+    expect(
+      getContractActionLabel('fully-signed-pending-deposit', 'tenant', true)
+    ).toBe('Thanh toán cọc')
+    expect(
+      getContractActionLabel('fully-signed-pending-deposit', 'landlord', true)
+    ).toBe('Xem hợp đồng')
   })
 })

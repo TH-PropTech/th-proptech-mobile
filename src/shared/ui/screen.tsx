@@ -11,6 +11,8 @@ import {
 
 interface ScreenProps {
   children: ReactNode
+  /** Sticky header rendered above the scroll area, inside SafeAreaView. */
+  header?: ReactNode
   scroll?: boolean
   padded?: boolean
   className?: string
@@ -25,6 +27,7 @@ interface ScreenProps {
 
 export function Screen({
   children,
+  header,
   scroll = true,
   padded = true,
   className,
@@ -56,6 +59,7 @@ export function Screen({
       edges={['top']}
     >
       <TopoPattern />
+      {header}
       <KeyboardAwareScrollView
         bottomOffset={keyboardToolbar ? FORM_TOOLBAR_SCROLL_OFFSET : 16}
         keyboardShouldPersistTaps="handled"

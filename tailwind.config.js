@@ -31,14 +31,17 @@ module.exports = {
         success: {
           DEFAULT: '#6B8E4E',
           soft: '#E8F0DF',
+          strong: '#4a6634',
         },
         warning: {
           DEFAULT: '#E9A23B',
           soft: '#FBEDCF',
+          strong: '#8a5a10',
         },
         danger: {
           DEFAULT: '#D64545',
           soft: '#F8DFDF',
+          strong: '#a32f2f',
         },
       },
       fontFamily: {

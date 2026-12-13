@@ -316,6 +316,169 @@ describe('JourneyScreen (Master List)', () => {
     expect(textsClosed).not.toContain('Đơn thuê của tôi')
   })
 
+  it('navigates to application detail screen on application card press without inline approve/reject inputs', () => {
+    vi.mocked(useJourneyState).mockReturnValue(
+      makeJourneyState({
+        roleTab: 'landlord',
+        items: [
+          {
+            id: 'app-a1',
+            kind: 'application',
+            contractId: null,
+            bookingId: null,
+            propertyTitle: 'Sunwah Pearl - 1PN',
+            code: null,
+            statusLabel: 'Chờ duyệt',
+            statusTone: 'warning',
+            isPending: true,
+            isClosed: false,
+            progress: 15,
+            nextStep: undefined,
+            steps: [],
+            bookings: [],
+            contracts: [],
+            payments: [],
+            records: [],
+            application: {
+              _id: 'a1',
+              apartmentId: 'apt-1',
+              moveInDate: '2026-06-20',
+              occupants: 2,
+              occupation: 'Kỹ sư',
+              hasPets: false,
+              status: 'pending',
+              reasonCode: null,
+              actorTimestamp: null,
+              createdAt: '2026-06-01T00:00:00.000Z',
+            },
+          },
+        ],
+      })
+    )
+
+    const tree = renderJourney()
+    expect(tree.root.findAllByType('TextInput' as never)).toHaveLength(0)
+
+    const appCard = tree.root
+      .findAllByType('Pressable' as never)
+      .find(
+        node =>
+          node.props.accessibilityLabel ===
+          'Mở chi tiết hồ sơ Sunwah Pearl - 1PN'
+      )
+    expect(appCard).toBeDefined()
+    expect(appCard?.props.disabled).toBe(false)
+
+    act(() => {
+      appCard?.props.onPress()
+    })
+    expect(router.push).toHaveBeenCalledWith(
+      '/journey/application/a1?role=landlord'
+    )
+  })
+
+  it('shows rejection reason on rejected application card and opens contract action separately on handoff card', () => {
+    vi.mocked(useJourneyState).mockReturnValue(
+      makeJourneyState({
+        roleTab: 'tenant',
+        items: [
+          {
+            id: 'app-rejected',
+            kind: 'application',
+            contractId: null,
+            bookingId: null,
+            propertyTitle: 'Căn bị từ chối',
+            code: null,
+            statusLabel: 'Đã từ chối',
+            statusTone: 'neutral-muted',
+            isPending: false,
+            isClosed: true,
+            progress: 100,
+            nextStep: undefined,
+            steps: [],
+            bookings: [],
+            contracts: [],
+            payments: [],
+            records: [],
+            application: {
+              _id: 'a-rej',
+              apartmentId: 'apt-1',
+              moveInDate: '2026-06-20',
+              occupants: 2,
+              occupation: 'Kỹ sư',
+              hasPets: false,
+              status: 'rejected',
+              reasonCode: 'Vượt quá số người ở cho phép',
+              actorTimestamp: null,
+              createdAt: '2026-06-01T00:00:00.000Z',
+            },
+          },
+          {
+            id: 'app-handoff',
+            kind: 'application',
+            contractId: 'c-99',
+            contractStatus: 'fully-signed-pending-deposit',
+            signedByTenant: true,
+            bookingId: null,
+            propertyTitle: 'Căn chờ cọc',
+            code: null,
+            statusLabel: 'Đã chấp nhận',
+            statusTone: 'warning',
+            isPending: false,
+            isClosed: false,
+            progress: 30,
+            nextStep: undefined,
+            steps: [],
+            bookings: [],
+            contracts: [],
+            payments: [],
+            records: [],
+            application: {
+              _id: 'a-ho',
+              apartmentId: 'apt-2',
+              moveInDate: '2026-06-20',
+              occupants: 1,
+              occupation: 'Kỹ sư',
+              hasPets: false,
+              status: 'accepted',
+              reasonCode: null,
+              actorTimestamp: null,
+              createdAt: '2026-06-01T00:00:00.000Z',
+            },
+          },
+        ],
+      })
+    )
+
+    const tree = renderJourney()
+    const fullText = collectText(tree.toJSON())
+    expect(fullText).toContain('Lý do: Vượt quá số người ở cho phép')
+    expect(fullText).toContain('Đã ký, chờ đặt cọc')
+
+    const payBtn = tree.root
+      .findAllByType('Pressable' as never)
+      .find(node => node.props.accessibilityLabel === 'Thanh toán cọc')
+    expect(payBtn).toBeDefined()
+
+    act(() => {
+      payBtn?.props.onPress({ stopPropagation: vi.fn() })
+    })
+    expect(router.push).toHaveBeenCalledWith('/contracts/c-99')
+
+    const handoffCard = tree.root
+      .findAllByType('Pressable' as never)
+      .find(
+        node =>
+          node.props.accessibilityLabel === 'Mở chi tiết hồ sơ Căn chờ cọc'
+      )
+    act(() => {
+      handoffCard?.props.onPress()
+    })
+    expect(router.push).toHaveBeenCalledWith(
+      '/journey/application/a-ho?role=tenant'
+    )
+  })
+
   it('switches to the other role from the "Đang xem" label', () => {
     const setRoleTab = vi.fn()
     vi.mocked(useJourneyState).mockReturnValue(

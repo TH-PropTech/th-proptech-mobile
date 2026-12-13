@@ -149,7 +149,7 @@ export function useJourneyState(
     setLoadError(null)
     setIsLoading(true)
 
-    loadJourneySnapshot(roleTab, kycStatus)
+    loadJourneySnapshot(roleTab, kycStatus, user.id)
       .then(next => {
         if (!active) return
         setSnapshot(next)
@@ -168,14 +168,14 @@ export function useJourneyState(
     return (): void => {
       active = false
     }
-  }, [roleTab, kycStatus])
+  }, [roleTab, kycStatus, user.id])
 
   /** Re-reads the journey from the server without resetting the signing forms. */
   const reload = useCallback(async (): Promise<void> => {
-    const next = await loadJourneySnapshot(roleTab, kycStatus)
+    const next = await loadJourneySnapshot(roleTab, kycStatus, user.id)
     setSnapshot(next)
     setStepsOverride(null)
-  }, [roleTab, kycStatus])
+  }, [roleTab, kycStatus, user.id])
 
   // Đổi hợp đồng đang chọn chỉ tính lại từ snapshot, không gọi API.
   const journey = useMemo(

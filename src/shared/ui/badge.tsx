@@ -20,10 +20,10 @@ const badgeClasses: Record<BadgeVariant, string> = {
 
 const textClasses: Record<BadgeVariant, string> = {
   primary: 'text-primary',
-  success: 'text-success',
-  warning: 'text-warning',
+  success: 'text-success-strong',
+  warning: 'text-warning-strong',
   muted: 'text-muted',
-  danger: 'text-danger',
+  danger: 'text-danger-strong',
 }
 
 export function Badge({

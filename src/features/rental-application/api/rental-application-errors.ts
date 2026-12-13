@@ -65,6 +65,7 @@ const VIETNAMESE_TEXT = /[À-ỹ]/
 
 const REJECTION_REASON_LABELS: Record<string, string> = {
   PROPERTY_UNAVAILABLE: 'Căn hộ không còn khả dụng',
+  SELF_LEASE_DATA_CLEANUP: 'Dữ liệu thử nghiệm tự thuê đã được dọn',
   OTHER: 'Lý do khác',
 }
 

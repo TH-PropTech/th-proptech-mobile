@@ -25,6 +25,7 @@ vi.mock('expo-router', () => ({
 vi.mock('@/shared/ui/screen', () => ({ Screen: 'Screen' }))
 vi.mock('@/shared/ui/app-header', () => ({ AppHeader: 'AppHeader' }))
 vi.mock('@/shared/ui/badge', () => ({ Badge: 'Badge' }))
+vi.mock('@/shared/ui/skeleton', () => ({ Skeleton: 'Skeleton' }))
 vi.mock('@/hooks/use-pull-refresh', () => ({
   usePullRefresh: () => undefined,
 }))
@@ -153,9 +154,7 @@ describe('ContractsListScreen', () => {
       focusCallback?.()
     })
 
-    expect(tree.root.findAllByType('ActivityIndicator' as never)).toHaveLength(
-      0
-    )
+    expect(tree.root.findAllByType('Skeleton' as never)).toHaveLength(0)
 
     let resolveSecond!: (value: MobileContract[]) => void
     vi.mocked(getMobileContracts).mockImplementationOnce(
@@ -169,9 +168,7 @@ describe('ContractsListScreen', () => {
       focusCallback?.()
     })
 
-    expect(tree.root.findAllByType('ActivityIndicator' as never)).toHaveLength(
-      0
-    )
+    expect(tree.root.findAllByType('Skeleton' as never)).toHaveLength(0)
     expect(collectText(tree.toJSON())).toContain('HD-001')
 
     await act(async () => {
@@ -186,5 +183,59 @@ describe('ContractsListScreen', () => {
     })
 
     expect(collectText(tree.toJSON())).toContain('HD-002')
+  })
+
+  it('groups action-needed contracts under "Cần bạn xử lý" at the top and formats rent with "Thuê X ₫/tháng"', async () => {
+    vi.mocked(getMobileContracts).mockResolvedValue([
+      makeContract({
+        _id: 'c-active',
+        contractCode: 'HD-ACTIVE',
+        status: 'active',
+        monthlyRent: 8_000_000,
+        endDate: '2027-06-01T00:00:00.000Z',
+      }),
+      makeContract({
+        _id: 'c-deposit',
+        contractCode: 'HD-DEPOSIT',
+        status: 'fully-signed-pending-deposit',
+        monthlyRent: 10_000_000,
+      }),
+    ])
+
+    let tree!: ReactTestRenderer
+    await act(async () => {
+      tree = create(createElement(ContractsListScreen))
+    })
+    await act(async () => {
+      focusCallback?.()
+    })
+
+    const text = collectText(tree.toJSON())
+    expect(text).toContain('Cần bạn xử lý')
+    expect(text).toContain('Thuê 8.000.000 ₫/tháng')
+    expect(text).toContain('Thuê 10.000.000 ₫/tháng')
+    expect(text).toContain('Hết hạn: 01/06/2027')
+    expect(text.indexOf('Cần bạn xử lý')).toBeLessThan(
+      text.indexOf('Đang xử lý')
+    )
+  })
+
+  it('shows friendly error message without raw Error.message when loading fails', async () => {
+    vi.mocked(getMobileContracts).mockRejectedValue(
+      new Error('ECONNREFUSED 127.0.0.1:3000')
+    )
+
+    let tree!: ReactTestRenderer
+    await act(async () => {
+      tree = create(createElement(ContractsListScreen))
+    })
+    await act(async () => {
+      focusCallback?.()
+    })
+
+    const text = collectText(tree.toJSON())
+    expect(text).toContain('Không thể tải danh sách hợp đồng')
+    expect(text).not.toContain('ECONNREFUSED')
+    expect(text).toContain('Thử lại')
   })
 })

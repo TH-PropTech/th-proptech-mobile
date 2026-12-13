@@ -200,6 +200,17 @@ export interface MobileRentalApplication {
   } | null
   executionPolicySnapshot?: MobileRentalExecutionPolicyRef | null
   contractId?: string | null
+  contractHandoff?: {
+    state: 'pending' | 'provisioning' | 'ready' | 'failed' | 'rejected'
+    contractId?: string | null
+    href?: string | null
+    reasonCode?: string | null
+    contractStatus?: string | null
+    signedByTenant?: boolean | null
+  } | null
+  apartmentTitle?: string | null
+  tenantId?: string | null
+  landlordId?: string | null
 }
 
 interface MobileRentalApplicationList {

@@ -2,6 +2,7 @@ import React from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
+import { themeColors } from '@/shared/config/theme'
 import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
 import type { MoveOutState } from '@/features/contracts/components/use-move-out'
 import type { JourneyStep } from '@/domain/types'
@@ -144,7 +145,11 @@ export function TenantActionCards({
                   >
                     {handoverChecklist[key]}
                   </Text>
-                  <Ionicons name="swap-horizontal" size={14} color="#A49389" />
+                  <Ionicons
+                    name="swap-horizontal"
+                    size={14}
+                    color={themeColors.subtle}
+                  />
                 </View>
               </Pressable>
             ))}
