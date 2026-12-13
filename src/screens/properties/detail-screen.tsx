@@ -28,7 +28,6 @@ import { isListingOwner } from './components/is-listing-owner'
 import { GalleryLightboxModal } from './components/gallery-lightbox-modal'
 import { PropertySpecifications } from './components/property-specifications'
 import { PropertyReviews } from './components/property-reviews'
-import { ViewingNoteSheet } from '@/features/viewing-notes/components/ViewingNoteSheet'
 import { PropertyP1Features } from './components/property-p1-features'
 import {
   RentalApplyCta,
@@ -89,7 +88,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
   const [isLightboxVisible, setIsLightboxVisible] = useState(false)
   const [lightboxIndex, setLightboxIndex] = useState(0)
 
-  const [showViewingNotes, setShowViewingNotes] = useState(false)
   const [openingChat, setOpeningChat] = useState(false)
 
   const favorite = favorites.includes(property?.id || '')
@@ -457,7 +455,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
           <PropertyP1Features
             property={property}
             authenticated={authenticated}
-            user={user}
           />
 
           <InitialCostCard property={property} />
@@ -522,26 +519,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
               </View>
             </View>
           )}
-
-          <View className="rounded-2xl border border-border bg-surface p-4">
-            <Text className="text-sm font-bold text-fg">
-              Đánh giá trước khi thuê
-            </Text>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setShowViewingNotes(true)}
-              className="mt-3 flex-row items-center justify-center gap-2 rounded-xl border border-border bg-surface-muted px-3 py-3"
-            >
-              <Ionicons
-                name="document-text-outline"
-                size={17}
-                color={themeColors.primary}
-              />
-              <Text className="text-xs font-bold text-fg">
-                Ghi chú xem nhà riêng tư
-              </Text>
-            </Pressable>
-          </View>
 
           {/* Reviews Section */}
           <PropertyReviews apartmentId={property.id} />
@@ -656,11 +633,6 @@ export function DetailScreen({ id }: DetailScreenProps): React.ReactElement {
         lightboxIndex={lightboxIndex}
         setLightboxIndex={setLightboxIndex}
         labels={LABELS}
-      />
-      <ViewingNoteSheet
-        visible={showViewingNotes}
-        apartmentId={property.id}
-        onClose={() => setShowViewingNotes(false)}
       />
     </Screen>
   )

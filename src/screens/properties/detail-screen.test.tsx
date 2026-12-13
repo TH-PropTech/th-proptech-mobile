@@ -79,9 +79,6 @@ vi.mock('@/features/direct-messaging/chat-api', () => ({
 vi.mock('./components/gallery-lightbox-modal', () => ({
   GalleryLightboxModal: () => null,
 }))
-vi.mock('@/features/viewing-notes/components/ViewingNoteSheet', () => ({
-  ViewingNoteSheet: () => null,
-}))
 vi.mock(
   '@/features/rental-application/components/RentalApplicationSheet',
   () => ({
@@ -90,9 +87,6 @@ vi.mock(
 )
 vi.mock('@/features/listing-freshness/components/FreshnessCard', () => ({
   FreshnessCard: () => null,
-}))
-vi.mock('@/features/listing-quality/components/ListingQualitySection', () => ({
-  ListingQualitySection: () => null,
 }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -199,6 +193,21 @@ describe('DetailScreen bottom pinned bar', () => {
     })
     return renderer
   }
+
+  it('no longer shows the pre-rental evaluation or listing quality sections', async () => {
+    mocks.useApp.mockReturnValue({
+      favorites: [],
+      toggleFavorite: vi.fn(),
+      authenticated: true,
+      user: ownerUser,
+    })
+
+    const text = textOf(await renderDetailScreen(createProperty('available')))
+
+    expect(text).not.toContain('Đánh giá trước khi thuê')
+    expect(text).not.toContain('Ghi chú xem nhà riêng tư')
+    expect(text).not.toContain('Chất lượng tin đăng')
+  })
 
   it('renders "Đăng ký thuê" for tenant who is not the owner, and "Đặt lịch xem" is secondary', async () => {
     mocks.useApp.mockReturnValue({
@@ -334,7 +343,6 @@ describe('PropertyP1Features', () => {
         createElement(PropertyP1Features, {
           property: createProperty('available'),
           authenticated: true,
-          user: { id: 'tenant-1', roles: ['tenant'] } as UserProfile,
         })
       )
     })
