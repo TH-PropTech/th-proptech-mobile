@@ -56,8 +56,8 @@ export function TenantActionCards({
             Yêu cầu thanh toán cọc
           </Text>
           <Text className="font-body text-xs text-muted leading-5">
-            Vui lòng chuyển khoản tiền đặt cọc giữ chỗ để xác nhận thuê căn hộ
-            và mở khóa ký kết hợp đồng.
+            Hợp đồng đã được hai bên ký. Vui lòng chuyển khoản tiền đặt cọc để
+            kích hoạt hiệu lực hợp đồng thuê.
           </Text>
           {depositDeadline ? (
             <Text
@@ -81,8 +81,8 @@ export function TenantActionCards({
             Hợp đồng thuê đang chờ ký
           </Text>
           <Text className="font-body text-xs text-muted leading-5">
-            Đặt cọc đã được ghi nhận trên Blockchain. Vui lòng kiểm tra và ký số
-            hợp đồng điện tử.
+            Vui lòng kiểm tra điều khoản và ký số hợp đồng điện tử. Bước đặt cọc
+            mở sau khi hai bên đã ký.
           </Text>
           <Button className="mt-2" onPress={() => setShowSignModal(true)}>
             Đọc và Ký hợp đồng

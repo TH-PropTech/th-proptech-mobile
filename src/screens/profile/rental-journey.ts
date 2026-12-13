@@ -42,13 +42,8 @@ export function progressFlags(
   const s = contract?.status
   const after = (list: string[]): boolean => !!s && list.includes(s)
   return {
-    depositPaid: after([
-      'deposit-paid',
-      'awaiting-signature',
-      'active',
-      'completed',
-      'terminated',
-    ]),
+    // Luồng ký trước, cọc sau: 'awaiting-signature' là chưa ký, chưa cọc.
+    depositPaid: after(['deposit-paid', 'active', 'completed', 'terminated']),
     contractSigned:
       !!contract &&
       ((Boolean(contract.signedByTenant) &&
