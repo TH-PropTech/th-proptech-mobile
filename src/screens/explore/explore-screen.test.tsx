@@ -79,6 +79,11 @@ vi.mock('@/hooks/use-app', () => ({
   useApp: () => ({ authenticated: true }),
 }))
 
+const matched = vi.hoisted(() => ({ ids: new Set<string>() }))
+vi.mock('@/features/ai-recommendation', () => ({
+  useMatchedApartmentIds: () => matched.ids,
+}))
+
 vi.mock('./components/filter-section', () => ({
   FilterSection: 'FilterSection',
 }))
@@ -121,6 +126,26 @@ vi.mock('./use-explore-state', () => ({
 ).IS_REACT_ACT_ENVIRONMENT = true
 
 describe('ExploreScreen', () => {
+  it('marks recommended apartments with isMatch [uc_search_apartment]', () => {
+    matched.ids = new Set(['prop-1'])
+    let renderer!: ReactTestRenderer
+    act(() => {
+      renderer = create(createElement(ExploreScreen))
+    })
+    const card = renderer.root.findByType('PropertyCard' as never)
+    expect(card.props.isMatch).toBe(true)
+  })
+
+  it('shows no badge when recommendations are unavailable', () => {
+    matched.ids = new Set()
+    let renderer!: ReactTestRenderer
+    act(() => {
+      renderer = create(createElement(ExploreScreen))
+    })
+    const card = renderer.root.findByType('PropertyCard' as never)
+    expect(card.props.isMatch).toBe(false)
+  })
+
   it('does not pass compare checkbox props to PropertyCard', () => {
     let renderer!: ReactTestRenderer
     act(() => {
