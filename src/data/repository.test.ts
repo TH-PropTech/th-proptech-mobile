@@ -120,4 +120,25 @@ describe('mobileRepository.listPropertiesPage', () => {
       mobileRepository.listPropertiesPage(undefined, { page: 1, limit: 15 })
     ).rejects.toThrow('Network error')
   })
+
+  it('sends onlyAvailable=true when enabled and omits it when disabled', async () => {
+    getWithMetaMock.mockResolvedValue({
+      data: [],
+      headers: new Headers({ 'X-Total-Count': '0' }),
+    })
+
+    await mobileRepository.listPropertiesPage(
+      { onlyAvailable: true },
+      { page: 1, limit: 15 }
+    )
+    const enabledPath = getWithMetaMock.mock.calls[0]?.[0] as string
+    expect(enabledPath).toContain('onlyAvailable=true')
+
+    await mobileRepository.listPropertiesPage(
+      { onlyAvailable: false },
+      { page: 1, limit: 15 }
+    )
+    const disabledPath = getWithMetaMock.mock.calls[1]?.[0] as string
+    expect(disabledPath).not.toContain('onlyAvailable')
+  })
 })

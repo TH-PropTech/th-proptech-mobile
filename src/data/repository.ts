@@ -57,6 +57,9 @@ function buildPropertyQueryParams(
       queryParams.append('maxPrice', String(filters.maxPrice))
     if (filters.bedrooms !== undefined)
       queryParams.append('bedrooms', String(filters.bedrooms))
+    if (filters.onlyAvailable) {
+      queryParams.append('onlyAvailable', 'true')
+    }
     if (filters.amenities && filters.amenities.length > 0) {
       const dbAmenities = filters.amenities.map(a => AMENITY_MAP_TO_DB[a] || a)
       queryParams.append('amenities', dbAmenities.join(','))

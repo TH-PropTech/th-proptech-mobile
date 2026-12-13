@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useLocalSearchParams } from 'expo-router'
 import { mobileRepository } from '@/data/repository'
-import { filterProperties } from '@/domain/property-filter'
 import type { PropertyDetail, PropertyFilters } from '@/domain/types'
 
 export const EXPLORE_LIST_PAGE_LIMIT = 15
@@ -269,26 +268,7 @@ export function useExploreState(): UseExploreStateResult {
     setReloadKey(key => key + 1)
   }, [])
 
-  // Tính ngay trong lúc render (không qua effect) để không nháy "không tìm thấy" một khung hình sau khi tải xong.
-  const filtered = useMemo(() => {
-    const filters: PropertyFilters = {
-      query: query || undefined,
-      city: selectedCity,
-      maxPrice,
-      bedrooms: selectedBeds,
-      onlyAvailable,
-      amenities: selectedAmenities,
-    }
-    return filterProperties(allProperties, filters) as PropertyDetail[]
-  }, [
-    allProperties,
-    query,
-    selectedCity,
-    maxPrice,
-    selectedBeds,
-    onlyAvailable,
-    selectedAmenities,
-  ])
+  const filtered = allProperties
 
   const resetFilters = useCallback((): void => {
     setQuery('')
