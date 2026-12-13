@@ -230,4 +230,41 @@ describe('useExploreState pagination & error handling', () => {
 
     unmount()
   })
+
+  it('passes onlyAvailable: true by default and returns repository items without client-side filtering', async () => {
+    const descOnlyMatch: PropertyDetail = {
+      ...makeProperty('desc-1'),
+      title: 'Căn hộ trung tâm',
+      projectName: 'Sài Gòn Pearl',
+      location: 'Bình Thạnh',
+      description: 'Có ban công view sông cực thoáng',
+    }
+    const unavailableItem: PropertyDetail = {
+      ...makeProperty('pending-1'),
+      status: 'pending',
+    }
+
+    listPropertiesPageMock.mockResolvedValue({
+      items: [descOnlyMatch, unavailableItem],
+      total: 2,
+    })
+
+    const { getState, unmount } = mountHook()
+    await flushPromises()
+
+    expect(listPropertiesPageMock).toHaveBeenCalledWith(
+      expect.objectContaining({ onlyAvailable: true }),
+      { page: 1, limit: EXPLORE_LIST_PAGE_LIMIT }
+    )
+    expect(getState().filtered).toEqual([descOnlyMatch, unavailableItem])
+
+    // Typing a keyword before debounce finishes must not filter items on-device
+    act(() => {
+      getState().setQuery('view sông')
+    })
+
+    expect(getState().filtered).toEqual([descOnlyMatch, unavailableItem])
+
+    unmount()
+  })
 })
