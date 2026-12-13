@@ -44,6 +44,7 @@ export interface DepositStatementLine {
   reason: string
   amount: number
   evidenceUrls: string[]
+  source?: 'manual' | 'meter-suggestion' | 'overstay-rent-suggestion'
   tenantResponse: {
     decision: 'accept' | 'reject'
     note?: string | null
@@ -98,7 +99,7 @@ export interface DeductionLineInput {
   reason: string
   amount: number
   evidenceUrls?: string[]
-  source?: 'manual' | 'meter-suggestion'
+  source?: 'manual' | 'meter-suggestion' | 'overstay-rent-suggestion'
 }
 
 export type UtilitySuggestionNote =
@@ -111,11 +112,11 @@ export type UtilitySuggestionNote =
 /** Gợi ý khoản điện, nước, dịch vụ tính từ chỉ số công tơ; chỉ tính, không ghi. */
 export interface UtilitySuggestion {
   lines: {
-    kind: 'electricity' | 'water' | 'service'
+    kind: 'electricity' | 'water' | 'service' | 'overstay-rent'
     reason: string
     amount: number
     evidenceUrls: string[]
-    source: 'meter-suggestion'
+    source: 'meter-suggestion' | 'overstay-rent-suggestion'
   }[]
   notes: UtilitySuggestionNote[]
 }
@@ -264,3 +265,18 @@ export const acknowledgeDepositRefund = (
     `${statementPath(id)}/refunds/${enc(refundId)}/acknowledge`,
     {}
   )
+
+/** Khách báo đã trả nhà; chủ nhà phải ghi biên bản trước `recordDueAt`. */
+export interface MoveOutReturnNotice {
+  returnedAt: string
+  note: string | null
+  recordDueAt: string
+  overdueRemindedAt?: string | null
+}
+
+/** Khách báo đã trả nhà khi chủ nhà chưa ghi biên bản; không mở lại căn hộ. */
+export const reportMoveOutReturned = (
+  id: string,
+  input: { returnedAt: string; note?: string }
+): Promise<MoveOutReturnNotice> =>
+  apiClient.post(`${handoverPath(id)}/returned-notice`, input)

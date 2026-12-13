@@ -174,3 +174,27 @@ describe('refund', () => {
     })
   })
 })
+
+describe('overstay rent suggestion', () => {
+  it('keeps the overstay source through suggestion, drafts and inputs', () => {
+    const drafts = applySuggestion([], {
+      lines: [
+        {
+          kind: 'overstay-rent',
+          reason: 'Tiền thuê thời gian chậm trả nhà (10 ngày)',
+          amount: 2_000_000,
+          evidenceUrls: [],
+          source: 'overstay-rent-suggestion',
+        },
+      ],
+      notes: [],
+    })
+    expect(drafts[0]?.source).toBe('overstay-rent-suggestion')
+    expect(toInputs(drafts)[0]?.source).toBe('overstay-rent-suggestion')
+    expect(
+      toDrafts([
+        { reason: 'x', amount: 1, source: 'overstay-rent-suggestion' },
+      ])[0]?.source
+    ).toBe('overstay-rent-suggestion')
+  })
+})

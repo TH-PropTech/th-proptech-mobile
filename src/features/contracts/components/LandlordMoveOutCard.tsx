@@ -328,6 +328,7 @@ export function LandlordMoveOutCard({
               reason: line.reason,
               amount: line.amount,
               evidenceUrls: line.evidenceUrls,
+              ...(line.source ? { source: line.source } : {}),
             }))}
             busy={busy}
             onSave={saveDraft}

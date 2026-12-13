@@ -7,6 +7,7 @@ import {
   getMoveOutHandover,
   isMeterRegressionError,
   recordMoveOutHandover,
+  reportMoveOutReturned,
   respondToDepositStatement,
 } from './move-out-api'
 
@@ -113,5 +114,18 @@ describe('move-out api', () => {
       )
     ).toBe(false)
     expect(isMeterRegressionError(new Error('x'))).toBe(false)
+  })
+})
+
+describe('reportMoveOutReturned', () => {
+  it('posts the returned notice under the handover path', async () => {
+    post.mockResolvedValue({})
+    await reportMoveOutReturned('c 1', {
+      returnedAt: '2030-03-01T12:00:00+07:00',
+    })
+    expect(post).toHaveBeenCalledWith(
+      '/move-out-handovers/contract/c%201/returned-notice',
+      { returnedAt: '2030-03-01T12:00:00+07:00' }
+    )
   })
 })

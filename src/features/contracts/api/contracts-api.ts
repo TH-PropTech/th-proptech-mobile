@@ -32,6 +32,10 @@ export interface MobileContract {
   depositAgreementId?: string | null
   depositDetails?: MobileContractDeposit | null
   financialSummary?: MobileFinancialSummary | null
+  terminationRequestId?: string | null
+  terminationEffectiveAt?: string | null
+  /** Khách đã báo trả nhà mà chủ nhà chưa ghi biên bản. */
+  moveOutReturnNotice?: { recordDueAt: string; returnedAt: string } | null
 }
 
 export interface MobileContractFlow {

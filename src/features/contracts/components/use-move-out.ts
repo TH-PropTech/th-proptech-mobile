@@ -7,6 +7,7 @@ import {
   getDepositStatement,
   getMoveOutHandover,
   reportMoveOutDiscrepancy,
+  reportMoveOutReturned,
   respondToDepositStatement,
   type DepositStatement,
   type LineResponseInput,
@@ -22,6 +23,8 @@ export interface MoveOutActions {
   respond: (responses: LineResponseInput[]) => Promise<boolean>
   disputeStatement: (note: string) => Promise<boolean>
   acknowledgeRefund: (refundId: string) => Promise<boolean>
+  /** Khách báo đã trả nhà; `returnedAt` dạng YYYY-MM-DD. */
+  reportReturned: (returnedAt: string, note: string) => Promise<boolean>
 }
 
 export interface MoveOutState {
@@ -120,6 +123,16 @@ export function useMoveOut(contractId: string | null): MoveOutState {
       run(
         () => acknowledgeDepositRefund(id, refundId),
         'Không thể xác nhận đã nhận hoàn cọc.'
+      ),
+    reportReturned: (returnedAt, note) =>
+      run(
+        () =>
+          reportMoveOutReturned(id, {
+            // Giữa trưa giờ Việt Nam để ngày không lệch.
+            returnedAt: `${returnedAt}T12:00:00+07:00`,
+            ...(note.trim() ? { note: note.trim() } : {}),
+          }),
+        'Không thể gửi báo đã trả nhà.'
       ),
   }
 

@@ -229,3 +229,104 @@ export function summarizeStatement(statement: DepositStatement): {
     refunded: statement.refunds.reduce((sum, r) => sum + r.amount, 0),
   }
 }
+
+/**
+ * Trạng thái trả nhà sau chấm dứt khi chưa có biên bản trả nhà:
+ * - `return-overdue`: đã qua ngày hiệu lực chấm dứt mà khách chưa báo đã trả nhà.
+ * - `awaiting-record`: khách đã báo, chủ nhà còn trong hạn ghi biên bản.
+ * - `record-overdue`: khách đã báo, chủ nhà quá hạn ghi biên bản.
+ */
+export type ReturnNoticeState =
+  | 'return-overdue'
+  | 'awaiting-record'
+  | 'record-overdue'
+
+export interface ReturnNoticeInput {
+  contractStatus?: string | null | undefined
+  terminationRequestId?: string | null | undefined
+  terminationEffectiveAt?: string | null | undefined
+  returnNotice?: { recordDueAt: string } | null | undefined
+  hasHandover: boolean
+}
+
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
+/** Số ngày lịch theo giờ Việt Nam, để so ngày hiệu lực với hôm nay. */
+const vnDay = (time: number): number =>
+  Math.floor((time + VN_OFFSET_MS) / DAY_MS)
+
+export function getReturnNoticeState(
+  input: ReturnNoticeInput,
+  now: Date = new Date()
+): ReturnNoticeState | null {
+  if (input.hasHandover) return null
+  if (input.returnNotice) {
+    return now.getTime() > Date.parse(input.returnNotice.recordDueAt)
+      ? 'record-overdue'
+      : 'awaiting-record'
+  }
+  if (
+    input.contractStatus === 'terminated' &&
+    input.terminationRequestId &&
+    input.terminationEffectiveAt &&
+    vnDay(Date.parse(input.terminationEffectiveAt)) < vnDay(now.getTime())
+  )
+    return 'return-overdue'
+  return null
+}
+
+/** Khách được báo đã trả nhà khi hợp đồng đã chấm dứt hoặc đang có thông báo chấm dứt. */
+export function canReportReturned(input: ReturnNoticeInput): boolean {
+  return (
+    !input.hasHandover &&
+    !input.returnNotice &&
+    (input.contractStatus === 'terminated' ||
+      (input.contractStatus === 'active' &&
+        Boolean(input.terminationRequestId)))
+  )
+}
+
+const formatVnDate = (iso: string | null | undefined): string =>
+  iso
+    ? new Date(iso).toLocaleDateString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+      })
+    : ''
+
+/** Nội dung banner trả nhà sau chấm dứt, theo vai trò người xem. */
+export function getReturnNoticeBanner(
+  state: ReturnNoticeState,
+  role: 'tenant' | 'landlord',
+  dates: {
+    effectiveAt?: string | null | undefined
+    recordDueAt?: string | null | undefined
+  }
+): { title: string; message: string } {
+  const due = formatVnDate(dates.recordDueAt)
+  if (state === 'awaiting-record') {
+    return role === 'tenant'
+      ? {
+          title: 'Đã báo trả nhà',
+          message: `Chủ nhà cần ghi biên bản trả nhà trước ${due}. Căn hộ được mở cho thuê lại khi có biên bản.`,
+        }
+      : {
+          title: 'Khách thuê báo đã trả nhà',
+          message: `Vui lòng ghi biên bản trả nhà trước ${due}.`,
+        }
+  }
+  if (state === 'record-overdue') {
+    return role === 'tenant'
+      ? {
+          title: 'Chủ nhà quá hạn ghi biên bản trả nhà',
+          message: `Hạn ghi biên bản là ${due}. Hệ thống đã lưu lại sự việc làm chứng cứ.`,
+        }
+      : {
+          title: 'Quá hạn ghi biên bản trả nhà',
+          message: `Hạn ghi biên bản là ${due}. Vui lòng ghi biên bản trả nhà ngay.`,
+        }
+  }
+  return {
+    title: 'Quá hạn trả nhà',
+    message: `Hợp đồng đã chấm dứt từ ngày ${formatVnDate(dates.effectiveAt)}. Khách thuê phải trả tiền thuê cho thời gian chậm trả nhà; khoản này được khấu trừ qua bảng khấu trừ cọc.`,
+  }
+}

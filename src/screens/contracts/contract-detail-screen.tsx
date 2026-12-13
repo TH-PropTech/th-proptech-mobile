@@ -27,6 +27,7 @@ import {
 } from '@/features/contracts/components/contract-overview-cards'
 import { MoveOutCards } from '@/features/contracts/components/MoveOutCards'
 import { LandlordMoveOutCard } from '@/features/contracts/components/LandlordMoveOutCard'
+import { ReturnedNoticeCard } from '@/features/contracts/components/ReturnedNoticeCard'
 import {
   canRecordMoveOut,
   skipsMoveOutHandover,
@@ -337,6 +338,20 @@ export function ContractDetailScreen({
               isParty={Boolean(signerRole)}
             />
           )}
+          {signerRole && !moveOut.isLoading ? (
+            <ReturnedNoticeCard
+              role={signerRole}
+              busy={moveOut.busy}
+              error={moveOut.error}
+              onReport={moveOut.actions.reportReturned}
+              onReported={() => void reload().catch(() => undefined)}
+              contractStatus={contract?.status}
+              terminationRequestId={contract?.terminationRequestId}
+              terminationEffectiveAt={contract?.terminationEffectiveAt}
+              returnNotice={contract?.moveOutReturnNotice}
+              hasHandover={Boolean(moveOut.handover)}
+            />
+          ) : null}
           {signerRole === 'tenant' && moveOut.stage !== 'not-started' ? (
             <MoveOutCards state={moveOut} />
           ) : null}
