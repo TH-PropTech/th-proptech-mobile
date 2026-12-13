@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MobileRentalApplication } from '@/features/rental-application/api/rental-application-api'
-import { buildRentalJourneys } from './rental-journey'
+import { buildRentalJourneys, progressFlags } from './rental-journey'
 
 const app = (
   over: Partial<MobileRentalApplication>
@@ -57,5 +57,20 @@ describe('buildRentalJourneys', () => {
   it('humanizes unknown statuses', () => {
     const [j] = buildRentalJourneys([app({ status: 'weird_x' as never })], {})
     expect(j?.statusLabel).toBe('Weird x')
+  })
+})
+
+describe('progressFlags (ký trước, cọc sau)', () => {
+  it('does not treat awaiting-signature or fully-signed-pending-deposit as paid', () => {
+    expect(progressFlags({ status: 'awaiting-signature' }).depositPaid).toBe(
+      false
+    )
+    expect(
+      progressFlags({
+        status: 'fully-signed-pending-deposit',
+        signedByTenant: true,
+        signedByLandlord: true,
+      })
+    ).toMatchObject({ depositPaid: false, contractSigned: true })
   })
 })

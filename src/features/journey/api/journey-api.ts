@@ -187,17 +187,17 @@ export function buildJourney(
             done: visited,
           },
           {
-            id: 'deposit',
-            label: 'Đặt cọc',
-            description: 'Thanh toán cọc giữ chỗ.',
-            done: flags.depositPaid,
-            ...(unpaidDue && !flags.depositPaid ? { dueAt: unpaidDue } : {}),
-          },
-          {
             id: 'contract',
             label: 'Ký hợp đồng',
-            description: 'Hợp đồng mở sau khi xác nhận cọc.',
+            description: 'Ký số hợp đồng điện tử cùng chủ nhà.',
             done: flags.contractSigned,
+          },
+          {
+            id: 'deposit',
+            label: 'Đặt cọc',
+            description: 'Thanh toán cọc sau khi hai bên đã ký hợp đồng.',
+            done: flags.depositPaid,
+            ...(unpaidDue && !flags.depositPaid ? { dueAt: unpaidDue } : {}),
           },
           {
             id: 'payment',
@@ -231,16 +231,16 @@ export function buildJourney(
                 input.bookings.every(b => b.status !== 'pending')),
           },
           {
-            id: 'deposit',
-            label: 'Nhận cọc',
-            description: 'Khách thuê chuyển cọc giữ chỗ cho chủ nhà.',
-            done: flags.depositPaid,
-          },
-          {
             id: 'contract',
             label: 'Ký hợp đồng',
             description: 'Soạn hợp đồng và thực hiện ký số hai bên.',
             done: flags.contractSigned,
+          },
+          {
+            id: 'deposit',
+            label: 'Nhận cọc',
+            description: 'Khách thuê chuyển cọc sau khi hai bên đã ký.',
+            done: flags.depositPaid,
           },
           {
             id: 'payment',
