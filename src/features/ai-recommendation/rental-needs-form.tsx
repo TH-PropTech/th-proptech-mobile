@@ -17,6 +17,22 @@ import { budgetError, useRentalNeeds } from './use-rental-needs'
 const BUDGET_PRESETS = [3_000_000, 5_000_000, 8_000_000, 12_000_000, 20_000_000]
 const BEDROOM_OPTIONS = [1, 2, 3, 4, 5]
 
+/**
+ * Màu công tắc theo kiểu của màn đăng ký. Phải đặt thumbColor: nếu không,
+ * Android tô con chạy bằng màu nhấn mặc định (xanh ngọc) trên track cam.
+ */
+function switchColors(value: boolean): {
+  trackColor: { false: string; true: string }
+  thumbColor: string
+  ios_backgroundColor: string
+} {
+  return {
+    trackColor: { false: '#E3D8D0', true: '#F2B66D' },
+    thumbColor: value ? '#C65A3A' : '#FFFDF9',
+    ios_backgroundColor: '#E3D8D0',
+  }
+}
+
 const formatVnd = (value: number): string =>
   new Intl.NumberFormat('vi-VN').format(value)
 
@@ -160,7 +176,7 @@ export function RentalNeedsForm(): React.ReactElement {
             accessibilityLabel="Cần chỗ đỗ xe"
             value={form.needsParking}
             onValueChange={value => setField('needsParking', value)}
-            trackColor={{ true: '#C65A3A', false: '#E3D8D0' }}
+            {...switchColors(form.needsParking)}
           />
         </View>
         <View className="flex-row items-center justify-between rounded-2xl border border-border bg-surface px-4 py-3">
@@ -169,7 +185,7 @@ export function RentalNeedsForm(): React.ReactElement {
             accessibilityLabel="Cần phòng gym"
             value={form.needsGym}
             onValueChange={value => setField('needsGym', value)}
-            trackColor={{ true: '#C65A3A', false: '#E3D8D0' }}
+            {...switchColors(form.needsGym)}
           />
         </View>
       </View>
