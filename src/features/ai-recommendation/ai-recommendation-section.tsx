@@ -5,13 +5,11 @@ import {
   Pressable,
   FlatList,
   ActivityIndicator,
-  Image,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, type Href } from 'expo-router'
 import type { UseRecommendationReturn } from './use-recommendation'
-import { MatchScoreRing } from './match-score-ring'
-import { ContributionBars } from './contribution-bars'
+import { RecommendationCard } from './recommendation-card'
 
 interface AIRecommendationSectionProps {
   authenticated: boolean
@@ -24,14 +22,6 @@ export function AIRecommendationSection({
   recommendation,
   onOpenSurvey,
 }: AIRecommendationSectionProps): React.ReactElement {
-  const formatVnd = (num: number): string => {
-    return new Intl.NumberFormat('vi-VN', {
-      style: 'currency',
-      currency: 'VND',
-      maximumFractionDigits: 0,
-    }).format(num)
-  }
-
   if (!authenticated) {
     return (
       <View className="gap-4">
@@ -197,134 +187,17 @@ export function AIRecommendationSection({
         data={recommendation.results}
         keyExtractor={item => String(item.id)}
         contentContainerStyle={{ paddingHorizontal: 20, gap: 16 }}
-        renderItem={({ item }) => (
-          <View className="w-80 bg-white border border-[#E3D8D0] rounded-2xl overflow-hidden shadow-sm">
-            {/* Ảnh căn hộ */}
-            <View className="h-32 w-full bg-[#faf7f2] items-center justify-center">
-              {item.image_url ? (
-                <Image
-                  source={{ uri: item.image_url }}
-                  style={{ width: '100%', height: '100%' }}
-                  resizeMode="cover"
-                />
-              ) : (
-                <Ionicons name="business" size={32} color="#E3D8D0" />
-              )}
-            </View>
-            <View className="p-4 gap-3">
-              {/* Upper row: Score & basic info */}
-              <View className="flex-row gap-3">
-                <MatchScoreRing score={item.match_score} />
-                <View className="flex-1 justify-center gap-0.5">
-                  <Text
-                    className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9F3F2A]"
-                    numberOfLines={1}
-                  >
-                    {item.district} • {item.rooms} PN
-                  </Text>
-                  <Text
-                    className="font-display font-bold text-sm text-fg"
-                    numberOfLines={1}
-                  >
-                    {item.name}
-                  </Text>
-                  <Text className="font-display font-extrabold text-base text-[#9F3F2A]">
-                    {formatVnd(item.rent_price)}
-                    <Text className="font-normal text-[10px] text-[#8A7968]">
-                      {' '}
-                      / tháng
-                    </Text>
-                  </Text>
-                </View>
-              </View>
-
-              {/* Reasons */}
-              <View className="gap-1 bg-[#FFFDF9] border border-[#E3D8D0]/50 p-2.5 rounded-xl">
-                <Text className="text-[9px] font-bold uppercase text-[#8A7968]">
-                  Lý do đề xuất:
-                </Text>
-                {item.reasons.slice(0, 2).map((reason, idx) => (
-                  <View key={idx} className="flex-row gap-1 items-start mt-0.5">
-                    <Text className="text-[#6B8E4E] font-bold text-xs leading-4">
-                      •
-                    </Text>
-                    <Text
-                      className="font-body text-xs text-fg/80 flex-1 leading-4"
-                      numberOfLines={1}
-                    >
-                      {reason}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-
-              {/* Weights breakdown */}
-              <ContributionBars contributions={item.contributions} />
-
-              {/* Footer actions */}
-              <View className="flex-row justify-between items-center pt-2.5 border-t border-[#E3D8D0]/40">
-                {/* Feedback like / dislike (API yêu cầu đăng nhập) */}
-                {authenticated ? (
-                  <View className="flex-row gap-2">
-                    <Pressable
-                      onPress={() =>
-                        recommendation.handleFeedback(item.id, 'like')
-                      }
-                      disabled={recommendation.likedIds[item.id] !== undefined}
-                      className={`h-8 w-8 items-center justify-center rounded-full border ${
-                        recommendation.likedIds[item.id] === 'like'
-                          ? 'bg-[#6B8E4E] border-[#6B8E4E]'
-                          : 'bg-white border-[#E3D8D0]'
-                      }`}
-                    >
-                      <Ionicons
-                        name="thumbs-up"
-                        size={12}
-                        color={
-                          recommendation.likedIds[item.id] === 'like'
-                            ? '#FFF'
-                            : '#8A7968'
-                        }
-                      />
-                    </Pressable>
-                    <Pressable
-                      onPress={() =>
-                        recommendation.handleFeedback(item.id, 'dislike')
-                      }
-                      disabled={recommendation.likedIds[item.id] !== undefined}
-                      className={`h-8 w-8 items-center justify-center rounded-full border ${
-                        recommendation.likedIds[item.id] === 'dislike'
-                          ? 'bg-[#9F3F2A] border-[#9F3F2A]'
-                          : 'bg-white border-[#E3D8D0]'
-                      }`}
-                    >
-                      <Ionicons
-                        name="thumbs-down"
-                        size={12}
-                        color={
-                          recommendation.likedIds[item.id] === 'dislike'
-                            ? '#FFF'
-                            : '#8A7968'
-                        }
-                      />
-                    </Pressable>
-                  </View>
-                ) : (
-                  <View />
-                )}
-
-                {/* Link to detail */}
-                <Pressable
-                  onPress={() => router.push(`/properties/${item.id}` as Href)}
-                  className="bg-white border border-[#9F3F2A] px-4 py-1.5 rounded-full active:bg-[#9F3F2A]/5 flex-row items-center gap-1"
-                >
-                  <Text className="font-bold text-xs text-[#9F3F2A]">
-                    Chi tiết
-                  </Text>
-                  <Ionicons name="arrow-forward" size={12} color="#9F3F2A" />
-                </Pressable>
-              </View>
-            </View>
+        renderItem={({ item, index }) => (
+          <View className="w-80">
+            <RecommendationCard
+              apt={item}
+              rank={index + 1}
+              feedback={recommendation.likedIds[item.id]}
+              canFeedback={authenticated}
+              onFeedback={type => recommendation.handleFeedback(item.id, type)}
+              onOpenDetail={() => router.push(`/properties/${item.id}` as Href)}
+              compact
+            />
           </View>
         )}
       />

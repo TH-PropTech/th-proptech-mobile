@@ -6,7 +6,6 @@ import {
   Pressable,
   TextInput,
   ActivityIndicator,
-  Image,
   ScrollView,
   useWindowDimensions,
 } from 'react-native'
@@ -16,8 +15,7 @@ import {
   useRecommendation,
   type UseRecommendationReturn,
 } from './use-recommendation'
-import { MatchScoreRing } from './match-score-ring'
-import { ContributionBars } from './contribution-bars'
+import { RecommendationCard } from './recommendation-card'
 import { KeyboardSafeView } from '@/shared/ui/keyboard-safe-view'
 import { KeyboardAwareScrollView } from '@/shared/ui/keyboard-aware-scroll-view'
 
@@ -433,147 +431,19 @@ export function RecommendationModal({
                   </View>
                 ) : (
                   <View className="gap-4">
-                    {results.map(apt => (
-                      <View
+                    {results.map((apt, index) => (
+                      <RecommendationCard
                         key={apt.id}
-                        className="bg-white border border-[#E3D8D0] rounded-2xl overflow-hidden shadow-sm"
-                      >
-                        {/* Ảnh căn hộ */}
-                        <View className="h-36 w-full bg-[#faf7f2] items-center justify-center">
-                          {apt.image_url ? (
-                            <Image
-                              source={{ uri: apt.image_url }}
-                              style={{ width: '100%', height: '100%' }}
-                              resizeMode="cover"
-                            />
-                          ) : (
-                            <Ionicons
-                              name="business"
-                              size={36}
-                              color="#E3D8D0"
-                            />
-                          )}
-                        </View>
-                        <View className="p-4 gap-3">
-                          {/* Upper row: Score & basic info */}
-                          <View className="flex-row gap-3">
-                            <MatchScoreRing score={apt.match_score} />
-                            <View className="flex-1 justify-center gap-0.5">
-                              <Text
-                                className="font-mono text-[9px] font-bold uppercase tracking-wider text-[#9F3F2A]"
-                                numberOfLines={1}
-                              >
-                                {apt.district} • {apt.rooms} PN
-                              </Text>
-                              <Text
-                                className="font-display font-bold text-sm text-fg"
-                                numberOfLines={2}
-                              >
-                                {apt.name}
-                              </Text>
-                              <Text className="font-display font-extrabold text-base text-[#9F3F2A]">
-                                {formatVnd(apt.rent_price)}
-                                <Text className="font-normal text-[10px] text-[#8A7968]">
-                                  {' '}
-                                  / tháng
-                                </Text>
-                              </Text>
-                            </View>
-                          </View>
-
-                          {/* Reasons */}
-                          <View className="gap-1 bg-[#FFFDF9] border border-[#E3D8D0]/50 p-2.5 rounded-xl">
-                            <Text className="text-[9px] font-bold uppercase text-[#8A7968]">
-                              Lý do đề xuất:
-                            </Text>
-                            {apt.reasons.map((reason, idx) => (
-                              <View
-                                key={idx}
-                                className="flex-row gap-1 items-start mt-0.5"
-                              >
-                                <Text className="text-[#6B8E4E] font-bold text-xs leading-4">
-                                  •
-                                </Text>
-                                <Text className="font-body text-xs text-fg/80 flex-1 leading-4">
-                                  {reason}
-                                </Text>
-                              </View>
-                            ))}
-                          </View>
-
-                          {/* Weights breakdown & actions */}
-                          <ContributionBars contributions={apt.contributions} />
-
-                          {/* Footer actions */}
-                          <View className="flex-row justify-between items-center pt-2.5 border-t border-[#E3D8D0]/40">
-                            {/* Feedback like / dislike (chỉ khi đã đăng nhập) */}
-                            {isAuthenticated ? (
-                              <View className="flex-row gap-2">
-                                <Pressable
-                                  onPress={() => handleFeedback(apt.id, 'like')}
-                                  disabled={likedIds[apt.id] !== undefined}
-                                  className={`h-8 w-8 items-center justify-center rounded-full border ${
-                                    likedIds[apt.id] === 'like'
-                                      ? 'bg-[#6B8E4E] border-[#6B8E4E]'
-                                      : 'bg-white border-[#E3D8D0]'
-                                  }`}
-                                >
-                                  <Ionicons
-                                    name="thumbs-up"
-                                    size={12}
-                                    color={
-                                      likedIds[apt.id] === 'like'
-                                        ? '#FFF'
-                                        : '#8A7968'
-                                    }
-                                  />
-                                </Pressable>
-                                <Pressable
-                                  onPress={() =>
-                                    handleFeedback(apt.id, 'dislike')
-                                  }
-                                  disabled={likedIds[apt.id] !== undefined}
-                                  className={`h-8 w-8 items-center justify-center rounded-full border ${
-                                    likedIds[apt.id] === 'dislike'
-                                      ? 'bg-[#9F3F2A] border-[#9F3F2A]'
-                                      : 'bg-white border-[#E3D8D0]'
-                                  }`}
-                                >
-                                  <Ionicons
-                                    name="thumbs-down"
-                                    size={12}
-                                    color={
-                                      likedIds[apt.id] === 'dislike'
-                                        ? '#FFF'
-                                        : '#8A7968'
-                                    }
-                                  />
-                                </Pressable>
-                              </View>
-                            ) : (
-                              <View />
-                            )}
-
-                            {/* Link to detail */}
-                            <Pressable
-                              onPress={() => {
-                                onClose()
-                                router.push(`/properties/${apt.id}` as Href)
-                              }}
-                              className="bg-white border border-[#9F3F2A] px-4 py-1.5 rounded-full active:bg-[#9F3F2A]/5 flex-row items-center gap-1"
-                            >
-                              <Text className="font-bold text-xs text-[#9F3F2A]">
-                                Chi tiết
-                              </Text>
-                              <Ionicons
-                                name="arrow-forward"
-                                size={12}
-                                color="#9F3F2A"
-                              />
-                            </Pressable>
-                          </View>
-                        </View>
-                      </View>
+                        apt={apt}
+                        rank={index + 1}
+                        feedback={likedIds[apt.id]}
+                        canFeedback={isAuthenticated}
+                        onFeedback={type => handleFeedback(apt.id, type)}
+                        onOpenDetail={() => {
+                          onClose()
+                          router.push(`/properties/${apt.id}` as Href)
+                        }}
+                      />
                     ))}
                   </View>
                 )}
