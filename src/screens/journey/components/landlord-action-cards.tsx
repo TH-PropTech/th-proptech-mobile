@@ -160,8 +160,8 @@ export function LandlordActionCards({
             Hợp đồng cho thuê chờ ký
           </Text>
           <Text className="font-body text-xs text-muted leading-5">
-            Khách thuê đã cọc và đang chờ chủ nhà thực hiện ký số xác thực hợp
-            đồng để kích hoạt hiệu lực thuê.
+            Hợp đồng đang chờ chủ nhà ký số xác thực. Khách thuê đặt cọc sau khi
+            hai bên đã ký.
           </Text>
           <Button
             className="mt-2 bg-accent-DEFAULT"
