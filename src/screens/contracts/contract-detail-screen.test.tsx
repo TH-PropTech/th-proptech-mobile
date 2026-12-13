@@ -115,10 +115,14 @@ vi.mock('@/features/contracts/components/MoveOutCards', () => ({
 vi.mock('@/features/contracts/components/LandlordMoveOutCard', () => ({
   LandlordMoveOutCard: 'LandlordMoveOutCard',
 }))
+vi.mock('@/features/contracts/components/ReturnedNoticeCard', () => ({
+  ReturnedNoticeCard: 'ReturnedNoticeCard',
+}))
 vi.mock('@/features/contracts/components/use-move-out', () => ({
   useMoveOut: vi.fn(() => ({
     stage: 'not-started',
     handover: null,
+    actions: {},
     reload: vi.fn().mockResolvedValue(undefined),
   })),
 }))

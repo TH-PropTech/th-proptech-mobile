@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import type { DepositStatement, MoveOutHandover } from '../api/move-out-api'
 import {
   buildLineResponses,
+  canReportReturned,
+  getReturnNoticeBanner,
+  getReturnNoticeState,
   deriveMoveOutStage,
   getConditionLabel,
   getHandoverStatusLabel,
@@ -338,5 +341,81 @@ describe('labels never leak raw codes', () => {
       .join(' ')
     expect(text).not.toMatch(/escrow|ký quỹ/i)
     expect(text).not.toMatch(/[A-Z]{3,}(_[A-Z0-9]+){2,}/)
+  })
+})
+
+describe('getReturnNoticeState', () => {
+  // 12/03/2030 10:00 giờ Việt Nam.
+  const NOW = new Date('2030-03-12T03:00:00.000Z')
+  const TERMINATED = {
+    contractStatus: 'terminated',
+    terminationRequestId: 'req-1',
+    hasHandover: false,
+  }
+
+  it('flags an overdue return only after the effective date', () => {
+    expect(
+      getReturnNoticeState(
+        { ...TERMINATED, terminationEffectiveAt: '2030-03-10T17:00:00.000Z' },
+        NOW
+      )
+    ).toBe('return-overdue')
+    expect(
+      getReturnNoticeState(
+        { ...TERMINATED, terminationEffectiveAt: '2030-03-11T17:00:00.000Z' },
+        NOW
+      )
+    ).toBeNull()
+  })
+
+  it('tracks the landlord record deadline after the tenant reported', () => {
+    const returnNotice = { recordDueAt: '2030-03-14T03:00:00.000Z' }
+    expect(getReturnNoticeState({ ...TERMINATED, returnNotice }, NOW)).toBe(
+      'awaiting-record'
+    )
+    expect(
+      getReturnNoticeState(
+        { ...TERMINATED, returnNotice },
+        new Date('2030-03-15T00:00:00.000Z')
+      )
+    ).toBe('record-overdue')
+  })
+
+  it('shows nothing once a handover exists', () => {
+    expect(
+      getReturnNoticeState(
+        {
+          ...TERMINATED,
+          hasHandover: true,
+          terminationEffectiveAt: '2030-03-01T00:00:00.000Z',
+        },
+        NOW
+      )
+    ).toBeNull()
+  })
+
+  it('lets the tenant report only before a notice or handover exists', () => {
+    expect(canReportReturned(TERMINATED)).toBe(true)
+    expect(
+      canReportReturned({
+        contractStatus: 'active',
+        terminationRequestId: null,
+        hasHandover: false,
+      })
+    ).toBe(false)
+    expect(
+      canReportReturned({
+        ...TERMINATED,
+        returnNotice: { recordDueAt: '2030-03-14T03:00:00.000Z' },
+      })
+    ).toBe(false)
+  })
+
+  it('explains late rent in the overdue banner', () => {
+    expect(
+      getReturnNoticeBanner('return-overdue', 'tenant', {
+        effectiveAt: '2030-03-01T00:00:00.000Z',
+      }).message
+    ).toMatch(/tiền thuê cho thời gian chậm trả nhà/)
   })
 })

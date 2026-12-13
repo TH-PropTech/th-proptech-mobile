@@ -17,7 +17,15 @@ export interface DeductionLineDraft {
   reason: string
   amount: string
   evidenceUrls: string[]
-  source?: 'meter-suggestion'
+  source?: 'meter-suggestion' | 'overstay-rent-suggestion'
+}
+
+export const SUGGESTION_LABELS: Record<
+  NonNullable<DeductionLineDraft['source']>,
+  string
+> = {
+  'meter-suggestion': 'Gợi ý từ chỉ số công tơ',
+  'overstay-rent-suggestion': 'Gợi ý tiền thuê thời gian chậm trả nhà',
 }
 
 export const UTILITY_SUGGESTION_NOTES: Record<UtilitySuggestionNote, string> = {
@@ -38,9 +46,7 @@ export function toDrafts(lines: DeductionLineInput[]): DeductionLineDraft[] {
     reason: line.reason,
     amount: String(line.amount),
     evidenceUrls: line.evidenceUrls ?? [],
-    ...(line.source === 'meter-suggestion'
-      ? { source: 'meter-suggestion' as const }
-      : {}),
+    ...(line.source && line.source !== 'manual' ? { source: line.source } : {}),
   }))
 }
 
@@ -80,12 +86,12 @@ export function applySuggestion(
   suggestion: UtilitySuggestion
 ): DeductionLineDraft[] {
   return [
-    ...drafts.filter(line => line.source !== 'meter-suggestion'),
+    ...drafts.filter(line => !line.source),
     ...suggestion.lines.map(line => ({
       reason: line.reason,
       amount: String(line.amount),
       evidenceUrls: line.evidenceUrls,
-      source: 'meter-suggestion' as const,
+      source: line.source,
     })),
   ]
 }

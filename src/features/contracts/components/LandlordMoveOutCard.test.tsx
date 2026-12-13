@@ -99,6 +99,7 @@ const makeState = (over: Partial<MoveOutState> = {}): MoveOutState => ({
     respond: vi.fn(),
     disputeStatement: vi.fn(),
     acknowledgeRefund: vi.fn(),
+    reportReturned: vi.fn(),
   },
   ...over,
 })

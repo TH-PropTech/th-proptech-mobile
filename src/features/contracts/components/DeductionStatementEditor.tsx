@@ -16,6 +16,7 @@ import {
   toDrafts,
   toInputs,
   type DeductionLineDraft,
+  SUGGESTION_LABELS,
 } from './deduction-statement-state'
 import { EvidencePhotoField } from './EvidencePhotoField'
 
@@ -122,9 +123,9 @@ export function DeductionStatementEditor({
 
       {lines.map((line, index) => (
         <View key={index} className="gap-2 rounded-xl border border-border p-3">
-          {line.source === 'meter-suggestion' ? (
+          {line.source ? (
             <Text className="text-[11px] font-semibold text-info">
-              Gợi ý từ chỉ số công tơ
+              {SUGGESTION_LABELS[line.source]}
             </Text>
           ) : null}
           <TextField

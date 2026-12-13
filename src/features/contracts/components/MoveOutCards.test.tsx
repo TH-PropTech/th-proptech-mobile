@@ -100,6 +100,7 @@ function makeState(
       respond: vi.fn(),
       disputeStatement: vi.fn(),
       acknowledgeRefund: vi.fn(),
+      reportReturned: vi.fn(),
     },
     ...over,
   } as MoveOutState
