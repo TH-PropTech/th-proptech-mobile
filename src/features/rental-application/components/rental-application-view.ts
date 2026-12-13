@@ -21,7 +21,7 @@ export function describeRentalApplication(
     ? 'Chưa cập nhật'
     : moveIn.toLocaleDateString('vi-VN')
   return {
-    name: displayOrNotUpdated(titles[item.apartmentId]),
+    name: displayOrNotUpdated(item.apartmentTitle ?? titles[item.apartmentId]),
     statusLabel: getRentalApplicationStatusLabel(item.status),
     summary: `${item.occupants} người · ${
       duration ? `${duration} tháng` : 'Chưa cập nhật'

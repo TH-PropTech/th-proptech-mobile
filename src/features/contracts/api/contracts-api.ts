@@ -20,6 +20,8 @@ export interface MobileContract {
   landlordId: string
   monthlyRent: number
   deposit: number
+  startDate?: string | null
+  endDate?: string | null
   signedByTenant: boolean
   signedByLandlord: boolean
   contractHash: string | null

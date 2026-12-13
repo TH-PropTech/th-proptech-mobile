@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ActivityIndicator, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { useFocusEffect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useApp } from '@/hooks/use-app'
@@ -8,6 +8,8 @@ import { themeColors } from '@/shared/config/theme'
 import { AppHeader } from '@/shared/ui/app-header'
 import { Button } from '@/shared/ui/button'
 import { Screen } from '@/shared/ui/screen'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { ASSISTANT_FAB_CLEARANCE } from '@/screens/assistant/assistant-fab'
 import {
   getMobileContract,
   getMobileContractView,
@@ -115,11 +117,8 @@ export function ContractDetailScreen({
           void loadDepositAgreement(nextView, nextContract)
         }
       })
-      .catch((cause: unknown): void => {
-        if (active)
-          setError(
-            cause instanceof Error ? cause.message : 'Không tải được hợp đồng.'
-          )
+      .catch((): void => {
+        if (active) setError('Không thể tải hợp đồng. Vui lòng thử lại.')
       })
     return (): void => {
       active = false
@@ -180,11 +179,7 @@ export function ContractDetailScreen({
     ])
     const failed = results.find(result => result.status === 'rejected')
     if (failed?.status === 'rejected') {
-      setError(
-        failed.reason instanceof Error
-          ? failed.reason.message
-          : 'Không tải lại được hợp đồng.'
-      )
+      setError('Không thể tải lại hợp đồng. Vui lòng thử lại.')
     }
   }
   const refreshControl = usePullRefresh(handleRefresh)
@@ -289,16 +284,53 @@ export function ContractDetailScreen({
   }
 
   return (
-    <Screen bottomPadding={96} refreshControl={refreshControl}>
-      <AppHeader
-        title="Hợp đồng"
-        showBack
-        actions={<ContractGuideSheet variant="icon" />}
-      />
+    <Screen
+      bottomPadding={40 + ASSISTANT_FAB_CLEARANCE}
+      refreshControl={refreshControl}
+      header={
+        <View className="border-b border-border bg-bg px-5">
+          <AppHeader
+            title="Hợp đồng"
+            showBack
+            actions={<ContractGuideSheet variant="icon" />}
+          />
+        </View>
+      }
+    >
       {!view && !error ? (
-        <ActivityIndicator accessibilityLabel="Đang tải" />
+        <View
+          className="gap-3 pt-4"
+          accessibilityLabel="Đang tải chi tiết hợp đồng"
+        >
+          <View className="gap-3 rounded-2xl border border-border bg-surface p-4">
+            <Skeleton className="h-3 w-32" />
+            <Skeleton className="h-5 w-3/4" />
+            <View className="flex-row gap-3">
+              <Skeleton className="h-14 flex-1 rounded-xl" />
+              <Skeleton className="h-14 flex-1 rounded-xl" />
+            </View>
+          </View>
+          <View className="gap-2 rounded-2xl border border-border bg-surface p-4">
+            <Skeleton className="h-4 w-40" />
+            <Skeleton className="h-3 w-full" />
+            <Skeleton className="h-3 w-2/3" />
+          </View>
+        </View>
       ) : null}
-      {error ? <Text className="text-xs text-danger">{error}</Text> : null}
+      {error ? (
+        <View className="mt-4 gap-3 rounded-2xl border border-danger/30 bg-surface p-4">
+          <Text className="text-xs text-danger-strong">{error}</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void handleRefresh()}
+            className="min-h-[44px] justify-center rounded-xl bg-primary p-3"
+          >
+            <Text className="text-center text-xs font-bold text-on-primary">
+              Thử lại
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
       {view ? (
         <View
           className="gap-3"

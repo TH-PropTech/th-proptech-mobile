@@ -27,6 +27,21 @@ import {
 import { resolveContractHandoffId } from '@/features/rental-application/components/rental-application-handoff'
 import { describeRentalApplication } from '@/features/rental-application/components/rental-application-view'
 import { buildJourney, mapBooking } from './journey-api'
+import {
+  CONTRACT_STATUS_META,
+  getContractActionLabel,
+  getContractStatusMeta,
+  type ContractStatusMeta,
+  type JourneyContractStatusTone,
+} from '../contract-status-meta'
+
+export {
+  CONTRACT_STATUS_META,
+  getContractActionLabel,
+  getContractStatusMeta,
+  type ContractStatusMeta,
+  type JourneyContractStatusTone,
+}
 
 export interface JourneyItem {
   id: string
@@ -36,6 +51,9 @@ export interface JourneyItem {
   propertyTitle: string
   code: string | null
   statusLabel: string
+  statusTone?: JourneyContractStatusTone
+  contractStatus?: MobileContractStatus | null
+  signedByTenant?: boolean | null
   isPending?: boolean
   isClosed: boolean
   progress: number
@@ -49,21 +67,10 @@ export interface JourneyItem {
   applicationSummary?: string
 }
 
-const CONTRACT_STATUS_LABELS: Record<MobileContractStatus, string> = {
-  draft: 'Bản nháp',
-  'deposit-pending': 'Chờ đặt cọc',
-  'deposit-paid': 'Đã đặt cọc',
-  'awaiting-signature': 'Chờ ký hợp đồng',
-  'fully-signed-pending-deposit': 'Đã ký, chờ cọc',
-  active: 'Đang hiệu lực',
-  terminated: 'Đã chấm dứt',
-  cancelled: 'Đã hủy',
-  completed: 'Đã hoàn tất',
-}
-
 export function buildJourneyItems(
   role: AppRole,
   input: {
+    currentUserId?: string | null
     kycStatus: UserProfile['kycStatus']
     bookings: Booking[]
     contracts: MobileContract[]
@@ -72,12 +79,28 @@ export function buildJourneyItems(
     applicationTitles?: Record<string, string | null>
   }
 ): JourneyItem[] {
+  const me = input.currentUserId?.trim() || null
+  const roleContracts = me
+    ? input.contracts.filter(c =>
+        role === 'tenant' ? c.tenantId === me : c.landlordId === me
+      )
+    : input.contracts
+  const roleApplications = me
+    ? (input.applications ?? []).filter(app =>
+        role === 'tenant'
+          ? !app.tenantId || app.tenantId === me
+          : !app.landlordId || app.landlordId === me
+      )
+    : (input.applications ?? [])
+
   const matchedBookingIds = new Set<string>()
-  const contractIds = new Set(input.contracts.map(c => c._id))
+  const contractIds = new Set(roleContracts.map(c => c._id))
   const items: JourneyItem[] = []
 
-  for (const app of input.applications ?? []) {
-    const handoffContractId = resolveContractHandoffId(app.contractId)
+  for (const app of roleApplications) {
+    const handoffContractId = resolveContractHandoffId(
+      app.contractHandoff?.contractId ?? app.contractId
+    )
     if (
       app.status === 'accepted' &&
       handoffContractId &&
@@ -89,14 +112,29 @@ export function buildJourneyItems(
     const isPending =
       app.status === 'pending' ||
       (app.status === 'accepted' && !handoffContractId)
+    const handoffStatus =
+      (app.contractHandoff?.contractStatus as
+        | MobileContractStatus
+        | undefined) ?? null
+    const handoffMeta = getContractStatusMeta(handoffStatus)
+    const statusTone: JourneyContractStatusTone = handoffMeta
+      ? handoffMeta.tone
+      : app.status === 'rejected'
+        ? 'neutral-muted'
+        : isPending
+          ? 'warning'
+          : 'success'
     items.push({
       id: `app-${app._id}`,
       kind: 'application',
       contractId: handoffContractId,
+      contractStatus: handoffStatus,
+      signedByTenant: app.contractHandoff?.signedByTenant ?? null,
       bookingId: null,
       propertyTitle: card.name,
       code: null,
       statusLabel: app.status === 'pending' ? 'Chờ duyệt' : card.statusLabel,
+      statusTone,
       isPending,
       isClosed: app.status === 'rejected',
       progress:
@@ -119,7 +157,7 @@ export function buildJourneyItems(
     })
   }
 
-  for (const contract of input.contracts) {
+  for (const contract of roleContracts) {
     const matchedBookings = input.bookings.filter(b => {
       if (!contract.propertyTitle || !b.propertyTitle) return false
       const matched =
@@ -146,7 +184,10 @@ export function buildJourneyItems(
       bookingId: matchedBookings[0]?.id ?? null,
       propertyTitle: contract.propertyTitle || 'Chưa cập nhật',
       code: contract.contractCode || contract._id,
-      statusLabel: CONTRACT_STATUS_LABELS[contract.status] ?? 'Đang xử lý',
+      statusLabel: CONTRACT_STATUS_META[contract.status]?.label ?? 'Đang xử lý',
+      statusTone: CONTRACT_STATUS_META[contract.status]?.tone ?? 'neutral',
+      contractStatus: contract.status,
+      signedByTenant: contract.signedByTenant,
       isClosed:
         contract.status === 'cancelled' ||
         contract.status === 'completed' ||
@@ -178,6 +219,12 @@ export function buildJourneyItems(
       propertyTitle: booking.propertyTitle || 'Chưa cập nhật',
       code: null,
       statusLabel: bookingStatusLabel(booking.status),
+      statusTone:
+        booking.status === 'cancelled'
+          ? 'neutral-muted'
+          : booking.status === 'pending'
+            ? 'warning'
+            : 'success',
       isClosed: booking.status === 'cancelled',
       progress: getJourneyProgress(data.steps),
       nextStep: getNextJourneyStep(data.steps),
@@ -203,7 +250,8 @@ export interface JourneySnapshot {
 /** Một lượt tải cho màn Hồ sơ thuê: mỗi danh sách gọi đúng một lần. */
 export async function loadJourneySnapshot(
   role: AppRole,
-  kycStatus: UserProfile['kycStatus']
+  kycStatus: UserProfile['kycStatus'],
+  currentUserId?: string | null
 ): Promise<JourneySnapshot> {
   const bookingsPath =
     role === 'tenant'
@@ -216,7 +264,11 @@ export async function loadJourneySnapshot(
   ])
   const contracts = allContracts ?? []
   const contractIds = contracts.map(c => c._id)
-  const appIds = [...new Set(applications.map(a => a.apartmentId))]
+  const appIds = [
+    ...new Set(
+      applications.filter(a => !a.apartmentTitle).map(a => a.apartmentId)
+    ),
+  ]
   let applicationTitles: Record<string, string | null> = {}
   const [payments] = await Promise.all([
     contractIds.length > 0
@@ -234,6 +286,7 @@ export async function loadJourneySnapshot(
     contracts,
     payments,
     items: buildJourneyItems(role, {
+      currentUserId: currentUserId ?? null,
       kycStatus,
       bookings,
       contracts,

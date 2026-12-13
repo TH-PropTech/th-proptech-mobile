@@ -4,6 +4,9 @@ import { Ionicons } from '@expo/vector-icons'
 
 import { themeColors } from '@/shared/config/theme'
 
+/** Khoảng trống đáy tối thiểu (dp) để nội dung cuộn không bị nút Trợ lý AI che. */
+export const ASSISTANT_FAB_CLEARANCE = 72
+
 interface AssistantFabProps {
   /** Distance from the bottom edge of the screen to the bottom of the trigger. */
   bottom: number

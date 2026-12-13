@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, type ReactNode } from 'react'
 import { act, create, type ReactTestRenderer } from 'react-test-renderer'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -21,6 +21,7 @@ vi.mock('react-native', () => ({
   Modal: 'Modal',
   Pressable: 'Pressable',
   ScrollView: 'ScrollView',
+  Share: { share: vi.fn(async () => ({ action: 'sharedAction' })) },
   Text: 'Text',
   View: 'View',
 }))
@@ -36,10 +37,20 @@ vi.mock('@/hooks/use-pull-refresh', () => ({
     return mockRefreshControl
   },
 }))
-vi.mock('@/shared/ui/screen', () => ({ Screen: 'Screen' }))
+vi.mock('@/shared/ui/screen', () => ({
+  Screen: ({
+    header,
+    children,
+    ...rest
+  }: {
+    header?: ReactNode
+    children?: ReactNode
+  }) => createElement('Screen' as never, rest as never, header, children),
+}))
 vi.mock('@/shared/ui/app-header', () => ({ AppHeader: 'AppHeader' }))
 vi.mock('@/shared/ui/badge', () => ({ Badge: 'Badge' }))
 vi.mock('@/shared/ui/card', () => ({ Card: 'Card' }))
+vi.mock('@/shared/ui/skeleton', () => ({ Skeleton: 'Skeleton' }))
 vi.mock('@/features/contracts/api/contracts-api', () => ({
   getMobileContract: vi.fn(),
   getMobileContractView: vi.fn(),
@@ -469,5 +480,75 @@ describe('ContractDetailScreen refresh', () => {
 
     expect(getMobileContractView).toHaveBeenCalledTimes(2)
     expect(getMobileContract).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('ContractDetailScreen skeleton, error retry, validity period, and shortened code', () => {
+  it('renders Skeleton while loading and preserves sticky header', async () => {
+    vi.mocked(getMobileContract).mockReturnValue(new Promise(() => undefined))
+    vi.mocked(getMobileContractView).mockReturnValue(
+      new Promise(() => undefined)
+    )
+
+    let r!: ReactTestRenderer
+    await act(async () => {
+      r = create(createElement(ContractDetailScreen, { contractId: 'c1' }))
+    })
+
+    expect(r.root.findAllByType('Skeleton' as never).length).toBeGreaterThan(0)
+    expect(r.root.findByType('AppHeader' as never)).toBeDefined()
+  })
+
+  it('shows friendly error message with "Thử lại" button that reloads contract', async () => {
+    vi.mocked(getMobileContract).mockRejectedValueOnce(
+      new Error('Network timeout')
+    )
+    vi.mocked(getMobileContractView).mockRejectedValueOnce(
+      new Error('Network timeout')
+    )
+
+    let r!: ReactTestRenderer
+    await act(async () => {
+      r = create(createElement(ContractDetailScreen, { contractId: 'c1' }))
+    })
+
+    const text = collectText(r.toJSON())
+    expect(text).toContain('Không thể tải hợp đồng')
+    expect(text).not.toContain('Network timeout')
+
+    const retryBtn = r.root
+      .findAllByType('Pressable' as never)
+      .find(n => collectText(n.children).trim() === 'Thử lại')
+    expect(retryBtn).toBeDefined()
+
+    vi.mocked(getMobileContract).mockResolvedValueOnce(contract())
+    vi.mocked(getMobileContractView).mockResolvedValueOnce(view(false))
+
+    await act(async () => {
+      retryBtn?.props.onPress()
+    })
+
+    expect(getMobileContract).toHaveBeenCalledTimes(2)
+    expect(getMobileContractView).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows validity period with remaining days and shortens long contract code with copy button', async () => {
+    const futureEnd = new Date(Date.now() + 10 * 86_400_000).toISOString()
+    const r = await renderScreen(
+      contract({
+        contractCode: 'HD-APP-6b0123456789213f',
+        startDate: '2026-01-01T00:00:00.000Z',
+        endDate: futureEnd,
+      })
+    )
+
+    const text = collectText(r.toJSON())
+    expect(text).toContain('HD-APP-6b0…213f')
+    expect(text).toContain('còn 10 ngày')
+
+    const copyBtn = r.root
+      .findAllByType('Pressable' as never)
+      .find(n => n.props.accessibilityLabel === 'Sao chép mã hợp đồng')
+    expect(copyBtn).toBeDefined()
   })
 })

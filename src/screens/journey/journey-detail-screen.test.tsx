@@ -17,6 +17,9 @@ vi.mock('expo-router', () => ({
   useFocusEffect: vi.fn(),
 }))
 vi.mock('@/shared/ui/screen', () => ({ Screen: 'Screen' }))
+vi.mock('@/shared/ui/keyboard-aware-scroll-view', () => ({
+  KeyboardAwareScrollView: 'KeyboardAwareScrollView',
+}))
 vi.mock('@/shared/ui/app-header', () => ({
   AppHeader: ({
     title,
@@ -182,5 +185,109 @@ describe('JourneyDetailScreen', () => {
     expect(collectText(tabs[0]?.children)).toContain('Tiến trình')
     expect(collectText(tabs[1]?.children)).toContain('Giao dịch')
     expect(collectText(tree.root)).not.toContain('Đối soát')
+    expect(
+      tree.root.findAllByType('KeyboardAwareScrollView' as never)
+    ).toHaveLength(1)
+  })
+
+  it('uses CONTRACT_STATUS_META for completed and terminated contracts in Giao dịch tab', () => {
+    vi.mocked(useJourneyState).mockReturnValue({
+      roleTab: 'tenant',
+      setRoleTab: vi.fn(),
+      activeTab: 'transactions',
+      setActiveTab: vi.fn(),
+      reload: vi.fn(async () => undefined),
+      progress: 100,
+      nextStep: undefined,
+      steps: [],
+      handoverChecklist: {
+        livingRoom: 'Tốt',
+        bedroom: 'Tốt',
+        kitchen: 'Tốt',
+        bathroom: 'Tốt',
+      },
+      signature: '',
+      setSignature: vi.fn(),
+      handlePayDeposit: vi.fn(),
+      setShowSignModal: vi.fn(),
+      showSignModal: false,
+      handlePayFirstRent: vi.fn(),
+      toggleHandoverItem: vi.fn(),
+      handleConfirmHandover: vi.fn(),
+      moveOut: {} as never,
+      moveOutContractId: null,
+      handleApproveBooking: vi.fn(),
+      handleRejectBooking: vi.fn(),
+      handleConfirmLandlordDeposit: vi.fn(),
+      handleConfirmLandlordHandover: vi.fn(),
+      setStepsAndTrigger: vi.fn(),
+      bookings: [],
+      items: [],
+      activeItem: {
+        id: 'contract-c1',
+        kind: 'contract',
+        contractId: 'c1',
+        bookingId: null,
+        propertyTitle: 'Vinhomes Smart City - 2PN',
+        code: 'HD-001',
+        statusLabel: 'Đã hoàn tất',
+        isClosed: true,
+        progress: 100,
+        nextStep: undefined,
+        steps: [],
+        bookings: [],
+        contracts: [],
+        payments: [],
+        records: [],
+      },
+      contracts: [
+        {
+          id: 'c1',
+          code: 'HD-001',
+          propertyTitle: 'Căn A',
+          status: 'completed' as never,
+          monthlyRent: 10_000_000,
+          deposit: 20_000_000,
+          signedByTenant: true,
+        },
+        {
+          id: 'c2',
+          code: 'HD-002',
+          propertyTitle: 'Căn B',
+          status: 'terminated' as never,
+          monthlyRent: 12_000_000,
+          deposit: 24_000_000,
+          signedByTenant: true,
+        },
+      ],
+      activeContract: null,
+      selectedContractId: null,
+      setSelectedContractId: vi.fn(),
+      payments: [],
+      records: [],
+      selectedTx: null,
+      setSelectedTx: vi.fn(),
+      handleSignContract: vi.fn(),
+      handleSignLandlordContract: vi.fn(),
+      isLoading: false,
+      loadError: null,
+      setHandoverChecklist: vi.fn(),
+    })
+
+    let tree!: ReactTestRenderer
+    act(() => {
+      tree = create(
+        createElement(JourneyDetailScreen, {
+          itemId: 'contract-c1',
+        })
+      )
+    })
+
+    const txCards = tree.root.findAllByType('TransactionCard' as never)
+    expect(txCards.map(card => card.props.status)).toEqual([
+      'Đã hoàn tất',
+      'Đã chấm dứt',
+    ])
+    expect(txCards.map(card => card.props.status)).not.toContain('Chờ ký')
   })
 })

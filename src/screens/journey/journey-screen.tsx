@@ -1,29 +1,43 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
+import { themeColors } from '@/shared/config/theme'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useJourneyState } from './use-journey-state'
 import { useApp } from '@/hooks/use-app'
 import { canSwitchRole } from '@/domain/role'
-import { respondRentalApplicationMobile } from '@/features/rental-application/api/rental-application-api'
+import {
+  CONTRACT_STATUS_META,
+  getContractActionLabel,
+  type JourneyContractStatusTone,
+} from '@/features/journey/contract-status-meta'
+import { ASSISTANT_FAB_CLEARANCE } from '@/screens/assistant/assistant-fab'
+import { formatApplicationRejectionReason } from './rejection-reason'
 
 type ListFilter = 'all' | 'pending' | 'active' | 'closed'
+
+function getToneClasses(tone?: JourneyContractStatusTone): {
+  bg: string
+  text: string
+} {
+  if (tone === 'success') {
+    return { bg: 'bg-success-soft', text: 'text-success-strong' }
+  }
+  if (tone === 'warning') {
+    return { bg: 'bg-warning-soft', text: 'text-warning-strong' }
+  }
+  if (tone === 'danger') {
+    return { bg: 'bg-danger-soft', text: 'text-danger-strong' }
+  }
+  return { bg: 'bg-surface-muted', text: 'text-muted' }
+}
 
 export function JourneyScreen(): React.ReactElement {
   const state = useJourneyState()
   const [filter, setFilter] = useState<ListFilter>('all')
-  const [reasons, setReasons] = useState<Record<string, string>>({})
-  const [savingAppId, setSavingAppId] = useState<string | null>(null)
 
   // Lần focus đầu trùng lúc mount, hook đã tự tải; chỉ tải lại khi quay lại tab.
   // reload để trong ref để đổi vai không kích hoạt lại focus effect (hook đã tải theo vai mới).
@@ -55,29 +69,6 @@ export function JourneyScreen(): React.ReactElement {
     return list
   }, [state.items, filter])
 
-  const handleRespondApplication = async (
-    applicationId: string,
-    status: 'accepted' | 'rejected'
-  ): Promise<void> => {
-    const reason = reasons[applicationId]?.trim()
-    if (!reason) {
-      Alert.alert('Lưu ý', 'Vui lòng nhập lý do trước khi xác nhận.')
-      return
-    }
-    setSavingAppId(applicationId)
-    try {
-      await respondRentalApplicationMobile(applicationId, status, reason)
-      await state.reload()
-    } catch (err) {
-      Alert.alert(
-        'Không thể cập nhật',
-        err instanceof Error ? err.message : 'Vui lòng thử lại sau.'
-      )
-    } finally {
-      setSavingAppId(null)
-    }
-  }
-
   return (
     <Screen scroll={false} padded={false}>
       {/* Title & App Header */}
@@ -92,7 +83,11 @@ export function JourneyScreen(): React.ReactElement {
                 onPress={() => router.push('/profile/appointments' as Href)}
                 className="min-h-[44px] flex-row items-center gap-1.5 rounded-full border border-border bg-surface px-3 active:bg-surface-muted"
               >
-                <Ionicons name="calendar-outline" size={16} color="#2B211E" />
+                <Ionicons
+                  name="calendar-outline"
+                  size={16}
+                  color={themeColors.fg}
+                />
                 <Text
                   numberOfLines={1}
                   className="font-semibold text-xs text-fg"
@@ -109,7 +104,7 @@ export function JourneyScreen(): React.ReactElement {
                 <Ionicons
                   name="document-text-outline"
                   size={16}
-                  color="#2B211E"
+                  color={themeColors.fg}
                 />
                 <Text
                   numberOfLines={1}
@@ -141,7 +136,11 @@ export function JourneyScreen(): React.ReactElement {
               {state.roleTab === 'tenant' ? 'Tôi đi thuê' : 'Tôi cho thuê'}
             </Text>
             <View className="flex-row items-center gap-1.5">
-              <Ionicons name="swap-horizontal" size={15} color="#C65A3A" />
+              <Ionicons
+                name="swap-horizontal"
+                size={15}
+                color={themeColors.primary}
+              />
               <Text className="font-semibold text-xs text-primary">
                 Đổi vai
               </Text>
@@ -202,7 +201,7 @@ export function JourneyScreen(): React.ReactElement {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 20,
-          paddingBottom: 112,
+          paddingBottom: 40 + ASSISTANT_FAB_CLEARANCE,
         }}
         className="flex-1 bg-transparent"
       >
@@ -254,23 +253,48 @@ export function JourneyScreen(): React.ReactElement {
           {filteredItems.map(item => {
             const isApplication = item.kind === 'application'
             const app = item.application
+            const canNavToApplication = isApplication && Boolean(app?._id)
             const canNavToDetail = !isApplication
-            const canNavToContract = isApplication && Boolean(item.contractId)
+            const hasContractHandoff = isApplication && Boolean(item.contractId)
+            const contractMeta = item.contractStatus
+              ? CONTRACT_STATUS_META[item.contractStatus]
+              : undefined
+            const badgeLabel =
+              hasContractHandoff && contractMeta
+                ? contractMeta.label
+                : item.statusLabel
+            const badgeTone: JourneyContractStatusTone =
+              hasContractHandoff && contractMeta
+                ? contractMeta.tone
+                : (item.statusTone ??
+                  (item.isClosed
+                    ? 'neutral-muted'
+                    : item.isPending
+                      ? 'warning'
+                      : 'success'))
+            const toneStyle = getToneClasses(badgeTone)
+            const contractActionLabel = hasContractHandoff
+              ? getContractActionLabel(
+                  item.contractStatus,
+                  state.roleTab,
+                  item.signedByTenant
+                )
+              : null
 
             return (
               <Pressable
                 key={item.id}
                 accessibilityRole="button"
                 accessibilityLabel={`Mở chi tiết hồ sơ ${item.propertyTitle}`}
-                disabled={!canNavToDetail && !canNavToContract}
+                disabled={!canNavToDetail && !canNavToApplication}
                 onPress={() => {
-                  if (canNavToDetail) {
+                  if (canNavToApplication && app?._id) {
+                    router.push(
+                      `/journey/application/${encodeURIComponent(app._id)}?role=${state.roleTab}` as Href
+                    )
+                  } else if (canNavToDetail) {
                     router.push(
                       `/journey/${encodeURIComponent(item.id)}?role=${state.roleTab}` as Href
-                    )
-                  } else if (canNavToContract && item.contractId) {
-                    router.push(
-                      `/contracts/${encodeURIComponent(item.contractId)}` as Href
                     )
                   }
                 }}
@@ -299,31 +323,19 @@ export function JourneyScreen(): React.ReactElement {
                   </View>
                   <View className="flex-row items-center gap-1.5 shrink-0">
                     <View
-                      className={`px-2.5 py-1 rounded-full ${
-                        item.isClosed
-                          ? 'bg-surface-muted'
-                          : item.isPending
-                            ? 'bg-warning-soft'
-                            : 'bg-primary-soft'
-                      }`}
+                      className={`px-2.5 py-1 rounded-full ${toneStyle.bg}`}
                     >
                       <Text
-                        className={`font-semibold text-[11px] ${
-                          item.isClosed
-                            ? 'text-muted'
-                            : item.isPending
-                              ? 'text-warning'
-                              : 'text-primary'
-                        }`}
+                        className={`font-semibold text-[11px] ${toneStyle.text}`}
                       >
-                        {item.statusLabel}
+                        {badgeLabel}
                       </Text>
                     </View>
-                    {canNavToDetail || canNavToContract ? (
+                    {canNavToDetail || canNavToApplication ? (
                       <Ionicons
                         name="chevron-forward"
                         size={16}
-                        color="#A49389"
+                        color={themeColors.subtle}
                       />
                     ) : null}
                   </View>
@@ -349,46 +361,45 @@ export function JourneyScreen(): React.ReactElement {
                   </Text>
                 ) : null}
 
-                {isApplication &&
-                state.roleTab === 'landlord' &&
-                app?.status === 'pending' ? (
-                  <View className="gap-2 pt-1 border-t border-border/60">
-                    <TextInput
-                      value={reasons[app._id] ?? ''}
-                      onChangeText={val =>
-                        setReasons(prev => ({ ...prev, [app._id]: val }))
-                      }
-                      placeholder="Nhập lý do duyệt / từ chối..."
-                      placeholderTextColor="#A49389"
-                      className="rounded-xl border border-border bg-surface-muted/30 px-3 py-2 text-xs text-fg"
-                    />
-                    <View className="flex-row gap-2">
-                      <Pressable
-                        disabled={savingAppId === app._id}
-                        onPress={() =>
-                          void handleRespondApplication(app._id, 'rejected')
-                        }
-                        className="flex-1 rounded-xl border border-border bg-surface py-2 items-center"
-                      >
-                        <Text className="text-xs font-semibold text-fg">
-                          Từ chối
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        disabled={savingAppId === app._id}
-                        onPress={() =>
-                          void handleRespondApplication(app._id, 'accepted')
-                        }
-                        className="flex-1 rounded-xl bg-primary py-2 items-center"
-                      >
-                        <Text className="text-xs font-semibold text-white">
-                          Chấp nhận
-                        </Text>
-                      </Pressable>
-                    </View>
-                  </View>
+                {isApplication && app?.status === 'rejected' ? (
+                  <Text className="font-body text-xs text-danger-strong leading-5">
+                    {`Lý do: ${formatApplicationRejectionReason(app.reasonCode)}`}
+                  </Text>
                 ) : null}
-                {canNavToDetail || canNavToContract ? (
+
+                {hasContractHandoff &&
+                item.contractId &&
+                contractActionLabel ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={contractActionLabel}
+                    onPress={event => {
+                      event?.stopPropagation?.()
+                      if (item.contractId) {
+                        router.push(
+                          `/contracts/${encodeURIComponent(item.contractId)}` as Href
+                        )
+                      }
+                    }}
+                    className={`min-h-[44px] items-center justify-center rounded-xl px-4 py-2.5 ${
+                      contractActionLabel === 'Xem hợp đồng'
+                        ? 'border border-border bg-surface active:bg-surface-muted'
+                        : 'bg-primary active:opacity-85'
+                    }`}
+                  >
+                    <Text
+                      className={`font-semibold text-xs ${
+                        contractActionLabel === 'Xem hợp đồng'
+                          ? 'text-fg'
+                          : 'text-on-primary'
+                      }`}
+                    >
+                      {contractActionLabel}
+                    </Text>
+                  </Pressable>
+                ) : null}
+
+                {canNavToDetail || canNavToApplication ? (
                   <View className="flex-row items-center justify-end gap-1 pt-1">
                     <Text className="font-semibold text-[11px] text-primary">
                       Xem chi tiết
@@ -396,7 +407,7 @@ export function JourneyScreen(): React.ReactElement {
                     <Ionicons
                       name="chevron-forward"
                       size={13}
-                      color="#C65A3A"
+                      color={themeColors.primary}
                     />
                   </View>
                 ) : null}

@@ -1,12 +1,15 @@
 import { useCallback, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, useFocusEffect, type Href } from 'expo-router'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { Badge } from '@/shared/ui/badge'
-import { formatCurrency } from '@/shared/lib/format'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { themeColors } from '@/shared/config/theme'
+import { formatDate, formatVnd } from '@/shared/lib/format'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
+import { ASSISTANT_FAB_CLEARANCE } from '@/screens/assistant/assistant-fab'
 import {
   getMobileContracts,
   type MobileContract,
@@ -17,6 +20,18 @@ import {
   getContractStatusTone,
   groupContracts,
 } from '@/features/contracts/lib/contract-labels'
+
+const ACTION_NEEDED_STATUSES = new Set([
+  'awaiting-signature',
+  'fully-signed-pending-deposit',
+  'deposit-pending',
+  'deposit-paid',
+])
+
+function contractNeedsAction(item: MobileContract): boolean {
+  if (ACTION_NEEDED_STATUSES.has(item.status)) return true
+  return Boolean(item.flow?.nextActions?.some(action => action.enabled))
+}
 
 function ContractCard({ item }: { item: MobileContract }): React.ReactElement {
   return (
@@ -31,15 +46,37 @@ function ContractCard({ item }: { item: MobileContract }): React.ReactElement {
         <Text numberOfLines={2} className="flex-1 font-bold text-sm text-fg">
           {displayOrNotUpdated(item.propertyTitle)}
         </Text>
-        <Ionicons name="chevron-forward" size={18} color="#A49389" />
+        <Ionicons name="chevron-forward" size={18} color={themeColors.subtle} />
       </View>
       <Text className="text-xs text-muted">
-        {item.contractCode} · {formatCurrency(item.monthlyRent)}
+        {`${item.contractCode} · Thuê ${formatVnd(item.monthlyRent)}/tháng`}
       </Text>
+      {item.endDate ? (
+        <Text className="text-xs text-muted">
+          {`Hết hạn: ${formatDate(item.endDate)}`}
+        </Text>
+      ) : null}
       <Badge variant={getContractStatusTone(item.status)}>
         {getContractStatusLabel(item.status)}
       </Badge>
     </Pressable>
+  )
+}
+
+function ContractsListSkeleton(): React.ReactElement {
+  return (
+    <View className="gap-3" accessibilityLabel="Đang tải danh sách hợp đồng">
+      {[0, 1, 2].map(idx => (
+        <View
+          key={idx}
+          className="gap-2.5 rounded-2xl border border-border bg-surface p-4"
+        >
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-3 w-1/2" />
+          <Skeleton className="h-5 w-24 rounded-full" />
+        </View>
+      ))}
+    </View>
   )
 }
 
@@ -58,10 +95,8 @@ export function ContractsListScreen(): React.ReactElement {
       const next = await getMobileContracts()
       hasItemsRef.current = next.length > 0
       setItems(next)
-    } catch (cause: unknown) {
-      setError(
-        cause instanceof Error ? cause.message : 'Không tải được hợp đồng.'
-      )
+    } catch {
+      setError('Không thể tải danh sách hợp đồng. Vui lòng thử lại.')
     } finally {
       setLoading(false)
     }
@@ -76,23 +111,30 @@ export function ContractsListScreen(): React.ReactElement {
 
   const refreshControl = usePullRefresh(load)
   const { active, finished } = groupContracts(items)
+  const needsAction = active.filter(contractNeedsAction)
+  const otherActive = active.filter(item => !contractNeedsAction(item))
   const sections = [
-    { title: 'Đang xử lý', data: active },
+    { title: 'Cần bạn xử lý', data: needsAction },
+    { title: 'Đang xử lý', data: otherActive },
     { title: 'Đã kết thúc', data: finished },
   ].filter(section => section.data.length > 0)
 
   return (
-    <Screen refreshControl={refreshControl}>
+    <Screen
+      refreshControl={refreshControl}
+      bottomPadding={40 + ASSISTANT_FAB_CLEARANCE}
+    >
       <AppHeader title="Hợp đồng của tôi" showBack />
-      {loading ? <ActivityIndicator accessibilityLabel="Đang tải" /> : null}
+      {loading ? <ContractsListSkeleton /> : null}
       {error ? (
         <View className="gap-3 rounded-2xl border border-danger/30 bg-surface p-4">
-          <Text className="text-xs text-danger">{error}</Text>
+          <Text className="text-xs text-danger-strong">{error}</Text>
           <Pressable
+            accessibilityRole="button"
             onPress={() => void load()}
-            className="rounded-xl bg-primary p-3"
+            className="min-h-[44px] justify-center rounded-xl bg-primary p-3"
           >
-            <Text className="text-center text-xs font-bold text-white">
+            <Text className="text-center text-xs font-bold text-on-primary">
               Thử lại
             </Text>
           </Pressable>

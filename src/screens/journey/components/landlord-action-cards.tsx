@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Modal, Pressable, Text, TextInput, View, Alert } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { Button } from '@/shared/ui/button'
+import { themeColors } from '@/shared/config/theme'
 import type { Booking, JourneyStep } from '@/domain/types'
 
 export interface LandlordActionCardsProps {
@@ -249,7 +250,11 @@ export function LandlordActionCards({
                   >
                     {handoverChecklist[key]}
                   </Text>
-                  <Ionicons name="swap-horizontal" size={14} color="#A49389" />
+                  <Ionicons
+                    name="swap-horizontal"
+                    size={14}
+                    color={themeColors.subtle}
+                  />
                 </View>
               </Pressable>
             ))}
@@ -263,7 +268,7 @@ export function LandlordActionCards({
               value={signature}
               onChangeText={setSignature}
               placeholder="Nhập họ tên đầy đủ để ký xác nhận..."
-              placeholderTextColor="#A49389"
+              placeholderTextColor={themeColors.subtle}
               className="border border-border rounded-xl px-4 py-2 text-xs text-fg bg-surface"
             />
           </View>

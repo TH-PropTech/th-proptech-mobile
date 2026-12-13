@@ -5,6 +5,8 @@ import type { MobileContract } from '../api/contracts-api'
 import { ContractSummaryCard } from './contract-overview-cards'
 
 vi.mock('react-native', () => ({
+  Pressable: 'Pressable',
+  Share: { share: vi.fn() },
   Text: 'Text',
   View: 'View',
 }))

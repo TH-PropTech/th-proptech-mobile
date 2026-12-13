@@ -3,10 +3,19 @@ import {
   formatDateTime,
   formatPeriodKey,
   formatMonthlyRent,
+  formatVnd,
   formatVndDigits,
   maskCitizenId,
   sanitizeVndDigits,
 } from './format'
+
+describe('formatVnd', () => {
+  it('formats VND amounts as "1.000.000 ₫"', () => {
+    expect(formatVnd(1_000_000)).toBe('1.000.000 ₫')
+    expect(formatVnd(10)).toBe('10 ₫')
+    expect(formatVnd(0)).toBe('0 ₫')
+  })
+})
 
 describe('formatMonthlyRent', () => {
   it('shows the full amount instead of a "triệu" shorthand', () => {

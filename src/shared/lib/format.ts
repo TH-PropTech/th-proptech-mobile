@@ -6,6 +6,11 @@ export function formatCurrency(value: number): string {
   }).format(value)
 }
 
+/** Định dạng tiền VND theo mẫu `1.000.000 ₫` (dấu chấm phân nghìn, ký hiệu `₫`). */
+export function formatVnd(value: number): string {
+  return `${Math.round(value).toLocaleString('vi-VN')} ₫`
+}
+
 const VND_PER_MILLION = 1_000_000
 
 /** Giá thuê đầy đủ, khớp web: `500.000 ₫/tháng` (đầu vào tính bằng triệu đồng). */

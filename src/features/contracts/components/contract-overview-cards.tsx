@@ -1,8 +1,8 @@
-import React from 'react'
-import { Text, View } from 'react-native'
+import React, { useState } from 'react'
+import { Pressable, Share, Text, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { themeColors } from '@/shared/config/theme'
-import { formatCurrency, formatDateTime } from '@/shared/lib/format'
+import { formatDate, formatDateTime, formatVnd } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { Card } from '@/shared/ui/card'
 import type {
@@ -37,18 +37,101 @@ const STEP_COLOR: Record<ProgressState, string> = {
   blocked: themeColors.danger,
 }
 
+export function shortenContractCode(code: string): string {
+  const trimmed = code.trim()
+  if (trimmed.length <= 14) return trimmed
+  return `${trimmed.slice(0, 10)}…${trimmed.slice(-4)}`
+}
+
+export function formatValidityPeriod(
+  startDate?: string | null,
+  endDate?: string | null,
+  status?: MobileContractStatus
+): string | null {
+  if (!startDate && !endDate) return null
+  const startText = formatDate(startDate)
+  const endText = formatDate(endDate)
+  let remainingText = ''
+  if (
+    endDate &&
+    status !== 'cancelled' &&
+    status !== 'completed' &&
+    status !== 'terminated'
+  ) {
+    const endMs = new Date(endDate).getTime()
+    if (!Number.isNaN(endMs)) {
+      const days = Math.ceil((endMs - Date.now()) / 86_400_000)
+      if (days > 0) {
+        remainingText = ` (còn ${days} ngày)`
+      }
+    }
+  }
+  return `${startText} – ${endText}${remainingText}`
+}
+
+async function copyText(value: string): Promise<void> {
+  const nav = (
+    globalThis as {
+      navigator?: {
+        clipboard?: { writeText?: (text: string) => Promise<void> }
+      }
+    }
+  ).navigator
+  if (nav?.clipboard?.writeText) {
+    await nav.clipboard.writeText(value)
+    return
+  }
+  await Share.share({ message: value })
+}
+
 export function ContractSummaryCard({
   contract,
 }: {
   contract: MobileContract
 }): React.ReactElement {
+  const [copied, setCopied] = useState(false)
+  const validity = formatValidityPeriod(
+    contract.startDate,
+    contract.endDate,
+    contract.status
+  )
+
+  const handleCopy = (): void => {
+    void copyText(contract.contractCode)
+      .then(() => {
+        setCopied(true)
+        setTimeout(() => setCopied(false), 2000)
+      })
+      .catch(() => undefined)
+  }
+
   return (
     <Card className="gap-3">
       <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1">
-          <Text className="text-[11px] font-bold uppercase tracking-wider text-muted">
-            {contract.contractCode}
-          </Text>
+        <View className="flex-1 gap-1">
+          <View className="flex-row items-center gap-1.5">
+            <Text className="text-[11px] font-bold uppercase tracking-wider text-muted">
+              {shortenContractCode(contract.contractCode)}
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Sao chép mã hợp đồng"
+              hitSlop={8}
+              onPress={handleCopy}
+              className="flex-row items-center gap-1 rounded-md px-1.5 py-0.5 active:bg-surface-muted"
+            >
+              <Ionicons
+                name={copied ? 'checkmark-outline' : 'copy-outline'}
+                size={13}
+                color={copied ? themeColors.successStrong : themeColors.muted}
+              />
+              {copied ? (
+                <Text className="text-[10px] font-semibold text-success-strong">
+                  Đã chép
+                </Text>
+              ) : null}
+            </Pressable>
+          </View>
           <Text className="font-display text-base font-bold text-fg">
             {displayOrNotUpdated(contract.propertyTitle)}
           </Text>
@@ -61,16 +144,22 @@ export function ContractSummaryCard({
         <View className="min-w-[140px] flex-1 rounded-xl bg-surface-muted p-3">
           <Text className="text-xs text-muted">Tiền thuê / tháng</Text>
           <Text className="font-bold text-fg">
-            {formatCurrency(contract.monthlyRent)}
+            {formatVnd(contract.monthlyRent)}
           </Text>
         </View>
         <View className="min-w-[140px] flex-1 rounded-xl bg-surface-muted p-3">
           <Text className="text-xs text-muted">Tiền cọc</Text>
           <Text className="font-bold text-fg">
-            {formatCurrency(contract.deposit)}
+            {formatVnd(contract.deposit)}
           </Text>
         </View>
       </View>
+      {validity ? (
+        <View className="rounded-xl bg-surface-muted px-3 py-2">
+          <Text className="text-[11px] text-muted">Thời hạn hiệu lực</Text>
+          <Text className="text-xs font-semibold text-fg">{validity}</Text>
+        </View>
+      ) : null}
     </Card>
   )
 }
