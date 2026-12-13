@@ -4,3 +4,4 @@ dist
 coverage
 pnpm-lock.yaml
 expo-env.d.ts
+.claude

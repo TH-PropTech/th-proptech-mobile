@@ -2,6 +2,10 @@
 module.exports = {
   content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
+  // App chỉ có giao diện sáng (app.json userInterfaceStyle: light). Với 'media' mặc định,
+  // react-native-css-interop trên web gọi colorScheme.set() khi CSS nạp xong và ném
+  // "Cannot manually set color scheme, as dark mode is type 'media'".
+  darkMode: 'class',
   theme: {
     extend: {
       colors: {

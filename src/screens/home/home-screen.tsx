@@ -2,7 +2,7 @@ import { ScrollView, Text, View, Pressable, Alert } from 'react-native'
 import * as SecureStore from 'expo-secure-store'
 import { router, type Href } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { Screen } from '@/shared/ui/screen'
 import { AppHeader } from '@/shared/ui/app-header'
 import { ChoiceChip } from '@/shared/ui/choice-chip'
@@ -16,9 +16,8 @@ import { useApp } from '@/hooks/use-app'
 import { usePullRefresh } from '@/hooks/use-pull-refresh'
 import { useSyncKycStatus } from '@/hooks/use-sync-kyc-status'
 import {
-  RecommendationModal,
-  useRecommendation,
   AIRecommendationSection,
+  useMyRecommendations,
 } from '@/features/ai-recommendation'
 
 const HERO_QUICK_FILTERS = [
@@ -30,30 +29,11 @@ const HERO_QUICK_FILTERS = [
 
 export function HomeScreen(): React.ReactElement {
   const { user, authenticated, unreadCount, refreshUnreadCount } = useApp()
-  const [isRecOpen, setIsRecOpen] = useState(false)
-
-  const recommendation = useRecommendation()
-
-  const handleOpenSurvey = (): void => {
-    if (authenticated) {
-      setIsRecOpen(true)
-    } else {
-      Alert.alert(
-        'Yêu cầu đăng nhập',
-        'Vui lòng đăng nhập để thực hiện khảo sát căn hộ.\n\nHệ thống AI cần liên kết thông tin khảo sát với tài khoản của bạn để đề xuất và lưu trữ danh sách phù hợp nhất.',
-        [
-          { text: 'Để sau', style: 'cancel' },
-          {
-            text: 'Đăng nhập',
-            style: 'default',
-            onPress: (): void => {
-              router.push('/(auth)/login' as Href)
-            },
-          },
-        ]
-      )
-    }
-  }
+  const {
+    recommendations,
+    isLoading: isRecommendationsLoading,
+    refetch: refetchRecommendations,
+  } = useMyRecommendations(authenticated)
 
   const syncKycStatus = useSyncKycStatus()
   useEffect(() => {
@@ -66,6 +46,7 @@ export function HomeScreen(): React.ReactElement {
     Promise.allSettled([
       authenticated ? refreshUnreadCount() : undefined,
       authenticated ? syncKycStatus() : undefined,
+      refetchRecommendations(),
     ])
   )
 
@@ -350,46 +331,17 @@ export function HomeScreen(): React.ReactElement {
           </View>
         </View>
 
-        {/* AI Recommendation Banner */}
-        <View className="mx-5 my-3 bg-[#FFFDF9] border border-[#E3D8D0] rounded-3xl p-5 shadow-sm overflow-hidden relative">
-          <View className="absolute right-0 top-0 -mr-8 -mt-8 w-32 h-32 bg-[#C65A3A]/5 rounded-full blur-xl" />
-          <View className="gap-3">
-            <View className="flex-row items-center gap-1.5 bg-[#6B8E4E]/10 border border-[#6B8E4E]/20 rounded-full px-2.5 py-1 self-start">
-              <Ionicons name="sparkles" size={10} color="#6B8E4E" />
-              <Text className="font-mono text-[9px] font-bold uppercase text-[#6B8E4E]">
-                Gợi ý bằng AI
-              </Text>
-            </View>
-            <Text className="font-display text-base font-bold text-fg">
-              Tìm căn hộ phù hợp bằng AI
-            </Text>
-            <Text className="font-body text-xs text-[#7A6A61] leading-relaxed">
-              Khảo sát nhu cầu tài chính, khu vực và tiện ích của bạn để gợi ý
-              những căn hộ phù hợp nhất.
-            </Text>
-            <Pressable
-              onPress={handleOpenSurvey}
-              className="bg-[#9F3F2A] py-2.5 rounded-full items-center justify-center mt-1 active:opacity-90 flex-row gap-1.5"
-            >
-              <Ionicons name="sparkles-outline" size={13} color="#FFF" />
-              <Text className="font-bold text-xs text-white">
-                Khảo sát ngay
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-
         {/* Stats Strip */}
         <View className="py-4">
           <StatsStrip />
         </View>
 
-        {/* Recommended Slider / AI Recommendation */}
+        {/* Gợi ý theo nhu cầu thuê đã lưu */}
         <View className="py-4 gap-4">
           <AIRecommendationSection
             authenticated={authenticated}
-            recommendation={recommendation}
-            onOpenSurvey={() => setIsRecOpen(true)}
+            recommendations={recommendations}
+            isLoading={isRecommendationsLoading}
           />
         </View>
 
@@ -413,14 +365,6 @@ export function HomeScreen(): React.ReactElement {
           <TestimonialsSlider />
         </View>
       </ScrollView>
-
-      {/* AI Recommendation Modal */}
-      <RecommendationModal
-        visible={isRecOpen}
-        onClose={() => setIsRecOpen(false)}
-        recommendation={recommendation}
-        isAuthenticated={authenticated}
-      />
     </Screen>
   )
 }

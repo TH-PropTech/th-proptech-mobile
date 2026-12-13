@@ -24,5 +24,6 @@ export default defineConfig([
     'coverage/**',
     'node_modules/**',
     'expo-env.d.ts',
+    '.claude/**',
   ]),
 ])

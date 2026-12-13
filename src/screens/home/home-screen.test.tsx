@@ -12,6 +12,11 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   refreshUnreadCount: vi.fn().mockResolvedValue(undefined),
   syncKycStatus: vi.fn().mockResolvedValue(undefined),
+  useMyRecommendations: vi.fn(() => ({
+    recommendations: { hasNeeds: true, relaxed: false, items: [] },
+    isLoading: false,
+    refetch: vi.fn().mockResolvedValue(undefined),
+  })),
   appState: {
     user: null as { fullName: string; kycStatus: string } | null,
     authenticated: false,
@@ -67,9 +72,8 @@ vi.mock('@/hooks/use-sync-kyc-status', () => ({
   useSyncKycStatus: () => mocks.syncKycStatus,
 }))
 vi.mock('@/features/ai-recommendation', () => ({
-  RecommendationModal: 'RecommendationModal',
   AIRecommendationSection: 'AIRecommendationSection',
-  useRecommendation: () => ({}),
+  useMyRecommendations: mocks.useMyRecommendations,
 }))
 ;(
   globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
@@ -189,5 +193,32 @@ describe('HomeScreen hero card enhancements', () => {
       .find(p => getTextStrings(p).includes('Đã xác minh'))
     expect(badge).toBeDefined()
     expect(badge!.props.hitSlop).toBe(8)
+  })
+
+  describe('HomeScreen recommendations [uc_search_apartment]', () => {
+    beforeEach(() => {
+      mocks.appState.user = { fullName: 'Nguyễn Văn A', kycStatus: 'verified' }
+      mocks.appState.authenticated = true
+      mocks.useMyRecommendations.mockClear()
+    })
+
+    it('feeds the section from saved-needs recommendations', () => {
+      const root = renderHome()
+      expect(mocks.useMyRecommendations).toHaveBeenCalledWith(true)
+      const section = root.findByType('AIRecommendationSection' as never)
+      expect(section.props.authenticated).toBe(true)
+      expect(section.props.recommendations).toEqual({
+        hasNeeds: true,
+        relaxed: false,
+        items: [],
+      })
+    })
+
+    it('has no survey banner or survey modal', () => {
+      const root = renderHome()
+      expect(root.findAllByType('RecommendationModal' as never)).toHaveLength(0)
+      const texts = getTextStrings(root).join(' ')
+      expect(texts).not.toMatch(/Khảo sát ngay|Gợi ý bằng AI|phù hợp bằng AI/)
+    })
   })
 })

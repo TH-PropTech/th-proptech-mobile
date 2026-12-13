@@ -5,6 +5,7 @@ import { formatMonthlyRent } from '@/shared/lib/format'
 import { Badge } from '@/shared/ui/badge'
 import { useApp } from '@/hooks/use-app'
 import { getAvailabilityBadge } from './availability-badge'
+import { MatchBadge } from '@/features/ai-recommendation/match-badge'
 
 interface PropertyCardProps {
   property: PropertySummary
@@ -12,6 +13,8 @@ interface PropertyCardProps {
   showCompareCheckbox?: boolean
   isSelected?: boolean
   onToggleCompare?: () => void
+  /** Căn nằm trong gợi ý theo nhu cầu đã lưu của người xem. */
+  isMatch?: boolean
 }
 
 const statusLabels: Record<
@@ -37,6 +40,7 @@ export function PropertyCard({
   showCompareCheckbox = false,
   isSelected = false,
   onToggleCompare,
+  isMatch = false,
 }: PropertyCardProps): React.ReactElement {
   const { favorites, toggleFavorite } = useApp()
   const favorite = favorites.includes(property.id)
@@ -81,6 +85,11 @@ export function PropertyCard({
         >
           <Badge variant={status.variant}>{status.text}</Badge>
         </View>
+        {isMatch ? (
+          <View className="absolute bottom-3 left-3">
+            <MatchBadge />
+          </View>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={

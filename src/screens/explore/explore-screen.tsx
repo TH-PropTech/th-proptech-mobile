@@ -16,12 +16,14 @@ import { EmptyState } from '@/shared/ui/empty-state'
 import { themeColors } from '@/shared/config/theme'
 import { ListingCardSkeletonList } from '@/features/properties/listing-card-skeleton'
 import { useApp } from '@/hooks/use-app'
+import { useMatchedApartmentIds } from '@/features/ai-recommendation'
 import { FilterSection } from './components/filter-section'
 import { useExploreState } from './use-explore-state'
 
 export function ExploreScreen(): React.ReactElement {
   const state = useExploreState()
   const { authenticated } = useApp()
+  const matchedIds = useMatchedApartmentIds(authenticated)
 
   const listRefreshControl = (
     <RefreshControl
@@ -101,6 +103,7 @@ export function ExploreScreen(): React.ReactElement {
               <PropertyCard
                 property={item}
                 onPress={() => router.push(`/properties/${item.id}` as Href)}
+                isMatch={matchedIds.has(item.id)}
               />
             )}
             ListFooterComponent={

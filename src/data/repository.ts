@@ -2,10 +2,10 @@ import type {
   PropertyDetail,
   UserProfile,
   PropertyFilters,
-  SurveyState,
-  RecommendationResult,
   RecommendationLocation,
-  FeedbackResponse,
+  RentalNeeds,
+  RentalNeedsInput,
+  PersonalRecommendations,
 } from '@/domain/types'
 import type { LandlordListing } from '@/domain/landlord-listing'
 import { normalizeFloorplanDesigns } from '@/features/apartment-floorplan/floorplan-design'
@@ -171,24 +171,24 @@ export const mobileRepository = {
   ): Promise<PropertyDetail> => {
     return apiClient.patch<PropertyDetail>(`/apartments/${id}/resubmit`, data)
   },
-  getRecommendations: async (
-    survey: SurveyState
-  ): Promise<RecommendationResult[]> => {
-    return apiClient.post<RecommendationResult[]>(
-      '/recommendations/recommend',
-      survey
+  /** Gợi ý theo nhu cầu thuê đã lưu của người dùng đăng nhập. */
+  getMyRecommendations: async (
+    limit: number
+  ): Promise<PersonalRecommendations> => {
+    return apiClient.get<PersonalRecommendations>(
+      `/recommendations/me?limit=${limit}`
     )
   },
   getRecommendationLocations: async (): Promise<RecommendationLocation[]> => {
     return apiClient.get<RecommendationLocation[]>('/recommendations/locations')
   },
-  sendFeedback: async (
-    feedback: Record<string, unknown>
-  ): Promise<FeedbackResponse> => {
-    return apiClient.post<FeedbackResponse>(
-      '/recommendations/feedback',
-      feedback
-    )
+  /** `null` khi người dùng chưa lưu nhu cầu. */
+  getRentalNeeds: async (): Promise<RentalNeeds | null> => {
+    return apiClient.get<RentalNeeds | null>('/users/me/rental-needs')
+  },
+  /** Ghi đè toàn bộ nhu cầu đã lưu. */
+  saveRentalNeeds: async (input: RentalNeedsInput): Promise<RentalNeeds> => {
+    return apiClient.put<RentalNeeds>('/users/me/rental-needs', input)
   },
   /** Returns `null` on request failure so callers can tell "failed" from "empty". */
   listFavorites: async (): Promise<string[] | null> => {

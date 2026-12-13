@@ -77,3 +77,29 @@ describe('PropertyCard availability badge', () => {
     expect(badgeText({ ...base, status: 'expired' })).toBe('Hết hạn')
   })
 })
+
+describe('PropertyCard match badge [uc_search_apartment]', () => {
+  function render(isMatch?: boolean): ReactTestRenderer {
+    let renderer!: ReactTestRenderer
+    act(() => {
+      renderer = create(
+        createElement(PropertyCard, {
+          property: base,
+          onPress: vi.fn(),
+          ...(isMatch === undefined ? {} : { isMatch }),
+        })
+      )
+    })
+    return renderer
+  }
+  const texts = (r: ReactTestRenderer): string[] =>
+    r.root.findAllByType('Text' as never).map(t => String(t.props.children))
+
+  it('shows Phù hợp với bạn when recommended', () => {
+    expect(texts(render(true))).toContain('Phù hợp với bạn')
+  })
+
+  it('has no badge by default', () => {
+    expect(texts(render())).not.toContain('Phù hợp với bạn')
+  })
+})

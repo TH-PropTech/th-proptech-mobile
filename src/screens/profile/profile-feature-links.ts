@@ -21,4 +21,10 @@ export const PROFILE_FEATURE_LINKS: ProfileFeatureLink[] = [
     icon: 'bookmark-outline',
     href: '/profile/saved-searches',
   },
+  {
+    label: 'Nhu cầu thuê nhà',
+    description: 'Ngân sách, khu vực để nhận gợi ý',
+    icon: 'home-outline',
+    href: '/profile/rental-needs',
+  },
 ]
